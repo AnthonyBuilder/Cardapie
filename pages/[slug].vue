@@ -159,7 +159,7 @@ function send() {
   if (paymentMethod.value === 'pix' && checkoutTotal.value <= 0) return (formError.value = 'O valor do Pix deve ser maior que zero.')
   try { localStorage.setItem('cardapio-customer', JSON.stringify({ name: customer.name, address: customer.address })) } catch { /* ignora */ }
   pending.value = {
-    id: crypto.randomUUID().replace(/-/g, ''),
+    id: createOrderId(),
     customer: { ...customer },
     items: lines.value.map(({ item, product }) => ({ ...item, expectedPrice: product.price })),
     expectedTotal: checkoutTotal.value,
@@ -201,6 +201,14 @@ function closeReceipt() {
 
 function openCheckout() {
   void navigateTo(`/${slug}/checkout`)
+}
+
+function createOrderId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID().replace(/-/g, '')
+  const bytes = new Uint8Array(16)
+  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes)
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
+  return [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('')
 }
 
 onBeforeUnmount(stopPaymentPolling)
@@ -372,7 +380,7 @@ onBeforeUnmount(stopPaymentPolling)
             <strong>{{ formatBrl(r.deliveryFee) }}</strong>
           </div>
           <div class="total"><span>Total</span><strong>{{ formatBrl(checkoutTotal) }}</strong></div>
-          <button class="btn primary block" @click="send">Enviar pedido</button>
+          <button type="button" class="btn primary block" :disabled="sending" @click="send">{{ sending ? 'Enviando…' : 'Enviar pedido' }}</button>
           <button class="btn link" @click="clear(); sheet = false">Limpar pedido</button>
         </div>
         </template>

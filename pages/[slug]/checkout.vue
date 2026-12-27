@@ -66,6 +66,11 @@ watch(receipt, (value) => {
 
 onMounted(() => {
   try {
+    const savedCustomer = JSON.parse(localStorage.getItem('cardapio-customer') || '{}')
+    if (typeof savedCustomer.name === 'string') customer.name = savedCustomer.name
+    if (typeof savedCustomer.address === 'string') customer.address = savedCustomer.address
+  } catch { /* ignora */ }
+  try {
     const savedReceipt = sessionStorage.getItem(receiptKey)
     if (savedReceipt) {
       const saved = JSON.parse(savedReceipt) as OrderReceipt
@@ -83,7 +88,16 @@ async function copyPix() {
   } catch { /* permite selecionar manualmente */ }
 }
 
+function createOrderId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID().replace(/-/g, '')
+  const bytes = new Uint8Array(16)
+  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes)
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
+  return [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('')
+}
+
 async function submit() {
+  if (sending.value) return
   error.value = ''
   if (lines.value.length === 0) return (error.value = 'Seu carrinho está vazio.')
   if (!customer.name.trim()) return (error.value = 'Informe seu nome.')
@@ -98,7 +112,7 @@ async function submit() {
   }
 
   const request: OrderRequest = {
-    id: crypto.randomUUID().replace(/-/g, ''),
+    id: createOrderId(),
     customer: { ...customer },
     items: lines.value.map(({ item, product }) => ({ ...item, expectedPrice: product.price })),
     expectedTotal: checkoutTotal.value,
