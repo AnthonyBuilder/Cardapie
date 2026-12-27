@@ -29,8 +29,12 @@ export default defineEventHandler(async (event) => {
 
   if (topic === 'payment') {
     const payment = await mercadoPagoFetch(`/v1/payments/${encodeURIComponent(String(id))}`) as MercadoPagoPayment
-    const restaurantId = payment.metadata?.restaurantId || ''
-    const planCheckout = (payment.metadata as { planCheckout?: boolean } | undefined)?.planCheckout
+    const externalReference = String(payment.external_reference || '')
+    const restaurantId = payment.metadata?.restaurantId || (externalReference.startsWith('billing:')
+      ? externalReference.slice('billing:'.length)
+      : '')
+    const planCheckout = (payment.metadata as { planCheckout?: boolean } | undefined)?.planCheckout === true
+      || externalReference === `billing:${restaurantId}`
     if (planCheckout && /^[a-zA-Z0-9_-]{4,64}$/.test(restaurantId)) {
       if (payment.status === 'approved') await setRestaurantPlan(restaurantId, 'pro')
       if (payment.status === 'rejected' || payment.status === 'cancelled') await setRestaurantPlan(restaurantId, 'free')

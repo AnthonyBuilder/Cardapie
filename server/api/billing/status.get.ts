@@ -8,9 +8,12 @@ export default defineEventHandler(async (event) => {
   if (typeof paymentId === 'string' && /^\d+$/.test(paymentId)) {
     const payment = await mercadoPagoFetch(`/v1/payments/${encodeURIComponent(paymentId)}`) as {
       status?: string
+      external_reference?: string
       metadata?: { restaurantId?: string; planCheckout?: boolean }
     }
-    if (payment.metadata?.restaurantId === user.restaurantId && payment.metadata?.planCheckout) {
+    const matchesMetadata = payment.metadata?.restaurantId === user.restaurantId && payment.metadata?.planCheckout === true
+    const matchesReference = payment.external_reference === `billing:${user.restaurantId}`
+    if (matchesMetadata || matchesReference) {
       paymentStatus = payment.status || ''
       if (payment.status === 'approved') await setRestaurantPlan(user.restaurantId, 'pro')
     }

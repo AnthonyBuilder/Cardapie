@@ -9,6 +9,7 @@ const error = ref('')
 const loading = ref(true)
 const creating = ref(false)
 const copied = ref(false)
+const paymentStorageKey = 'cardapio-plan-pix'
 let poll: ReturnType<typeof setInterval> | null = null
 
 async function loadRestaurant() {
@@ -31,6 +32,10 @@ async function refreshStatus() {
     })
     if (restaurant.value) restaurant.value.plan = status.plan
     payment.value.status = status.paymentStatus || payment.value.status
+    if (status.plan === 'pro') {
+      try { sessionStorage.removeItem(paymentStorageKey) } catch { /* continua */ }
+      stopPolling()
+    }
   } catch { /* mantém a última situação visível */ }
 }
 
@@ -44,6 +49,7 @@ async function createPix() {
   error.value = ''
   try {
     payment.value = await $fetch('/api/billing/pix', { method: 'POST' })
+    try { sessionStorage.setItem(paymentStorageKey, JSON.stringify(payment.value)) } catch { /* continua */ }
     await refreshStatus()
     stopPolling()
     poll = setInterval(() => {
@@ -71,11 +77,33 @@ async function copyCode() {
 onMounted(async () => {
   await loadRestaurant()
   loading.value = false
-  if (restaurant.value?.plan === 'free') await createPix()
-  else stopPolling()
+  if (restaurant.value?.plan === 'free') {
+    try {
+      const saved = sessionStorage.getItem(paymentStorageKey)
+      if (saved) payment.value = JSON.parse(saved)
+    } catch { /* gera uma nova cobrança */ }
+    if (payment.value) {
+      await refreshStatus()
+      stopPolling()
+      if (restaurant.value.plan === 'free') {
+        poll = setInterval(() => {
+          void refreshStatus()
+          if (restaurant.value?.plan === 'pro') stopPolling()
+        }, 5000)
+      }
+    } else {
+      await createPix()
+    }
+  } else {
+    stopPolling()
+  }
+  window.addEventListener('focus', refreshStatus)
 })
 
-onBeforeUnmount(stopPolling)
+onBeforeUnmount(() => {
+  stopPolling()
+  window.removeEventListener('focus', refreshStatus)
+})
 </script>
 
 <template>
@@ -153,6 +181,9 @@ onBeforeUnmount(stopPolling)
                payment.status === 'rejected' || payment.status === 'cancelled' ? 'Pagamento não aprovado' :
                'Aguardando pagamento…' }}
           </div>
+          <button class="btn block" :disabled="creating" @click="refreshStatus">
+            Atualizar status do pagamento
+          </button>
           <button v-if="payment.status === 'rejected' || payment.status === 'cancelled'" class="btn block" :disabled="creating" @click="createPix">
             Gerar novo Pix
           </button>
