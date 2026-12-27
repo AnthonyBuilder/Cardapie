@@ -64,15 +64,7 @@ async function logout() {
 
 async function startProCheckout() {
   error.value = ''
-  startingCheckout.value = true
-  try {
-    const data = await $fetch<{ checkoutUrl: string }>('/api/billing/checkout', { method: 'POST' })
-    window.location.assign(data.checkoutUrl)
-  } catch (e: any) {
-    error.value = errMsg(e, 'Não foi possível iniciar a assinatura do plano Pro.')
-  } finally {
-    startingCheckout.value = false
-  }
+  await navigateTo('/painel/checkout')
 }
 
 // ---------- categorias e produtos ----------

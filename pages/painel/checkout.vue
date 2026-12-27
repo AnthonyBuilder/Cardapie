@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import type { Restaurant } from '../../utils/menu'
+
+useHead({ title: 'Checkout Pro — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
+
+const restaurant = ref<Restaurant | null>(null)
+const payment = ref<{ paymentId: string; status: string; qrCode: string; qrCodeBase64: string } | null>(null)
+const error = ref('')
+const loading = ref(true)
+const creating = ref(false)
+const copied = ref(false)
+let poll: ReturnType<typeof setInterval> | null = null
+
+async function loadRestaurant() {
+  try {
+    restaurant.value = await $fetch<Restaurant>('/api/restaurant')
+  } catch (e: any) {
+    if ((e?.statusCode ?? e?.response?.status) === 401) {
+      await navigateTo('/entrar')
+      return
+    }
+    error.value = e?.data?.statusMessage || 'Não foi possível carregar o plano.'
+  }
+}
+
+async function refreshStatus() {
+  if (!payment.value) return
+  try {
+    const status = await $fetch<{ plan: 'free' | 'pro'; paymentStatus: string }>('/api/billing/status', {
+      query: { paymentId: payment.value.paymentId },
+    })
+    if (restaurant.value) restaurant.value.plan = status.plan
+    payment.value.status = status.paymentStatus || payment.value.status
+  } catch { /* mantém a última situação visível */ }
+}
+
+function stopPolling() {
+  if (poll) clearInterval(poll)
+  poll = null
+}
+
+async function createPix() {
+  creating.value = true
+  error.value = ''
+  try {
+    payment.value = await $fetch('/api/billing/pix', { method: 'POST' })
+    await refreshStatus()
+    stopPolling()
+    poll = setInterval(() => {
+      void refreshStatus()
+      if (restaurant.value?.plan === 'pro') stopPolling()
+    }, 5000)
+  } catch (e: any) {
+    error.value = e?.data?.statusMessage || e?.statusMessage || 'Não foi possível gerar o Pix.'
+  } finally {
+    creating.value = false
+  }
+}
+
+async function copyCode() {
+  if (!payment.value) return
+  try {
+    await navigator.clipboard.writeText(payment.value.qrCode)
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 1800)
+  } catch {
+    error.value = 'Não foi possível copiar. Selecione o código Pix manualmente.'
+  }
+}
+
+onMounted(async () => {
+  await loadRestaurant()
+  loading.value = false
+  if (restaurant.value?.plan === 'free') await createPix()
+  else stopPolling()
+})
+
+onBeforeUnmount(stopPolling)
+</script>
+
+<template>
+  <main class="plan-checkout-page">
+    <header class="plan-checkout-topbar">
+      <NuxtLink to="/painel" class="brand">
+        <span class="brand-mark" aria-hidden="true">c<span>.</span></span>
+        <span>cardapie<span class="brand-dot">.</span></span>
+      </NuxtLink>
+      <NuxtLink to="/painel" class="checkout-back">← Voltar ao painel</NuxtLink>
+    </header>
+
+    <section v-if="loading" class="plan-checkout-loading">
+      <p>Preparando seu checkout…</p>
+    </section>
+
+    <section v-else-if="restaurant?.plan === 'pro'" class="plan-success">
+      <span class="success-icon" aria-hidden="true">✓</span>
+      <span class="section-kicker">PLANO ATIVO</span>
+      <h1>Seu plano Pro está pronto.</h1>
+      <p>Agora você pode cadastrar até <strong>40 produtos</strong>.</p>
+      <NuxtLink to="/painel" class="btn primary block">Voltar ao painel</NuxtLink>
+    </section>
+
+    <section v-else class="plan-checkout-layout">
+      <div class="plan-checkout-main">
+        <span class="section-kicker">CHECKOUT SEGURO</span>
+        <h1>Assine o plano Pro.</h1>
+        <p class="plan-checkout-subtitle">Pague com Pix pelo Mercado Pago e libere mais produtos imediatamente após a confirmação.</p>
+
+        <div class="plan-choice">
+          <div class="plan-choice-icon" aria-hidden="true">
+            <AppIcon name="sparkle" />
+          </div>
+          <div>
+            <span>Plano escolhido</span>
+            <h2>Cardapie Pro</h2>
+          </div>
+          <strong>R$ 25,90<small>/mês</small></strong>
+        </div>
+
+        <ul class="plan-benefits">
+          <li>✓ Até 40 produtos no cardápio</li>
+          <li>✓ Painel completo de pedidos</li>
+          <li>✓ Link e QR Code próprios</li>
+        </ul>
+
+        <fieldset class="plan-payment-method">
+          <legend>Forma de pagamento</legend>
+          <label>
+            <input type="radio" checked>
+            <span class="pix-mark">PIX</span>
+            <span><strong>Pix instantâneo</strong><small>Pagamento aprovado pelo Mercado Pago</small></span>
+          </label>
+        </fieldset>
+      </div>
+
+      <aside class="plan-pix-card">
+        <template v-if="payment">
+          <span class="section-kicker">PAGAMENTO PIX</span>
+          <h2>Escaneie o QR Code</h2>
+
+          <div v-if="payment.qrCodeBase64" class="plan-pix-qr">
+            <img :src="`data:image/png;base64,${payment.qrCodeBase64}`" alt="QR Code Pix do plano Pro">
+          </div>
+
+          <label>Código Pix
+            <textarea :value="payment.qrCode" readonly rows="4" @focus="($event.target as HTMLTextAreaElement).select()" />
+          </label>
+          <button class="btn primary block" @click="copyCode">{{ copied ? 'Código copiado ✓' : 'Copiar código Pix' }}</button>
+
+          <div class="plan-payment-status" :class="{ approved: payment.status === 'approved' }" role="status">
+            <span class="status-pulse" />
+            {{ payment.status === 'approved' ? 'Pagamento aprovado' :
+               payment.status === 'rejected' || payment.status === 'cancelled' ? 'Pagamento não aprovado' :
+               'Aguardando pagamento…' }}
+          </div>
+          <button v-if="payment.status === 'rejected' || payment.status === 'cancelled'" class="btn block" :disabled="creating" @click="createPix">
+            Gerar novo Pix
+          </button>
+        </template>
+
+        <template v-else>
+          <span class="section-kicker">PAGAMENTO PIX</span>
+          <h2>Gerando cobrança…</h2>
+          <button class="btn primary block" :disabled="creating" @click="createPix">
+            {{ creating ? 'Gerando Pix…' : 'Gerar Pix novamente' }}
+          </button>
+        </template>
+
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+      </aside>
+    </section>
+  </main>
+</template>

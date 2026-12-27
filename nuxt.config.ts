@@ -23,6 +23,7 @@ export default defineNuxtConfig({
   // o painel é só para quem está logado: renderiza no navegador
   routeRules: {
     '/painel': { ssr: false },
+    '/painel/**': { ssr: false },
     '/entrar': { ssr: false },
   },
 

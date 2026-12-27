@@ -4,7 +4,7 @@ export interface MercadoPagoPayment {
   id?: number | string
   status?: string
   external_reference?: string
-  metadata?: { restaurantId?: string; orderId?: string }
+  metadata?: { restaurantId?: string; orderId?: string; planCheckout?: boolean }
   point_of_interaction?: {
     transaction_data?: {
       qr_code?: string
