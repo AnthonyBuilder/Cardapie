@@ -165,7 +165,6 @@ watch(() => props.refresh, () => { void load() })
           <a v-if="orderStatusWhatsAppUrl(order)" class="btn whatsapp" :href="orderStatusWhatsAppUrl(order) || undefined" target="_blank" rel="noopener" :aria-label="`Avisar cliente sobre o pedido ${order.id.slice(0, 8).toUpperCase()} pelo WhatsApp`">
             <AppIcon name="message" /> Avisar cliente pelo WhatsApp
           </a>
-          <small v-if="orderStatusWhatsAppUrl(order)" class="muted">Abre uma mensagem pronta para você enviar.</small>
           <small v-else class="muted">Este pedido não possui telefone válido para contato pelo WhatsApp.</small>
         </div>
         <div v-if="view === 'ativos'" class="order-finalize">
