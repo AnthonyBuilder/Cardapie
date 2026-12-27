@@ -6,7 +6,8 @@ import {
   type Restaurant,
 } from '../utils/menu.ts'
 import { useCart } from '../composables/useCart.ts'
-import { ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
+import { createOrder, orderReceipt, orderWhatsAppMessage, ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
+import { summarizeOrders } from '../utils/reports.ts'
 
 const base = (): Restaurant => ({
   id: 'r1', ownerId: 'u1', plan: 'free', slug: 'pizzaria-do-ze', name: 'Pizzaria do Zé', description: '',
@@ -201,5 +202,35 @@ test('mensagem de status usa o telefone do cliente e a situação salva', () => 
   }
   assert.equal(orderStatusWhatsAppUrl({ ...order, status: 'novo', customer: { ...order.customer, phone: '' } }), null)
   assert.equal(orderStatusWhatsAppUrl({ ...order, status: 'novo', customer: { ...order.customer, phone: '123' } }), null)
+})
+
+test('adicionais Pro são validados, calculados e preservados ao voltar ao grátis', () => {
+  const product = { id: 'prod0001', categoryId: 'cat00001', name: 'Combo', description: '', price: 2000, image: '', available: true, extras: [{ id: 'extra001', name: 'Queijo', price: 300 }] }
+  const pro = { ...base(), plan: 'pro' as const, categories: [{ id: 'cat00001', name: 'Lanches' }], products: [product] }
+  const saved = sanitizeRestaurantInput(pro, pro)
+  assert.deepEqual(saved.products[0].extras, product.extras)
+  const free = sanitizeRestaurantInput({ ...saved, products: [{ ...product, extras: [{ id: 'fake0001', name: 'Fraude', price: 1 }] }] }, { ...saved, plan: 'free' })
+  assert.deepEqual(free.products[0].extras, product.extras)
+  assert.deepEqual(toPublicView(free).products[0].extras, [])
+  const item = { productId: product.id, qty: 2, note: '', extraIds: ['extra001'], expectedPrice: 2000, expectedExtras: [{ id: 'extra001', price: 300 }] }
+  const request = { id: 'a'.repeat(32), customer: { name: 'Ana', phone: '34999990000', mode: 'retirada', address: '', table: '', notes: '' }, paymentMethod: 'combinar', items: [item], expectedTotal: 4600 }
+  assert.equal(cartTotal(toPublicView(pro), [item]), 4600)
+  const order = createOrder(request, pro, 'fingerprint')
+  assert.equal(order.total, 4600)
+  assert.match(orderWhatsAppMessage(orderReceipt(order)), /Queijo/)
+  assert.throws(() => createOrder({ ...request, items: [{ ...item, expectedExtras: [{ id: 'extra001', price: 1 }] }] }, pro, ''), /adicionais mudaram/)
+  assert.throws(() => createOrder(request, free, ''), /adicionais mudaram/)
+  assert.throws(() => createOrder({ ...request, items: [{ ...item, extraIds: ['extra001', 'extra001'] }] }, pro, ''), /Adicionais inválidos/)
+})
+
+test('relatório exclui cancelados e separa valores pagos', () => {
+  const items = [{ productId: 'a', name: 'Combo', price: 1200, qty: 2, note: '' }]
+  const report = summarizeOrders([
+    { status: 'novo', total: 2500, paymentStatus: 'pendente', items },
+    { status: 'concluido', total: 1200, paymentStatus: 'pago', items: [{ ...items[0], qty: 1 }] },
+    { status: 'cancelado', total: 9000, paymentStatus: 'pago', items },
+  ])
+  assert.deepEqual(report, { count: 2, total: 3700, paid: 1200, average: 1850, products: [{ name: 'Combo', quantity: 3 }] })
+  assert.equal(summarizeOrders([]).average, 0)
 })
 

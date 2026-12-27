@@ -14,7 +14,10 @@ export function useCart(slug: string) {
       if (Array.isArray(parsed)) {
         items.value = parsed
           .filter((i) => i && typeof i.productId === 'string' && Number.isInteger(i.qty) && i.qty > 0)
-          .map((i) => ({ productId: i.productId, qty: Math.min(i.qty, 99), note: String(i.note ?? '').slice(0, 120) }))
+          .map((i) => ({
+            productId: i.productId, qty: Math.min(i.qty, 99), note: String(i.note ?? '').slice(0, 120),
+            extraIds: Array.isArray(i.extraIds) ? [...new Set<string>(i.extraIds.filter((id: unknown): id is string => typeof id === 'string'))].slice(0, 20) : [],
+          }))
       }
     } catch { /* localStorage indisponível: segue só em memória */ }
     loaded.value = true
@@ -29,7 +32,7 @@ export function useCart(slug: string) {
   const add = (id: string) => {
     const found = items.value.find((i) => i.productId === id)
     if (found) found.qty = Math.min(found.qty + 1, 99)
-    else items.value.push({ productId: id, qty: 1, note: '' })
+    else items.value.push({ productId: id, qty: 1, note: '', extraIds: [] })
   }
   const dec = (id: string) => {
     const found = items.value.find((i) => i.productId === id)

@@ -12,6 +12,7 @@ export const PLAN_LIMITS = {
 export type PlanId = keyof typeof PLAN_LIMITS
 
 export interface Category { id: string; name: string }
+export interface ProductExtra { id: string; name: string; price: number }
 export interface Product {
   id: string
   categoryId: string
@@ -20,6 +21,7 @@ export interface Product {
   price: number // centavos
   image: string
   available: boolean
+  extras?: ProductExtra[]
 }
 export interface Restaurant {
   id: string
@@ -43,7 +45,7 @@ export interface Restaurant {
 }
 export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt'>
 
-export interface CartItem { productId: string; qty: number; note: string }
+export interface CartItem { productId: string; qty: number; note: string; extraIds?: string[] }
 export interface Customer {
   name: string
   phone?: string
@@ -154,6 +156,24 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
     if (prodIds.has(id)) id = newId()
     prodIds.add(id)
     const price = Number.isFinite(r.price) ? Math.min(Math.max(Math.round(r.price as number), 0), 1_000_000) : 0
+    const previous = current.products.find((product) => product.id === id)
+    let extras = previous?.extras
+    if (current.plan === 'pro' && Array.isArray(r.extras)) {
+      if (r.extras.length > 20) throw new ValidationError('Cada produto permite até 20 adicionais.')
+      const extraIds = new Set<string>()
+      extras = r.extras.map((value: unknown) => {
+        if (!value || typeof value !== 'object') throw new ValidationError('Adicional inválido.')
+        const extra = value as Record<string, unknown>
+        const name = str(extra.name, 60)
+        if (!name || typeof extra.price !== 'number' || !Number.isSafeInteger(extra.price) || extra.price < 0 || extra.price > 1_000_000) {
+          throw new ValidationError('Informe nome e preço válidos para cada adicional.')
+        }
+        const extraId = typeof extra.id === 'string' && ID_RE.test(extra.id) ? extra.id : newId()
+        if (extraIds.has(extraId)) throw new ValidationError('Adicional duplicado.')
+        extraIds.add(extraId)
+        return { id: extraId, name, price: extra.price }
+      })
+    }
     products.push({
       id,
       categoryId,
@@ -162,6 +182,7 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
       price,
       image: cleanImage(r.image),
       available: r.available !== false,
+      ...(extras ? { extras } : {}),
     })
   }
 
@@ -206,8 +227,14 @@ export function toPublicView(r: Restaurant): PublicRestaurant {
     deliveryFee: typeof r.deliveryFee === 'number' ? r.deliveryFee : 0,
     minimumOrder: typeof r.minimumOrder === 'number' ? r.minimumOrder : 0,
     pixKey: typeof r.pixKey === 'string' ? r.pixKey : '',
-    color: r.color, logo: r.logo, open: r.open, categories: r.categories, products: visibleProducts,
+    color: r.color, logo: r.logo, open: r.open, categories: r.categories,
+    products: visibleProducts.map((product) => r.plan === 'pro' ? product : { ...product, extras: [] }),
   }
+}
+
+export function cartItemPrice(product: Product, item: CartItem): number {
+  const selected = new Set(item.extraIds || [])
+  return product.price + (product.extras || []).reduce((sum, extra) => sum + (selected.has(extra.id) ? extra.price : 0), 0)
 }
 
 export function cartTotal(r: Pick<PublicRestaurant, 'products'>, items: CartItem[]): number {
@@ -215,7 +242,7 @@ export function cartTotal(r: Pick<PublicRestaurant, 'products'>, items: CartItem
   let total = 0
   for (const it of items) {
     const p = byId.get(it.productId)
-    if (p && p.available) total += p.price * Math.max(0, Math.min(it.qty, 99))
+    if (p && p.available) total += cartItemPrice(p, it) * Math.max(0, Math.min(it.qty, 99))
   }
   return total
 }

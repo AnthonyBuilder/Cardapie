@@ -118,6 +118,15 @@ export async function listRestaurantOrders(restaurantId: string, cursor: string)
   return { orders, nextCursor: orders.length === 50 ? orders[orders.length - 1].id : null }
 }
 
+export async function listOrdersForReport(restaurantId: string, since: number, until: number): Promise<Order[]> {
+  const result = await getAdminFirestore().collection('restaurants').doc(restaurantId).collection('orders')
+    .where('createdAt', '>=', since).where('createdAt', '<=', until).orderBy('createdAt', 'desc').limit(5001).get()
+  if (result.docs.length > 5000) {
+    throw createError({ statusCode: 422, statusMessage: 'O relatório excede 5.000 pedidos neste período.' })
+  }
+  return result.docs.map((doc) => doc.data() as Order)
+}
+
 export async function updateRestaurantOrder(restaurantId: string, id: string, changes: {
   status?: OrderStatus
   paymentStatus?: PaymentStatus

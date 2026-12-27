@@ -148,6 +148,7 @@ onBeforeUnmount(() => {
         <ul class="plan-benefits">
           <li>✓ Até 40 produtos no cardápio</li>
           <li>✓ Painel completo de pedidos</li>
+          <li>✓ Alertas sonoros, adicionais e relatório de vendas</li>
           <li>✓ Link e QR Code próprios</li>
         </ul>
 

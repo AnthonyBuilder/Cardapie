@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CartItem, Product } from '../utils/menu'
+import { cartItemPrice, type CartItem, type Product } from '../utils/menu'
 import { orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../utils/orders'
 
 const route = useRoute()
@@ -45,6 +45,8 @@ const lines = computed(() => {
   return out
 })
 const count = computed(() => lines.value.reduce((s, l) => s + l.item.qty, 0))
+const unavailableExtras = (item: CartItem, product: Product) =>
+  (item.extraIds || []).filter((id) => !(product.extras || []).some((extra) => extra.id === id))
 const total = computed(() => cartTotal(r.value!, items.value))
 const checkoutTotal = computed(() =>
   total.value + (customer.mode === 'entrega' ? r.value!.deliveryFee : 0),
@@ -130,7 +132,10 @@ function send() {
   pending.value = {
     id: createOrderId(),
     customer: { ...customer },
-    items: lines.value.map(({ item, product }) => ({ ...item, expectedPrice: product.price })),
+    items: lines.value.map(({ item, product }) => ({
+      ...item, expectedPrice: product.price,
+      expectedExtras: (product.extras || []).filter((extra) => item.extraIds?.includes(extra.id)).map(({ id, price }) => ({ id, price })),
+    })),
     expectedTotal: checkoutTotal.value,
     paymentMethod: paymentMethod.value,
   }
@@ -176,7 +181,6 @@ function createOrderId() {
   return [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('')
 }
 
-onBeforeUnmount(stopPaymentPolling)
 </script>
 
 <template>
@@ -296,12 +300,22 @@ onBeforeUnmount(stopPaymentPolling)
           <li v-for="l in lines" :key="l.item.productId">
             <div class="top">
               <span>{{ l.item.qty }}x {{ l.product.name }}</span>
-              <strong>{{ formatBrl(l.product.price * l.item.qty) }}</strong>
+              <strong>{{ formatBrl(cartItemPrice(l.product, l.item) * l.item.qty) }}</strong>
             </div>
             <div class="stepper small">
               <button aria-label="Diminuir" @click="dec(l.item.productId)">−</button>
               <span>{{ l.item.qty }}</span>
               <button aria-label="Aumentar" @click="add(l.item.productId)">+</button>
+            </div>
+            <fieldset v-if="l.product.extras?.length" class="payment-methods">
+              <legend>Adicionais por unidade</legend>
+              <label v-for="extra in l.product.extras" :key="extra.id">
+                <input v-model="l.item.extraIds" type="checkbox" :value="extra.id"> {{ extra.name }} (+ {{ formatBrl(extra.price) }})
+              </label>
+            </fieldset>
+            <div v-if="unavailableExtras(l.item, l.product).length" class="notice">
+              Alguns adicionais não estão mais disponíveis.
+              <button type="button" class="btn small" @click="l.item.extraIds = (l.item.extraIds || []).filter((id) => !unavailableExtras(l.item, l.product).includes(id))">Remover adicionais indisponíveis</button>
             </div>
             <input v-model="l.item.note" type="text" maxlength="120" placeholder="Observação (ex.: sem cebola)">
           </li>

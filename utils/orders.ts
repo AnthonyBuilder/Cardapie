@@ -1,4 +1,4 @@
-import { buildWhatsAppUrl, formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type Restaurant } from './menu'
+import { buildWhatsAppUrl, formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type ProductExtra, type Restaurant } from './menu'
 
 export const ORDER_STATUSES = {
   novo: 'Novo',
@@ -14,7 +14,7 @@ export type PaymentStatus = 'pendente' | 'pago'
 export interface OrderRequest {
   id: string
   customer: Customer
-  items: (CartItem & { expectedPrice: number })[]
+  items: (CartItem & { expectedPrice: number; expectedExtras?: { id: string; price: number }[] })[]
   expectedTotal: number
   paymentMethod: PaymentMethod
 }
@@ -25,6 +25,7 @@ export interface OrderItem {
   price: number
   qty: number
   note: string
+  extras?: ProductExtra[]
 }
 
 export interface Order {
@@ -94,7 +95,20 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
     const product = products.get(item.productId)
     if (!product || !product.available) throw new OrderConflict('Um produto não está mais disponível. Selecione "Editar pedido" e atualize o cardápio.')
     if (item.expectedPrice !== product.price) throw new OrderConflict('Os preços mudaram. Selecione "Editar pedido" e atualize o cardápio.')
-    return { productId: product.id, name: product.name, price: product.price, qty: item.qty, note: text(item.note, 120, 'Observação do item') }
+    const extraIds = item.extraIds === undefined ? [] : item.extraIds
+    if (!Array.isArray(extraIds) || extraIds.length > 20 || extraIds.some((id) => typeof id !== 'string') || new Set(extraIds).size !== extraIds.length) {
+      throw new ValidationError('Adicionais inválidos.')
+    }
+    const availableExtras = restaurant.plan === 'pro' ? (product.extras || []) : []
+    const extras = extraIds.map((id) => {
+      const extra = availableExtras.find((candidate) => candidate.id === id)
+      const expected = Array.isArray(item.expectedExtras) ? item.expectedExtras.find((candidate: unknown) =>
+        !!candidate && typeof candidate === 'object' && 'id' in candidate && candidate.id === id) : undefined
+      if (!extra || !expected || expected.price !== extra.price) throw new OrderConflict('Os adicionais mudaram. Selecione "Editar pedido" e atualize o cardápio.')
+      return extra
+    })
+    const price = product.price + extras.reduce((sum, extra) => sum + extra.price, 0)
+    return { productId: product.id, name: product.name, price, qty: item.qty, note: text(item.note, 120, 'Observação do item'), ...(extras.length ? { extras } : {}) }
   })
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0)
   const minimum = restaurant.minimumOrder || 0
@@ -123,6 +137,7 @@ export function orderWhatsAppMessage(order: OrderReceipt): string {
   lines.push('')
   for (const item of order.items) {
     lines.push(`${item.qty}x ${item.name} - ${formatBrl(item.price * item.qty)}`)
+    for (const extra of item.extras || []) lines.push(`   + ${extra.name} (${formatBrl(extra.price)} por unidade)`)
     if (item.note) lines.push(`   obs: ${item.note}`)
   }
   if (order.deliveryFee) lines.push(`Taxa de entrega: ${formatBrl(order.deliveryFee)}`)

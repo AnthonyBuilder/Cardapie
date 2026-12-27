@@ -13,6 +13,7 @@ const startingCheckout = ref(false)
 const openId = ref('') // produto expandido
 const uploading = ref(false)
 const accountEmail = ref('')
+const ordersRefresh = ref(0)
 
 const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.value)
 const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
@@ -102,6 +103,14 @@ function removeProduct(id: string) {
   if (!confirm('Excluir este produto?')) return
   r.value!.products = r.value!.products.filter((p) => p.id !== id)
 }
+function addExtra(product: Product) {
+  product.extras ||= []
+  if (product.extras.length >= 20) {
+    error.value = 'Cada produto permite até 20 adicionais.'
+    return
+  }
+  product.extras.push({ id: newId(), name: 'Novo adicional', price: 0 })
+}
 
 async function pickImage(e: Event, apply: (url: string) => void) {
   const input = e.target as HTMLInputElement
@@ -162,6 +171,7 @@ onMounted(() => {
     <p v-if="!r && !error" class="muted center pad">Carregando…</p>
     <p v-if="error" class="error pad" role="alert">{{ error }}</p>
     <p v-if="notice" class="toast">{{ notice }}</p>
+    <OrderAlerts v-if="r?.plan === 'pro'" @new-orders="ordersRefresh++" />
 
     <template v-if="r">
       <div class="panel-intro">
@@ -212,6 +222,16 @@ onMounted(() => {
                 </select>
               </label>
               <label class="check"><input v-model="p.available" type="checkbox"> Disponível</label>
+              <fieldset v-if="r.plan === 'pro'" class="payment-methods">
+                <legend>Adicionais opcionais · Pro</legend>
+                <p class="muted">O cliente escolhe os adicionais no carrinho; eles se aplicam a cada unidade do item.</p>
+                <div v-for="extra in p.extras || []" :key="extra.id" class="form-grid">
+                  <label>Nome <input v-model="extra.name" maxlength="60"></label>
+                  <label>Preço (R$) <input :value="priceToInput(extra.price)" inputmode="decimal" @change="extra.price = parsePrice(($event.target as HTMLInputElement).value)"></label>
+                  <button type="button" class="btn small danger" @click="p.extras = (p.extras || []).filter((item) => item.id !== extra.id)">Remover adicional</button>
+                </div>
+                <button type="button" class="btn small" @click="addExtra(p)">Adicionar adicional</button>
+              </fieldset>
               <div class="img-row">
                 <img v-if="p.image" :src="p.image" class="mini" alt="">
                 <label class="btn small">
@@ -230,7 +250,7 @@ onMounted(() => {
         <button class="btn" @click="addCategory"><AppIcon name="plus" /> Nova categoria</button>
       </main>
 
-      <OrdersPanel v-else-if="tab === 'pedidos'" />
+      <OrdersPanel v-else-if="tab === 'pedidos'" :refresh="ordersRefresh" :pro="r.plan === 'pro'" />
 
       <!-- RESTAURANTE -->
       <main v-else-if="tab === 'restaurante'" class="panel-body">

@@ -12,7 +12,24 @@ const snapshot = (key: string) => {
   return { id: key.split('/').pop(), path: key, exists: mem.has(key), data: () => structuredClone(data), get: (field: string) => data?.[field] }
 }
 let queue = Promise.resolve()
-const collection = (path: string): any => ({
+const collection = (path: string): any => {
+  let size = 50
+  let after = ''
+  const filters: { field: string; op: string; value: number }[] = []
+  const query = {
+    where: (field: string, op: string, value: number) => { filters.push({ field, op, value }); return query },
+    orderBy: () => query,
+    limit: (n: number) => { size = n; return query },
+    startAfter: (doc: any) => { after = doc.path; return query },
+    get: async () => {
+      const keys = [...mem.keys()].filter((key) => key.startsWith(`${path}/`) && !key.slice(path.length + 1).includes('/'))
+        .filter((key) => filters.every(({ field, op, value }) => op === '>=' ? mem.get(key)[field] >= value : mem.get(key)[field] <= value))
+        .sort((a, b) => mem.get(b).createdAt - mem.get(a).createdAt || b.localeCompare(a))
+      const start = after ? keys.indexOf(after) + 1 : 0
+      return { docs: keys.slice(start, start + size).map(snapshot) }
+    },
+  }
+  return {
   doc: (id: string) => {
     const key = `${path}/${id}`
     return {
@@ -25,22 +42,10 @@ const collection = (path: string): any => ({
       },
     }
   },
-  orderBy: () => {
-    let size = 50
-    let after = ''
-    const query = {
-      limit: (n: number) => { size = n; return query },
-      startAfter: (doc: any) => { after = doc.path; return query },
-      get: async () => {
-        const keys = [...mem.keys()].filter((key) => key.startsWith(`${path}/`) && !key.slice(path.length + 1).includes('/'))
-          .sort((a, b) => mem.get(b).createdAt - mem.get(a).createdAt || b.localeCompare(a))
-        const start = after ? keys.indexOf(after) + 1 : 0
-        return { docs: keys.slice(start, start + size).map(snapshot) }
-      },
-    }
-    return query
-  },
-})
+  orderBy: query.orderBy,
+  where: query.where,
+  }
+}
 g.getAdminFirestore = () => ({
   collection,
   runTransaction: (fn: (tx: any) => Promise<unknown>) => {
@@ -127,6 +132,8 @@ before(async () => {
   routes.pub = await load('server/api/public/[slug].get.ts')
   routes.createOrder = await load('server/api/public/[slug]/orders.post.ts')
   routes.listOrders = await load('server/api/orders/index.get.ts')
+  routes.alerts = await load('server/api/orders/alerts.get.ts')
+  routes.report = await load('server/api/orders/report.get.ts')
   routes.patchOrder = await load('server/api/orders/[id].patch.ts')
 })
 
@@ -158,6 +165,29 @@ test('sessão Firebase e cadastro criam restaurante', async () => {
   slugA = r.slug
   assert.equal(slugA, 'pizzaria-do-ze')
   assert.equal(r.plan, 'free')
+})
+
+test('relatório exige Pro e considera somente pedidos do restaurante no período', async () => {
+  const owner = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const path = `restaurants/${owner.id}`
+  await rejects(routes.report(ev({ cookies: ownerCookie })), 403)
+  await rejects(routes.alerts(ev({ cookies: ownerCookie })), 403)
+  mem.set(path, { ...mem.get(path), plan: 'pro' })
+  const order = { id: 'd'.repeat(32), createdAt: Date.now() - 1000, status: 'novo', total: 1500, paymentStatus: 'pendente', items: [{ productId: 'p', name: 'Pizza', price: 1500, qty: 1, note: '' }] }
+  mem.set(`${path}/orders/${order.id}`, order)
+  mem.set(`${path}/orders/${'e'.repeat(32)}`, { ...order, createdAt: Date.now() - 31 * 86400000 })
+  try {
+    const report = await routes.report(ev({ cookies: ownerCookie }))
+    assert.equal(report.count, 1)
+    assert.equal(report.total, 1500)
+    assert.deepEqual(report.products, [{ name: 'Pizza', quantity: 1 }])
+    const alerts = await routes.alerts(ev({ cookies: ownerCookie }))
+    assert.deepEqual(Object.keys(alerts.orders[0]).sort(), ['createdAt', 'id'])
+  } finally {
+    mem.delete(`${path}/orders/${order.id}`)
+    mem.delete(`${path}/orders/${'e'.repeat(32)}`)
+    mem.set(path, owner)
+  }
 })
 
 test('cadastro: nome obrigatório, operação idempotente e slug único/reservado', async () => {
@@ -203,6 +233,7 @@ test('rotas do dono exigem login', async () => {
   await rejects(routes.getRestaurant(ev()), 401)
   await rejects(routes.putRestaurant(ev({ body: { name: 'X' } })), 401)
   await rejects(routes.upload(ev({ body: { dataUrl: 'data:image/png;base64,AAAA' } })), 401)
+  await rejects(routes.report(ev()), 401)
   assert.equal((await routes.me(ev())).user, null)
   // sessão adulterada
   await rejects(routes.getRestaurant(ev({ cookies: { cs_firebase_session: ownerCookie.cs_firebase_session + 'x' } })), 401)

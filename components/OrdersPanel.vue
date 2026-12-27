@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
 
+const props = defineProps<{ refresh: number; pro: boolean }>()
 const orders = ref<OrderReceipt[]>([])
 const cursor = ref<string | null>(null)
 const loading = ref(false)
@@ -72,6 +73,7 @@ async function updateOrder(order: OrderReceipt, body: { status: OrderStatus } | 
 }
 
 onMounted(() => { void load() })
+watch(() => props.refresh, () => { void load() })
 </script>
 
 <template>
@@ -80,6 +82,7 @@ onMounted(() => { void load() })
       <div><span class="section-kicker">ACOMPANHE SUAS VENDAS</span><h2>Pedidos</h2><p>Consulte os pedidos e atualize cada etapa. A lista é atualizada manualmente.</p></div>
       <button class="btn small" :disabled="loading || !!updating" @click="load()">{{ loading ? 'Atualizando…' : 'Atualizar pedidos' }}</button>
     </div>
+    <OrdersReport v-if="pro" />
     <nav class="orders-tabs" aria-label="Lista de pedidos">
       <button :class="{ on: view === 'ativos' }" :aria-current="view === 'ativos' ? 'page' : undefined" @click="view = 'ativos'">Pedidos ativos <span>{{ activeOrders.length }}</span></button>
       <button :class="{ on: view === 'historico' }" :aria-current="view === 'historico' ? 'page' : undefined" @click="view = 'historico'">Histórico <span>{{ historyOrders.length }}</span></button>
@@ -102,7 +105,7 @@ onMounted(() => { void load() })
       <p v-if="order.customer.mode === 'mesa'" class="order-detail"><strong>Mesa:</strong> {{ order.customer.table }}</p>
       <p v-if="order.customer.phone" class="order-detail"><strong>Telefone:</strong> <a :href="`tel:+${order.customer.phone}`">{{ order.customer.phone }}</a></p>
       <ul class="order-items">
-        <li v-for="item in order.items" :key="item.productId"><div><strong>{{ item.qty }}× {{ item.name }}</strong><small v-if="item.note">Obs.: {{ item.note }}</small></div><span>{{ formatBrl(item.price * item.qty) }}</span></li>
+        <li v-for="item in order.items" :key="item.productId"><div><strong>{{ item.qty }}× {{ item.name }}</strong><small v-for="extra in item.extras || []" :key="extra.id">+ {{ extra.name }} ({{ formatBrl(extra.price) }} por unidade)</small><small v-if="item.note">Obs.: {{ item.note }}</small></div><span>{{ formatBrl(item.price * item.qty) }}</span></li>
       </ul>
       <p v-if="order.deliveryFee" class="order-detail">Entrega: {{ formatBrl(order.deliveryFee) }}</p>
       <p v-if="order.customer.notes" class="order-detail"><strong>Observações:</strong> {{ order.customer.notes }}</p>

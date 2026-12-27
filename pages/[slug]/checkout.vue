@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CartItem, PublicRestaurant, Product } from '../../utils/menu'
-import { cartTotal, formatBrl, normalizePhone, buildWhatsAppUrl } from '../../utils/menu'
+import { cartItemPrice, cartTotal, formatBrl, normalizePhone, buildWhatsAppUrl } from '../../utils/menu'
 import { orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
 
 const route = useRoute()
@@ -83,7 +83,10 @@ async function submit() {
   const request: OrderRequest = {
     id: createOrderId(),
     customer: { ...customer },
-    items: lines.value.map(({ item, product }) => ({ ...item, expectedPrice: product.price })),
+    items: lines.value.map(({ item, product }) => ({
+      ...item, expectedPrice: product.price,
+      expectedExtras: (product.extras || []).filter((extra) => item.extraIds?.includes(extra.id)).map(({ id, price }) => ({ id, price })),
+    })),
     expectedTotal: checkoutTotal.value,
     paymentMethod: paymentMethod.value,
   }
@@ -173,9 +176,12 @@ async function submit() {
       <aside class="checkout-summary">
         <h2>Resumo do pedido</h2>
         <div v-for="line in lines" :key="line.item.productId" class="checkout-line">
-          <div><strong>{{ line.item.qty }}× {{ line.product.name }}</strong><small v-if="line.item.note">{{ line.item.note }}</small></div>
-          <strong>{{ formatBrl(line.product.price * line.item.qty) }}</strong>
+          <div><strong>{{ line.item.qty }}× {{ line.product.name }}</strong><small v-for="extra in (line.product.extras || []).filter((item) => line.item.extraIds?.includes(item.id))" :key="extra.id">+ {{ extra.name }} ({{ formatBrl(extra.price) }} por unidade)</small><small v-if="line.item.note">{{ line.item.note }}</small></div>
+          <strong>{{ formatBrl(cartItemPrice(line.product, line.item) * line.item.qty) }}</strong>
         </div>
+        <p v-if="lines.some((line) => (line.item.extraIds || []).some((id) => !(line.product.extras || []).some((extra) => extra.id === id)))" class="notice">
+          Alguns adicionais não estão mais disponíveis. Volte ao cardápio para removê-los do carrinho.
+        </p>
         <div v-if="customer.mode === 'entrega'" class="checkout-total"><span>Entrega</span><strong>{{ formatBrl(restaurant.deliveryFee) }}</strong></div>
         <div class="checkout-total"><span>Total</span><strong>{{ formatBrl(checkoutTotal) }}</strong></div>
         <button class="btn primary block" :disabled="sending" @click="submit">{{ sending ? 'Gerando pagamento…' : 'Enviar pedido' }}</button>
