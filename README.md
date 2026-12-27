@@ -7,13 +7,19 @@ A configuração do app web está em `.env` (não versionado) e no `.env.example
 
 Para operações do servidor com Firebase Admin, configure Application Default Credentials no ambiente ou defina `NUXT_FIREBASE_CLIENT_EMAIL` e `NUXT_FIREBASE_PRIVATE_KEY` com uma conta de serviço do mesmo projeto. Não use credenciais de conta de serviço no navegador nem as versione.
 
+## Acesso e recuperação de senha
+
+Ative o provedor de e-mail e senha e a proteção contra enumeração de e-mails no Firebase Authentication, e configure o modelo de e-mail de redefinição. Na tela de entrada, a recuperação envia o link pelo Firebase; contas que usam apenas Google ou Apple devem entrar pelo respectivo provedor. Confira os domínios autorizados e a entrega dos e-mails antes de publicar.
+
+Para o login com Apple funcionar, configure o Sign in with Apple na conta Apple Developer, incluindo um Services ID, o domínio e a URL de retorno informados pelo Firebase. No Firebase Authentication, ative o provedor Apple e preencha as credenciais exigidas. O cadastro de um novo restaurante continua exigindo aceite dos termos após o login. Contas já existentes com outro método de acesso não são vinculadas automaticamente.
+
 ## Identidade dos cardápios
 
 Os cardápios públicos usam a cor padrão do Cardapie. Cores personalizadas salvas anteriormente são preservadas nos dados do restaurante, mas não são aplicadas ao cardápio.
 
 ## Termos e privacidade
 
-Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novos restaurantes exige aceite e registra a versão e a data no servidor; contas existentes não são bloqueadas. Antes de alterar os documentos, preserve a versão anterior e atualize `LEGAL_VERSION` em `utils/legal.ts` e a data exibida nas páginas. Os textos devem ser revisados por profissional jurídico.
+Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novos restaurantes exige aceite e registra a versão e a data no servidor; contas existentes não são bloqueadas. A versão anterior (`2026-12-27`) está preservada no histórico Git. Antes de alterar os documentos, preserve a versão anterior e atualize `LEGAL_VERSION` em `utils/legal.ts` e a data exibida nas páginas. Os textos devem ser revisados por profissional jurídico.
 
 ## Status dos pedidos
 

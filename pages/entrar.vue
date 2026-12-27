@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
+import { createUserWithEmailAndPassword, GoogleAuthProvider, OAuthProvider, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { firebaseAuth } from '../utils/firebase-client'
 import { LEGAL_VERSION } from '../utils/legal'
 
 useHead({ title: 'Entrar — Cardapie' })
 
 const route = useRoute()
-const mode = ref<'login' | 'cadastro'>(route.query.modo === 'cadastro' ? 'cadastro' : 'login')
+const mode = ref<'login' | 'cadastro' | 'recuperar'>(route.query.modo === 'cadastro' ? 'cadastro' : 'login')
 const form = reactive({ name: '', email: '', password: '' })
 const error = ref('')
+const resetRequested = ref(false)
 const loading = ref(true)
 const onboarding = ref(false)
 const acceptedTerms = ref(false)
@@ -22,9 +23,10 @@ function errorMessage(e: unknown): string {
       case 'auth/email-already-in-use': return 'Este e-mail já possui uma conta. Tente entrar.'
       case 'auth/invalid-email': return 'Informe um e-mail válido.'
       case 'auth/weak-password': return 'A senha não atende aos requisitos do Firebase.'
-      case 'auth/popup-closed-by-user': return 'A janela do Google foi fechada antes de concluir o login.'
-      case 'auth/popup-blocked': return 'Permita janelas pop-up para entrar com o Google.'
+      case 'auth/popup-closed-by-user': return 'A janela de login foi fechada antes de concluir o acesso.'
+      case 'auth/popup-blocked': return 'Permita janelas pop-up para continuar com o login.'
       case 'auth/account-exists-with-different-credential': return 'Já existe uma conta com este e-mail usando outro método de login.'
+      case 'auth/user-disabled': return 'Esta conta está desativada. Entre em contato com o suporte.'
       case 'auth/unauthorized-domain': return 'Este domínio não está autorizado no Firebase Authentication.'
       case 'auth/operation-not-allowed': return 'Este método de login não está ativado no Firebase Authentication.'
       case 'auth/too-many-requests': return 'Muitas tentativas. Tente novamente mais tarde.'
@@ -45,6 +47,7 @@ async function finishOnboarding() {
 
 async function submit() {
   error.value = ''
+  resetRequested.value = false
   if ((onboarding.value || mode.value === 'cadastro') && !acceptedTerms.value) {
     error.value = 'Leia e aceite os termos e a política de privacidade para continuar.'
     return
@@ -56,6 +59,11 @@ async function submit() {
       return
     }
     const auth = await firebaseAuth()
+    if (mode.value === 'recuperar') {
+      await sendPasswordResetEmail(auth, form.email.trim())
+      resetRequested.value = true
+      return
+    }
     const credential = mode.value === 'cadastro'
       ? await createUserWithEmailAndPassword(auth, form.email.trim(), form.password)
       : await signInWithEmailAndPassword(auth, form.email.trim(), form.password)
@@ -67,18 +75,27 @@ async function submit() {
       if (mode.value === 'cadastro') await finishOnboarding()
     } else await navigateTo('/painel')
   } catch (e: unknown) {
-    error.value = errorMessage(e)
+    if (mode.value === 'recuperar' && typeof e === 'object' && e && 'code' in e && e.code === 'auth/user-not-found') {
+      error.value = 'Não foi possível solicitar a recuperação. Confira o e-mail e o método de acesso.'
+    } else {
+      error.value = errorMessage(e)
+    }
   } finally {
     loading.value = false
   }
 }
 
-async function googleLogin() {
+async function socialLogin(kind: 'google' | 'apple') {
   error.value = ''
   loading.value = true
   try {
     const auth = await firebaseAuth()
-    const credential = await signInWithPopup(auth, new GoogleAuthProvider())
+    const provider = kind === 'google' ? new GoogleAuthProvider() : new OAuthProvider('apple.com')
+    if (kind === 'apple') {
+      provider.addScope('email')
+      provider.addScope('name')
+    }
+    const credential = await signInWithPopup(auth, provider)
     const idToken = await credential.user.getIdToken()
     await signOut(auth)
     const result = await $fetch<{ needsRestaurant: boolean }>('/api/auth/session', { method: 'POST', body: { idToken } })
@@ -89,6 +106,12 @@ async function googleLogin() {
   } finally {
     loading.value = false
   }
+}
+
+function changeMode(next: 'login' | 'cadastro' | 'recuperar') {
+  mode.value = next
+  error.value = ''
+  resetRequested.value = false
 }
 
 async function switchAccount() {
@@ -133,9 +156,9 @@ onMounted(async () => {
     <div class="auth-main">
       <NuxtLink to="/" class="brand auth-mobile-brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
       <form class="auth-form" @submit.prevent="submit">
-      <span class="section-kicker">{{ onboarding || mode === 'cadastro' ? 'VAMOS COMEÇAR?' : 'QUE BOM TER VOCÊ DE VOLTA' }}</span>
-      <h1>{{ onboarding ? 'Seu restaurante.' : mode === 'cadastro' ? 'Crie seu espaço.' : 'Bem-vindo de volta.' }}</h1>
-      <p class="auth-subtitle">{{ onboarding ? 'Para terminar, conte como se chama seu restaurante.' : mode === 'cadastro' ? 'Seu cardápio digital começa aqui.' : 'Entre para cuidar do seu cardápio.' }}</p>
+      <span class="section-kicker">{{ onboarding || mode === 'cadastro' ? 'VAMOS COMEÇAR?' : mode === 'recuperar' ? 'VAMOS AJUDAR' : 'QUE BOM TER VOCÊ DE VOLTA' }}</span>
+      <h1>{{ onboarding ? 'Seu restaurante.' : mode === 'cadastro' ? 'Crie seu espaço.' : mode === 'recuperar' ? 'Recuperar senha.' : 'Bem-vindo de volta.' }}</h1>
+      <p class="auth-subtitle">{{ onboarding ? 'Para terminar, conte como se chama seu restaurante.' : mode === 'cadastro' ? 'Seu cardápio digital começa aqui.' : mode === 'recuperar' ? 'Informe o e-mail da sua conta com senha para solicitar um link de recuperação.' : 'Entre para cuidar do seu cardápio.' }}</p>
 
       <label v-if="onboarding || mode === 'cadastro'">
         Nome do restaurante
@@ -143,13 +166,16 @@ onMounted(async () => {
       </label>
       <label v-if="!onboarding">
         E-mail
-        <input v-model="form.email" type="email" required autocomplete="email" placeholder="voce@exemplo.com">
+        <input v-model="form.email" type="email" required autocomplete="email" placeholder="voce@exemplo.com" @input="resetRequested = false">
       </label>
-      <label v-if="!onboarding">
+      <label v-if="!onboarding && mode !== 'recuperar'">
         Senha
         <input v-model="form.password" type="password" required minlength="8" maxlength="128"
                :autocomplete="mode === 'cadastro' ? 'new-password' : 'current-password'" placeholder="Mínimo de 8 caracteres">
       </label>
+      <div v-if="!onboarding && mode === 'login'" class="auth-forgot">
+        <button type="button" class="auth-text-link" :disabled="loading" @click="changeMode('recuperar')">Esqueceu a senha?</button>
+      </div>
 
       <label v-if="onboarding || mode === 'cadastro'" class="auth-legal">
         <input v-model="acceptedTerms" type="checkbox" required>
@@ -157,18 +183,23 @@ onMounted(async () => {
       </label>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="resetRequested" class="auth-success" role="status">Se houver uma conta com senha para este e-mail, o link de recuperação poderá ser enviado. Confira também a pasta de spam.</p>
 
       <button class="btn primary block" :disabled="loading">
-        {{ loading ? 'Aguarde…' : onboarding ? 'Criar meu cardápio' : mode === 'cadastro' ? 'Criar conta' : 'Entrar' }}
+        {{ loading ? 'Aguarde…' : onboarding ? 'Criar meu cardápio' : mode === 'cadastro' ? 'Criar conta' : mode === 'recuperar' ? 'Enviar link de recuperação' : 'Entrar' }}
       </button>
 
-      <div v-if="!onboarding" class="auth-divider"><span>ou</span></div>
-      <button v-if="!onboarding" type="button" class="btn block google-login" :disabled="loading" @click="googleLogin"><span class="google-mark" aria-hidden="true">G</span> Continuar com Google</button>
-      <button v-else type="button" class="btn link block" :disabled="loading" @click="switchAccount">Sair e usar outra conta</button>
+      <template v-if="!onboarding && mode !== 'recuperar'">
+        <div class="auth-divider"><span>ou</span></div>
+        <button type="button" class="btn block google-login" :disabled="loading" @click="socialLogin('google')"><span class="google-mark" aria-hidden="true">G</span> Continuar com Google</button>
+        <button type="button" class="btn block apple-login" :disabled="loading" @click="socialLogin('apple')">Continuar com Apple</button>
+      </template>
+      <button v-else-if="onboarding" type="button" class="btn link block" :disabled="loading" @click="switchAccount">Sair e usar outra conta</button>
 
       <p v-if="!onboarding" class="muted center">
-        <template v-if="mode === 'login'">Ainda não tem conta? <a href="#" @click.prevent="mode = 'cadastro'">Criar grátis</a></template>
-        <template v-else>Já tem conta? <a href="#" @click.prevent="mode = 'login'">Entrar</a></template>
+        <template v-if="mode === 'login'">Ainda não tem conta? <button type="button" class="auth-text-link" :disabled="loading" @click="changeMode('cadastro')">Criar grátis</button></template>
+        <template v-else-if="mode === 'cadastro'">Já tem conta? <button type="button" class="auth-text-link" :disabled="loading" @click="changeMode('login')">Entrar</button></template>
+        <button v-else type="button" class="auth-text-link" :disabled="loading" @click="changeMode('login')">Voltar para o login</button>
       </p>
       <p class="auth-legal-links"><NuxtLink to="/termos" target="_blank" rel="noopener">Termos de Uso</NuxtLink> · <NuxtLink to="/privacidade" target="_blank" rel="noopener">Privacidade</NuxtLink></p>
     </form>

@@ -14,7 +14,7 @@ useHead({
     <article class="card legal-content">
       <span class="section-kicker">INFORMAÇÕES IMPORTANTES</span>
       <h1>Termos de Uso</h1>
-      <p class="legal-updated">Versão de <time datetime="2026-12-27">27 de dezembro de 2026</time></p>
+      <p class="legal-updated">Versão 2 de <time datetime="2026-12-27">27 de dezembro de 2026</time></p>
       <p>O Cardapie é uma plataforma de cardápios digitais operada por Zeta Soluções Tecnologicas LTDA. Estes termos se aplicam ao uso da plataforma por restaurantes e seus clientes. Contato: <a href="mailto:zetasolucoes@gmail.com">zetasolucoes@gmail.com</a>.</p>
 
       <section><h2>1. A plataforma</h2><p>O Cardapie permite que restaurantes criem cardápios, divulguem links e QR Codes e recebam pedidos. A plataforma disponibiliza ferramentas de organização, mas a preparação, entrega, cobrança e atendimento do pedido são de responsabilidade do restaurante.</p></section>
