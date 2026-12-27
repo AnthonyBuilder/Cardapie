@@ -107,10 +107,10 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   }
   return {
     id: data.id, restaurantId: restaurant.id, restaurantName: restaurant.name,
-    customer: { name, phone, email: email || undefined, mode: c.mode, address: c.mode === 'entrega' ? address : '', table: c.mode === 'mesa' ? table : '', notes },
+    customer: { name, phone, ...(email ? { email } : {}), mode: c.mode, address: c.mode === 'entrega' ? address : '', table: c.mode === 'mesa' ? table : '', notes },
     items, subtotal, deliveryFee, total, paymentMethod: data.paymentMethod, paymentStatus: 'pendente',
-    status: 'novo',     pixKey: data.paymentMethod === 'pix' ? restaurant.pixKey : '',
-    whatsapp: restaurant.whatsapp, createdAt: Date.now(), requestFingerprint: fingerprint,
+    status: 'novo', pixKey: data.paymentMethod === 'pix' ? (restaurant.pixKey ?? '') : '',
+    whatsapp: restaurant.whatsapp ?? '', createdAt: Date.now(), requestFingerprint: fingerprint,
   }
 }
 
