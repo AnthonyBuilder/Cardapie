@@ -255,7 +255,7 @@ function createOrderId() {
                 <NuxtLink class="product-more" :to="`/produto/${r.slug}/${p.id}`">Ver detalhes <span aria-hidden="true">↗</span></NuxtLink>
               </div>
               <div class="row">
-                <strong class="price">{{ formatBrl(p.price) }}</strong>
+                <span class="menu-product-price"><small>Preço</small><strong class="price">{{ formatBrl(p.price) }}</strong></span>
                 <span v-if="!p.available" class="badge off">Indisponível</span>
                 <template v-else>
                   <button v-if="qtyOf(p.id) === 0" class="btn small primary" :aria-label="`Adicionar ${p.name} ao pedido`" @click="add(p.id)"><AppIcon name="plus" /> Adicionar</button>
@@ -282,7 +282,7 @@ function createOrderId() {
     <div v-if="sheet" class="sheet-backdrop" @click.self="sheet = false">
       <section class="sheet" role="dialog" aria-label="Seu pedido">
         <header>
-          <h2>Seu pedido</h2>
+          <div><h2>Seu pedido</h2><p v-if="!receipt && !pending && lines.length" class="sheet-subtitle">Revise os itens e informe seus dados para enviar.</p></div>
           <button class="x" aria-label="Fechar" @click="sheet = false"><AppIcon name="close" /></button>
         </header>
 
@@ -313,16 +313,22 @@ function createOrderId() {
         </div>
         <template v-else>
         <p v-if="lines.length === 0" class="muted center">Seu carrinho está vazio.</p>
+        <div v-if="lines.length" class="cart-section-heading"><h3>Itens do pedido</h3><span>{{ count }} {{ count === 1 ? 'item' : 'itens' }}</span></div>
         <ul class="cart-lines">
           <li v-for="l in lines" :key="l.item.productId">
-            <div class="top">
-              <span>{{ l.item.qty }}x {{ l.product.name }}</span>
-              <strong>{{ formatBrl(cartItemPrice(l.product, l.item) * l.item.qty) }}</strong>
+            <div class="cart-item-heading">
+              <img v-if="l.product.image" class="cart-item-image" :src="l.product.image" alt="">
+              <span v-else class="cart-item-image cart-item-placeholder" aria-hidden="true"><AppIcon name="image" /></span>
+              <span class="cart-item-name"><strong>{{ l.product.name }}</strong><small>Valor por unidade: {{ formatBrl(cartItemPrice(l.product, l.item)) }}</small></span>
+              <strong class="cart-item-price">{{ formatBrl(cartItemPrice(l.product, l.item) * l.item.qty) }}</strong>
             </div>
-            <div class="stepper small">
-              <button aria-label="Diminuir" @click="dec(l.item.productId)">−</button>
-              <span>{{ l.item.qty }}</span>
-              <button aria-label="Aumentar" @click="add(l.item.productId)">+</button>
+            <div class="cart-item-quantity">
+              <span>Quantidade</span>
+              <div class="stepper" role="group" :aria-label="`Quantidade de ${l.product.name}`">
+                <button :aria-label="`Diminuir quantidade de ${l.product.name}`" @click="dec(l.item.productId)">−</button>
+                <span>{{ l.item.qty }}</span>
+                <button :aria-label="`Aumentar quantidade de ${l.product.name}`" @click="add(l.item.productId)">+</button>
+              </div>
             </div>
             <fieldset v-if="l.product.extras?.length" class="payment-methods">
               <legend>Adicionais por unidade</legend>
@@ -334,36 +340,52 @@ function createOrderId() {
               Alguns adicionais não estão mais disponíveis.
               <button type="button" class="btn small" @click="l.item.extraIds = (l.item.extraIds || []).filter((id) => !unavailableExtras(l.item, l.product).includes(id))">Remover adicionais indisponíveis</button>
             </div>
-            <input v-model="l.item.note" type="text" maxlength="120" placeholder="Observação (ex.: sem cebola)">
+            <label class="cart-item-note">Observação do item <span>· opcional</span><input v-model="l.item.note" type="text" maxlength="120" placeholder="Ex.: sem cebola"></label>
           </li>
         </ul>
 
         <div v-if="lines.length > 0" class="checkout">
-          <label>Seu nome <input v-model="customer.name" type="text" maxlength="60" autocomplete="name"></label>
-          <label>Telefone com WhatsApp para contato <input v-model="customer.phone" type="tel" required maxlength="25" autocomplete="tel" placeholder="DDD + número"></label>
-          <div class="modes">
-            <label><input v-model="customer.mode" type="radio" value="retirada"> Retirada</label>
-            <label><input v-model="customer.mode" type="radio" value="entrega"> Entrega</label>
-            <label><input v-model="customer.mode" type="radio" value="mesa"> Mesa</label>
+          <div class="checkout-section">
+            <h3>Seus dados</h3>
+            <p>O restaurante usará estas informações para entrar em contato.</p>
+            <div class="checkout-contact-fields">
+              <label>Seu nome <input v-model="customer.name" type="text" maxlength="60" autocomplete="name"></label>
+              <label>WhatsApp para contato <input v-model="customer.phone" type="tel" required maxlength="25" autocomplete="tel" placeholder="DDD + número"></label>
+            </div>
           </div>
-          <label v-if="customer.mode === 'entrega'">Endereço <input v-model="customer.address" type="text" maxlength="160" autocomplete="street-address" placeholder="Rua, número, bairro"></label>
-          <label v-if="customer.mode === 'mesa'">Número da mesa <input v-model="customer.table" type="text" maxlength="10" inputmode="numeric"></label>
-          <label>Observações <input v-model="customer.notes" type="text" maxlength="160" placeholder="Troco, alergias…"></label>
-          <fieldset class="payment-methods">
-            <legend>Pagamento</legend>
-            <label><input v-model="paymentMethod" type="radio" value="combinar"> Combinar com o restaurante</label>
-            <label v-if="r.pixKey"><input v-model="paymentMethod" type="radio" value="pix"> Pix (confirmar com o restaurante)</label>
-          </fieldset>
+          <div class="checkout-section">
+            <fieldset class="checkout-receiving">
+              <legend>Como deseja receber?</legend>
+              <div class="modes">
+                <label :class="{ selected: customer.mode === 'retirada' }"><input v-model="customer.mode" type="radio" value="retirada"> Retirada</label>
+                <label :class="{ selected: customer.mode === 'entrega' }"><input v-model="customer.mode" type="radio" value="entrega"> Entrega</label>
+                <label :class="{ selected: customer.mode === 'mesa' }"><input v-model="customer.mode" type="radio" value="mesa"> Mesa</label>
+              </div>
+            </fieldset>
+            <label v-if="customer.mode === 'entrega'">Endereço <input v-model="customer.address" type="text" maxlength="160" autocomplete="street-address" placeholder="Rua, número, bairro"></label>
+            <label v-if="customer.mode === 'mesa'">Número da mesa <input v-model="customer.table" type="text" maxlength="10" inputmode="numeric"></label>
+            <label>Observações do pedido <span class="checkout-optional">· opcional</span><input v-model="customer.notes" type="text" maxlength="160" placeholder="Troco, alergias…"></label>
+          </div>
+          <div class="checkout-section">
+            <fieldset class="payment-methods">
+              <legend>Pagamento</legend>
+              <label><input v-model="paymentMethod" type="radio" value="combinar"> Combinar com o restaurante</label>
+              <label v-if="r.pixKey"><input v-model="paymentMethod" type="radio" value="pix"> Pix (confirmar com o restaurante)</label>
+            </fieldset>
+          </div>
 
           <p v-if="formError" class="error" role="alert">{{ formError }}</p>
           <p v-if="r.minimumOrder > 0 && total < r.minimumOrder" class="notice">
             Faltam {{ formatBrl(r.minimumOrder - total) }} para atingir o pedido mínimo.
           </p>
-          <div v-if="customer.mode === 'entrega' && r.deliveryFee > 0" class="delivery-line">
-            <span>Entrega</span>
-            <strong>{{ formatBrl(r.deliveryFee) }}</strong>
+          <div class="checkout-totals">
+            <div class="delivery-line"><span>Subtotal dos itens</span><strong>{{ formatBrl(total) }}</strong></div>
+            <div v-if="customer.mode === 'entrega' && r.deliveryFee > 0" class="delivery-line">
+              <span>Entrega</span>
+              <strong>{{ formatBrl(r.deliveryFee) }}</strong>
+            </div>
+            <div class="total"><span>Total</span><strong>{{ formatBrl(checkoutTotal) }}</strong></div>
           </div>
-          <div class="total"><span>Total</span><strong>{{ formatBrl(checkoutTotal) }}</strong></div>
           <button type="button" class="btn primary block" :disabled="sending" @click="send">{{ sending ? 'Enviando…' : 'Enviar pedido' }}</button>
           <button class="btn link" @click="clear(); sheet = false">Limpar pedido</button>
         </div>
