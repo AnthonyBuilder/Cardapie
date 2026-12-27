@@ -329,6 +329,7 @@ textarea { resize: vertical; }
 .order-items small { display: block; margin-top: 3px; color: var(--muted); overflow-wrap: anywhere; }
 .order-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .order-actions label { margin: 0; }
+.order-contact { display: grid; justify-items: start; gap: 6px; }
 @media (max-width: 550px) {
   .tabs { overflow-x: auto; }
   .tabs button { flex: 1 0 auto; padding-inline: 12px; }

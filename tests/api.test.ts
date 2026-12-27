@@ -290,6 +290,9 @@ test('pedido registra preços do servidor, Pix manual e repetição idempotente'
   await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'e'.repeat(32), items: [{ ...body.items[0], expectedPrice: 1 }] } })), 409)
   await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'c'.repeat(32), items: [{ productId: 'missing', qty: 1, note: '' }] } })), 409)
   await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'd'.repeat(32), customer: { ...body.customer, address: '' } } })), 400)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'f'.repeat(32), customer: { ...body.customer, phone: '' } } })), 400)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'f'.repeat(32), customer: { ...body.customer, phone: '123' } } })), 400)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'f'.repeat(32), customer: { ...body.customer, phone: undefined } } })), 400)
   await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body, requestHeaders: { origin: 'https://externo.test' } })), 403)
 })
 

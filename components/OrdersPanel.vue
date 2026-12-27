@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ORDER_STATUSES, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
+import { ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
 
 const orders = ref<OrderReceipt[]>([])
 const cursor = ref<string | null>(null)
@@ -94,6 +94,13 @@ onMounted(() => { void load() })
             <option value="pago">Confirmado manualmente</option>
           </select>
         </label>
+      </div>
+      <div v-if="!loading && !updating" class="order-contact">
+        <a v-if="orderStatusWhatsAppUrl(order)" class="btn whatsapp small" :href="orderStatusWhatsAppUrl(order) || undefined" target="_blank" rel="noopener" :aria-label="`Avisar cliente sobre o pedido ${order.id.slice(0, 8).toUpperCase()} pelo WhatsApp`">
+          <AppIcon name="message" /> Avisar cliente pelo WhatsApp
+        </a>
+        <small v-if="orderStatusWhatsAppUrl(order)" class="muted">O WhatsApp abrirá com a mensagem pronta para você enviar.</small>
+        <small v-else class="muted">Este pedido não possui telefone válido para contato pelo WhatsApp.</small>
       </div>
       <small v-if="order.paymentMethod === 'pix'" class="muted">Confira o recebimento no banco. O Pix não é confirmado automaticamente.</small>
     </article>

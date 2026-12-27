@@ -1,4 +1,4 @@
-import { formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type Restaurant } from './menu'
+import { buildWhatsAppUrl, formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type Restaurant } from './menu'
 
 export const ORDER_STATUSES = {
   novo: 'Novo',
@@ -68,8 +68,9 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   const name = text(c.name, 60, 'Nome')
   if (!name) throw new ValidationError('Informe seu nome.')
   const rawPhone = c.phone === undefined ? '' : text(c.phone, 25, 'Telefone')
-  const phone = rawPhone ? normalizePhone(rawPhone) : ''
-  if (rawPhone && !phone) throw new ValidationError('Telefone inválido. Use DDD + número.')
+  if (!rawPhone) throw new ValidationError('Informe seu telefone para contato.')
+  const phone = normalizePhone(rawPhone)
+  if (!phone) throw new ValidationError('Telefone inválido. Use DDD + número.')
   if (c.mode !== 'retirada' && c.mode !== 'entrega' && c.mode !== 'mesa') throw new ValidationError('Escolha uma modalidade de entrega.')
   const address = text(c.address, 160, 'Endereço')
   const table = text(c.table, 10, 'Número da mesa')
@@ -126,4 +127,11 @@ export function orderWhatsAppMessage(order: OrderReceipt): string {
   lines.push(`Pagamento: ${order.paymentMethod === 'pix' ? 'Pix (confirmar com o restaurante)' : 'Combinar com o restaurante'}`)
   if (order.customer.notes) lines.push(`Observações: ${order.customer.notes}`)
   return lines.join('\n')
+}
+
+export function orderStatusWhatsAppUrl(order: Pick<OrderReceipt, 'id' | 'restaurantName' | 'customer' | 'status'>): string | null {
+  const phone = order.customer.phone ? normalizePhone(order.customer.phone) : ''
+  if (!phone) return null
+  const message = `Olá! Aqui é ${order.restaurantName}. Seu pedido #${order.id.slice(0, 8).toUpperCase()} está com o status: ${ORDER_STATUSES[order.status]}.`
+  return buildWhatsAppUrl(phone, message)
 }

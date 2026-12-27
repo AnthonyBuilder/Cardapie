@@ -6,6 +6,7 @@ import {
   type Restaurant,
 } from '../utils/menu.ts'
 import { useCart } from '../composables/useCart.ts'
+import { ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
 
 const base = (): Restaurant => ({
   id: 'r1', ownerId: 'u1', plan: 'free', slug: 'pizzaria-do-ze', name: 'Pizzaria do Zé', description: '',
@@ -165,5 +166,18 @@ test('mensagem do WhatsApp e total', () => {
   const url = buildWhatsAppUrl('5534999990000', msg)
   assert.ok(url.startsWith('https://wa.me/5534999990000?text='))
   assert.ok(!url.includes('\n'))
+})
+
+test('mensagem de status usa o telefone do cliente e a situação salva', () => {
+  const order = { id: 'abcdef12'.repeat(4), restaurantName: 'Café & Cia', customer: { name: 'Ana', phone: '(34) 99999-0000', mode: 'retirada' as const, address: '', table: '', notes: '' } }
+  for (const [status, label] of Object.entries(ORDER_STATUSES)) {
+    const url = orderStatusWhatsAppUrl({ ...order, status: status as OrderStatus })
+    assert.ok(url)
+    const parsed = new URL(url)
+    assert.equal(parsed.pathname, '/5534999990000')
+    assert.equal(parsed.searchParams.get('text'), `Olá! Aqui é Café & Cia. Seu pedido #ABCDEF12 está com o status: ${label}.`)
+  }
+  assert.equal(orderStatusWhatsAppUrl({ ...order, status: 'novo', customer: { ...order.customer, phone: '' } }), null)
+  assert.equal(orderStatusWhatsAppUrl({ ...order, status: 'novo', customer: { ...order.customer, phone: '123' } }), null)
 })
 

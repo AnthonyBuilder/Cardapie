@@ -118,7 +118,8 @@ async function retryOrder() {
 function send() {
   formError.value = ''
   if (!customer.name.trim()) return (formError.value = 'Informe seu nome.')
-  if (customer.phone.trim() && !normalizePhone(customer.phone)) return (formError.value = 'Telefone inválido. Use DDD + número.')
+  if (!customer.phone.trim()) return (formError.value = 'Informe seu telefone para contato.')
+  if (!normalizePhone(customer.phone)) return (formError.value = 'Telefone inválido. Use DDD + número.')
   if (customer.mode === 'entrega' && !customer.address.trim()) return (formError.value = 'Informe o endereço de entrega.')
   if (customer.mode === 'mesa' && !customer.table.trim()) return (formError.value = 'Informe o número da mesa.')
   if (r.value!.minimumOrder > 0 && total.value < r.value!.minimumOrder) {
@@ -299,7 +300,7 @@ function closeReceipt() {
 
         <div v-if="lines.length > 0" class="checkout">
           <label>Seu nome <input v-model="customer.name" type="text" maxlength="60" autocomplete="name"></label>
-          <label>Telefone para contato (opcional) <input v-model="customer.phone" type="tel" maxlength="25" autocomplete="tel" placeholder="DDD + número"></label>
+          <label>Telefone com WhatsApp para contato <input v-model="customer.phone" type="tel" required maxlength="25" autocomplete="tel" placeholder="DDD + número"></label>
           <div class="modes">
             <label><input v-model="customer.mode" type="radio" value="retirada"> Retirada</label>
             <label><input v-model="customer.mode" type="radio" value="entrega"> Entrega</label>
