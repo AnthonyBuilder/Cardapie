@@ -15,7 +15,7 @@ html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
 button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #e9784e; outline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 h1, h2, h3 { line-height: 1.15; margin: 0 0 .4em; letter-spacing: -.035em; }
 p { margin: 0 0 .8em; }
 a { color: var(--brand); }
@@ -192,7 +192,7 @@ textarea { resize: vertical; }
 .faq-list details { padding: 0 18px; border: 1px solid #f0e4e2; border-radius: 13px; background: #fff; }
 .faq-list summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 0; color: #493536; font-size: .88rem; font-weight: 700; cursor: pointer; list-style: none; }
 .faq-list summary::-webkit-details-marker { display: none; }
-.faq-list summary:focus-visible { outline: 3px solid #e9784e; outline-offset: 3px; }
+.faq-list summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .faq-list summary .app-icon { flex: none; color: #b94a51; transition: transform .2s ease; }
 .faq-list details[open] summary .app-icon { transform: rotate(180deg); }
 .faq-list details p { margin: 0 0 18px; color: #806f71; font-size: .83rem; line-height: 1.7; }
@@ -277,7 +277,7 @@ textarea { resize: vertical; }
 .restaurant-logo-content > strong { font-size: .87rem; }
 .restaurant-logo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .restaurant-logo-upload { position: relative; margin: 0; }
-.restaurant-logo-upload:focus-within { outline: 3px solid #e9784e; outline-offset: 3px; }
+.restaurant-logo-upload:focus-within { outline: 3px solid var(--brand); outline-offset: 3px; }
 .restaurant-logo-upload.is-disabled { opacity: .55; cursor: not-allowed; }
 .restaurant-logo-upload input.restaurant-logo-input { position: absolute; width: 1px !important; height: 1px; padding: 0 !important; margin: 0 !important; overflow: hidden; border: 0 !important; clip-path: inset(50%); }
 .restaurant-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -326,7 +326,7 @@ textarea { resize: vertical; }
 .prod-photo-content > strong span { color: #948183; font-weight: 500; }
 .prod-photo-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
 .prod-photo-upload { position: relative; margin: 0; }
-.prod-photo-upload:focus-within { outline: 3px solid #e9784e; outline-offset: 3px; }
+.prod-photo-upload:focus-within { outline: 3px solid var(--brand); outline-offset: 3px; }
 .prod-photo-upload.is-disabled { opacity: .55; cursor: not-allowed; }
 .prod-photo-upload input.prod-photo-input { position: absolute; width: 1px !important; height: 1px; padding: 0 !important; margin: 0 !important; overflow: hidden; border: 0 !important; clip-path: inset(50%); }
 .prod-available { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 15px; border: 1px solid #f0e2e0; border-radius: 12px; background: #fff; cursor: pointer; }
@@ -798,11 +798,23 @@ textarea { resize: vertical; }
 .chip, .tabs button, .icon, .stepper button, .menu-top-order, .x {
   transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
-input:not([type=checkbox]):not([type=radio]):not([type=color]), textarea, select {
-  transition: border-color .2s ease, box-shadow .2s ease;
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]), textarea, select {
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
-input:not([type=checkbox]):not([type=radio]):not([type=color]):focus, textarea:focus, select:focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):focus, textarea:focus, select:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--brand), 0 8px 20px #5931331a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):focus, textarea:focus, select:focus {
+    transform: translateY(-2px);
+  }
+}
+@media (forced-colors: active) {
+  input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):focus, textarea:focus, select:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 @media (hover: hover) {
   .topbar .brand:hover .brand-mark, .panel-top .brand:hover .brand-mark { transform: rotate(-6deg); }
