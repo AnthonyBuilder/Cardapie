@@ -75,10 +75,13 @@ test('sanitize: erros de validação', () => {
 })
 
 test('sanitize: limite de produtos do plano grátis', () => {
-  const products = Array.from({ length: 41 }, (_, n) => ({ categoryId: 'cat1abcd', name: 'P' + n, price: 100 }))
+  const products = Array.from({ length: 8 }, (_, n) => ({ categoryId: 'cat1abcd', name: 'P' + n, price: 100 }))
   const input = { name: 'A', categories: [{ id: 'cat1abcd', name: 'C' }], products }
-  assert.throws(() => sanitizeRestaurantInput(input, base()), /até 40 produtos/)
+  assert.throws(() => sanitizeRestaurantInput(input, base()), /até 7 produtos/)
   assert.doesNotThrow(() => sanitizeRestaurantInput(input, { ...base(), plan: 'pro' }))
+
+  const proInput = { ...input, products: Array.from({ length: 41 }, (_, n) => ({ categoryId: 'cat1abcd', name: 'P' + n, price: 100 })) }
+  assert.throws(() => sanitizeRestaurantInput(proInput, { ...base(), plan: 'pro' }), /até 40 produtos/)
 })
 
 test('cleanImage só aceita imagem própria ou https', () => {

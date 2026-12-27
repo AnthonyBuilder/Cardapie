@@ -6,8 +6,8 @@ export const RESERVED_SLUGS = [
 ]
 
 export const PLAN_LIMITS = {
-  free: { products: 40 },
-  pro: { products: 400 },
+  free: { products: 7 },
+  pro: { products: 40 },
 } as const
 export type PlanId = keyof typeof PLAN_LIMITS
 
@@ -41,12 +41,13 @@ export interface Restaurant {
   products: Product[]
   updatedAt: number
 }
-export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt'>
+export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt'> & { pixAutomatic: boolean }
 
 export interface CartItem { productId: string; qty: number; note: string }
 export interface Customer {
   name: string
   phone?: string
+  email?: string
   mode: 'retirada' | 'entrega' | 'mesa'
   address: string
   table: string

@@ -100,6 +100,11 @@ g.getRequestIP = (e: any) => e.ip
 g.getRequestHeader = (e: any, name: string) => e.requestHeaders[name]
 g.getRequestURL = () => new URL('http://localhost:3000/')
 g.getMethod = (e: any) => e.method
+g.useRuntimeConfig = () => ({
+  mercadoPagoAccessToken: '',
+  mercadoPagoPublicKey: '',
+  mercadoPagoWebhookKey: '',
+})
 
 const ev = (o: Record<string, unknown> = {}) => ({ body: undefined, cookies: {}, setCookies: {}, headers: {}, params: {}, requestHeaders: { origin: 'http://localhost:3000' }, method: 'POST', ip: '10.0.0.1', ...o }) as any
 
@@ -311,6 +316,9 @@ test('apenas o restaurante dono pode listar e atualizar seus pedidos', async () 
   assert.equal(paid.status, 'preparo')
   assert.equal(paid.paymentStatus, 'pago')
   assert.equal((await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))).orders[0].paymentStatus, 'pago')
+  const concluded = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'concluido' } }))
+  assert.equal(concluded.status, 'concluido')
+  assert.equal((await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))).orders[0].status, 'concluido')
 })
 
 test('lista de pedidos pagina sem misturar restaurantes', async () => {

@@ -40,6 +40,9 @@ export interface Order {
   paymentStatus: PaymentStatus
   status: OrderStatus
   pixKey: string
+  pixQrCode: string
+  pixQrCodeBase64: string
+  mercadoPagoPaymentId: string
   whatsapp: string
   createdAt: number
   requestFingerprint: string
@@ -71,6 +74,10 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   if (!rawPhone) throw new ValidationError('Informe seu telefone para contato.')
   const phone = normalizePhone(rawPhone)
   if (!phone) throw new ValidationError('Telefone inválido. Use DDD + número.')
+  const email = c.email === undefined ? '' : text(c.email, 120, 'E-mail')
+  if (data.paymentMethod === 'pix' && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new ValidationError('E-mail inválido.')
+  }
   if (c.mode !== 'retirada' && c.mode !== 'entrega' && c.mode !== 'mesa') throw new ValidationError('Escolha uma modalidade de entrega.')
   const address = text(c.address, 160, 'Endereço')
   const table = text(c.table, 10, 'Número da mesa')
@@ -78,7 +85,6 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   if (c.mode === 'entrega' && !address) throw new ValidationError('Informe o endereço de entrega.')
   if (c.mode === 'mesa' && !table) throw new ValidationError('Informe o número da mesa.')
   if (data.paymentMethod !== 'pix' && data.paymentMethod !== 'combinar') throw new ValidationError('Escolha uma forma de pagamento.')
-  if (data.paymentMethod === 'pix' && !restaurant.pixKey) throw new OrderConflict('O Pix não está disponível. Selecione "Editar pedido" e atualize o cardápio.')
   if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > 100) throw new ValidationError('O pedido deve conter de 1 a 100 itens diferentes.')
   const products = new Map(restaurant.products.map((p) => [p.id, p]))
   const seen = new Set<string>()
@@ -104,9 +110,10 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   }
   return {
     id: data.id, restaurantId: restaurant.id, restaurantName: restaurant.name,
-    customer: { name, phone, mode: c.mode, address: c.mode === 'entrega' ? address : '', table: c.mode === 'mesa' ? table : '', notes },
+    customer: { name, phone, email: email || undefined, mode: c.mode, address: c.mode === 'entrega' ? address : '', table: c.mode === 'mesa' ? table : '', notes },
     items, subtotal, deliveryFee, total, paymentMethod: data.paymentMethod, paymentStatus: 'pendente',
     status: 'novo', pixKey: data.paymentMethod === 'pix' ? restaurant.pixKey : '',
+    pixQrCode: '', pixQrCodeBase64: '', mercadoPagoPaymentId: '',
     whatsapp: restaurant.whatsapp, createdAt: Date.now(), requestFingerprint: fingerprint,
   }
 }

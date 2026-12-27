@@ -116,7 +116,13 @@ export async function listRestaurantOrders(restaurantId: string, cursor: string)
   return { orders, nextCursor: orders.length === 50 ? orders[orders.length - 1].id : null }
 }
 
-export async function updateRestaurantOrder(restaurantId: string, id: string, changes: { status?: OrderStatus; paymentStatus?: PaymentStatus }): Promise<Order> {
+export async function updateRestaurantOrder(restaurantId: string, id: string, changes: {
+  status?: OrderStatus
+  paymentStatus?: PaymentStatus
+  pixQrCode?: string
+  pixQrCodeBase64?: string
+  mercadoPagoPaymentId?: string
+}): Promise<Order> {
   const db = getAdminFirestore()
   const ref = db.collection('restaurants').doc(restaurantId).collection('orders').doc(id)
   return db.runTransaction(async (tx) => {
@@ -127,6 +133,11 @@ export async function updateRestaurantOrder(restaurantId: string, id: string, ch
     tx.set(ref, updated)
     return updated
   })
+}
+
+export async function setRestaurantPlan(restaurantId: string, plan: 'free' | 'pro'): Promise<void> {
+  const ref = getAdminFirestore().collection('restaurants').doc(restaurantId)
+  await ref.set({ plan, updatedAt: Date.now() }, { merge: true })
 }
 
 export async function getImage(id: string): Promise<StoredImage | null> {

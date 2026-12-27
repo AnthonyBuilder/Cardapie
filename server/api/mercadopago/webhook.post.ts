@@ -1,0 +1,45 @@
+import type { MercadoPagoPayment } from '../../utils/mercadopago'
+
+export default defineEventHandler(async (event) => {
+  const body = await readBody(event)
+  if (!verifyMercadoPagoWebhook(event, body)) {
+    throw createError({ statusCode: 401, statusMessage: 'Notificação inválida.' })
+  }
+  const notification = body && typeof body === 'object' ? body as {
+    type?: string
+    topic?: string
+    data?: { id?: string | number }
+  } : {}
+  const topic = notification.type || notification.topic || ''
+  const id = notification.data?.id
+  if (!id) return { ok: true }
+
+  if (topic === 'subscription_preapproval') {
+    const preapproval = await mercadoPagoFetch(`/preapproval/${encodeURIComponent(String(id))}`)
+    const restaurantId = typeof preapproval === 'object' && preapproval && 'external_reference' in preapproval
+      ? String(preapproval.external_reference || '')
+      : ''
+    const status = typeof preapproval === 'object' && preapproval && 'status' in preapproval
+      ? String(preapproval.status || '')
+      : ''
+    if (/^[a-f0-9]{32}$/.test(restaurantId)) {
+      await setRestaurantPlan(restaurantId, status === 'authorized' ? 'pro' : 'free')
+    }
+  }
+
+  if (topic === 'payment') {
+    const payment = await mercadoPagoFetch(`/v1/payments/${encodeURIComponent(String(id))}`) as MercadoPagoPayment
+    const restaurantId = payment.metadata?.restaurantId || ''
+    const orderId = payment.metadata?.orderId || payment.external_reference || ''
+    if (/^[a-f0-9]{32}$/.test(restaurantId) && /^[a-f0-9]{32}$/.test(orderId)) {
+      if (payment.status === 'approved') {
+        await updateRestaurantOrder(restaurantId, orderId, { paymentStatus: 'pago' })
+      } else if (payment.status === 'rejected' || payment.status === 'cancelled') {
+        await updateRestaurantOrder(restaurantId, orderId, { paymentStatus: 'pendente' })
+      }
+    }
+  }
+
+  setResponseHeader(event, 'Cache-Control', 'no-store')
+  return { ok: true }
+})

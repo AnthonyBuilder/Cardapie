@@ -7,6 +7,10 @@ const loading = ref(false)
 const updating = ref('')
 const error = ref('')
 const loaded = ref(false)
+const view = ref<'ativos' | 'historico'>('ativos')
+
+const activeOrders = computed(() => orders.value.filter((order) => order.status !== 'concluido' && order.status !== 'cancelado'))
+const historyOrders = computed(() => orders.value.filter((order) => order.status === 'concluido' || order.status === 'cancelado'))
 
 async function load(more = false) {
   if (loading.value || updating.value) return
@@ -35,21 +39,36 @@ async function changeOrder(order: OrderReceipt, field: 'status' | 'paymentStatus
     select.value = order.paymentStatus
     return
   }
+  const updated = await updateOrder(order, field === 'status'
+    ? { status: value as OrderStatus }
+    : { paymentStatus: value as PaymentStatus })
+  if (!updated) select.value = field === 'status' ? order.status : order.paymentStatus
+  if (field === 'status' && (value === 'concluido' || value === 'cancelado')) {
+    select.value = value
+  }
+}
+
+async function finalizeOrder(order: OrderReceipt) {
+  if (!confirm('Finalizar este pedido? Ele será movido para o histórico.')) return
+  await updateOrder(order, { status: 'concluido' })
+}
+
+async function updateOrder(order: OrderReceipt, body: { status: OrderStatus } | { paymentStatus: PaymentStatus }) {
   updating.value = order.id
   error.value = ''
   try {
-    const body = field === 'status' ? { status: value as OrderStatus } : { paymentStatus: value as PaymentStatus }
     const updated = await $fetch<OrderReceipt>(`/api/orders/${order.id}`, { method: 'PATCH', body })
     const index = orders.value.findIndex((item) => item.id === order.id)
     if (index >= 0) orders.value[index] = updated
+    return true
   } catch (e: unknown) {
-    select.value = order[field]
     const data = typeof e === 'object' && e && 'data' in e ? e.data : null
     error.value = typeof data === 'object' && data && 'statusMessage' in data && typeof data.statusMessage === 'string'
       ? data.statusMessage : 'Não foi possível atualizar o pedido.'
   } finally {
     updating.value = ''
   }
+  return false
 }
 
 onMounted(() => { void load() })
@@ -61,10 +80,15 @@ onMounted(() => { void load() })
       <div><span class="section-kicker">ACOMPANHE SUAS VENDAS</span><h2>Pedidos</h2><p>Consulte os pedidos e atualize cada etapa. A lista é atualizada manualmente.</p></div>
       <button class="btn small" :disabled="loading || !!updating" @click="load()">{{ loading ? 'Atualizando…' : 'Atualizar pedidos' }}</button>
     </div>
+    <nav class="orders-tabs" aria-label="Lista de pedidos">
+      <button :class="{ on: view === 'ativos' }" :aria-current="view === 'ativos' ? 'page' : undefined" @click="view = 'ativos'">Pedidos ativos <span>{{ activeOrders.length }}</span></button>
+      <button :class="{ on: view === 'historico' }" :aria-current="view === 'historico' ? 'page' : undefined" @click="view = 'historico'">Histórico <span>{{ historyOrders.length }}</span></button>
+    </nav>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="!loaded && loading" class="muted">Carregando pedidos…</p>
-    <div v-else-if="loaded && orders.length === 0" class="card orders-empty"><strong>Nenhum pedido ainda.</strong><p>Quando um cliente enviar um pedido, ele aparecerá aqui.</p></div>
-    <article v-for="order in orders" :key="order.id" class="card order-card">
+    <div v-else-if="loaded && view === 'ativos' && activeOrders.length === 0" class="card orders-empty"><strong>Nenhum pedido ativo.</strong><p>Novos pedidos enviados pelos clientes aparecerão aqui.</p></div>
+    <div v-else-if="loaded && view === 'historico' && historyOrders.length === 0" class="card orders-empty"><strong>Histórico vazio.</strong><p>Pedidos concluídos ou cancelados aparecerão aqui.</p></div>
+    <article v-for="order in view === 'ativos' ? activeOrders : historyOrders" :key="order.id" class="card order-card">
       <header class="order-card-header">
         <div><span class="section-kicker">PEDIDO #{{ order.id.slice(0, 8).toUpperCase() }}</span><h3>{{ order.customer.name }}</h3><time :datetime="new Date(order.createdAt).toISOString()">{{ new Date(order.createdAt).toLocaleString('pt-BR') }}</time></div>
         <strong class="order-total">{{ formatBrl(order.total) }}</strong>
@@ -82,7 +106,7 @@ onMounted(() => { void load() })
       </ul>
       <p v-if="order.deliveryFee" class="order-detail">Entrega: {{ formatBrl(order.deliveryFee) }}</p>
       <p v-if="order.customer.notes" class="order-detail"><strong>Observações:</strong> {{ order.customer.notes }}</p>
-      <div class="order-actions">
+      <div v-if="view === 'ativos'" class="order-actions">
         <label>Situação do pedido
           <select :value="order.status" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">
             <option v-for="(label, value) in ORDER_STATUSES" :key="value" :value="value">{{ label }}</option>
@@ -95,6 +119,13 @@ onMounted(() => { void load() })
           </select>
         </label>
       </div>
+      <div v-else class="order-history-status">
+        <strong>{{ order.status === 'concluido' ? 'Pedido concluído' : 'Pedido cancelado' }}</strong>
+        <span>{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
+      </div>
+      <button v-if="view === 'ativos'" class="btn primary small finalize-order" :disabled="!!updating || loading" @click="finalizeOrder(order)">
+        {{ updating === order.id ? 'Finalizando…' : 'Finalizar pedido' }}
+      </button>
       <div v-if="!loading && !updating" class="order-contact">
         <a v-if="orderStatusWhatsAppUrl(order)" class="btn whatsapp small" :href="orderStatusWhatsAppUrl(order) || undefined" target="_blank" rel="noopener" :aria-label="`Avisar cliente sobre o pedido ${order.id.slice(0, 8).toUpperCase()} pelo WhatsApp`">
           <AppIcon name="message" /> Avisar cliente pelo WhatsApp

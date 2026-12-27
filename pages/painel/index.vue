@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Restaurant, Product } from '../../utils/menu'
+import { PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
 
 useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
 
@@ -14,7 +14,7 @@ const uploading = ref(false)
 
 const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.value)
 const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
-const limit = computed(() => (r.value?.plan === 'pro' ? 400 : 40))
+const limit = computed(() => PLAN_LIMITS[r.value?.plan || 'free'].products)
 
 function flash(text: string) {
   notice.value = text
@@ -58,6 +58,16 @@ async function logout() {
     await navigateTo('/entrar')
   } catch (e: any) {
     error.value = errMsg(e, 'Não foi possível sair. Tente novamente.')
+  }
+
+  async function startProCheckout() {
+    error.value = ''
+    try {
+      const data = await $fetch<{ checkoutUrl: string }>('/api/billing/checkout', { method: 'POST' })
+      window.location.assign(data.checkoutUrl)
+    } catch (e: any) {
+      error.value = errMsg(e, 'Não foi possível iniciar a assinatura do plano Pro.')
+    }
   }
 }
 
@@ -144,6 +154,7 @@ onMounted(() => {
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost" :href="`/${r.slug}`" target="_blank" rel="noopener">Ver cardápio <AppIcon name="external" /></a>
+      <button v-if="r.plan === 'free'" class="btn primary" :disabled="saving" @click="startProCheckout">Assinar Pro · R$ 25,90/mês</button>
       <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
       <button class="btn ghost" @click="logout"><AppIcon name="logout" /> Sair</button>
     </header>
