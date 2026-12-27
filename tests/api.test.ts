@@ -1,0 +1,360 @@
+// Testa as rotas reais de server/ com um ambiente mínimo que imita os auto-imports do Nitro/h3.
+import { test, before } from 'node:test'
+import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
+import { resolve } from 'node:path'
+
+// ---------- mocks do Nitro e do Firebase ----------
+const mem = new Map<string, any>()
+const g = globalThis as any
+const snapshot = (key: string) => {
+  const data = mem.get(key)
+  return { id: key.split('/').pop(), path: key, exists: mem.has(key), data: () => structuredClone(data), get: (field: string) => data?.[field] }
+}
+let queue = Promise.resolve()
+const collection = (path: string): any => ({
+  doc: (id: string) => {
+    const key = `${path}/${id}`
+    return {
+      path: key,
+      collection: (name: string) => collection(`${key}/${name}`),
+      get: async () => snapshot(key),
+      create: async (data: unknown) => {
+        if (mem.has(key)) throw new Error('document already exists')
+        mem.set(key, structuredClone(data))
+      },
+    }
+  },
+  orderBy: () => {
+    let size = 50
+    let after = ''
+    const query = {
+      limit: (n: number) => { size = n; return query },
+      startAfter: (doc: any) => { after = doc.path; return query },
+      get: async () => {
+        const keys = [...mem.keys()].filter((key) => key.startsWith(`${path}/`) && !key.slice(path.length + 1).includes('/'))
+          .sort((a, b) => mem.get(b).createdAt - mem.get(a).createdAt || b.localeCompare(a))
+        const start = after ? keys.indexOf(after) + 1 : 0
+        return { docs: keys.slice(start, start + size).map(snapshot) }
+      },
+    }
+    return query
+  },
+})
+g.getAdminFirestore = () => ({
+  collection,
+  runTransaction: (fn: (tx: any) => Promise<unknown>) => {
+    const result = queue.then(async () => {
+      const writes: (() => void)[] = []
+      const tx = {
+        get: async (ref: any) => snapshot(ref.path),
+        create: (ref: any, data: unknown) => writes.push(() => {
+          if (mem.has(ref.path)) throw new Error('document already exists')
+          mem.set(ref.path, structuredClone(data))
+        }),
+        set: (ref: any, data: unknown) => writes.push(() => mem.set(ref.path, structuredClone(data))),
+        delete: (ref: any) => writes.push(() => mem.delete(ref.path)),
+      }
+      const value = await fn(tx)
+      writes.forEach((write) => write())
+      return value
+    })
+    queue = result.then(() => undefined, () => undefined)
+    return result
+  },
+})
+const tokens = new Map<string, { uid: string; email: string; auth_time: number }>()
+const sessions = new Map<string, { uid: string; email: string; auth_time: number }>()
+const badAuth = (code: string) => Object.assign(new Error(code), { code })
+g.getAdminAuth = () => ({
+  verifyIdToken: async (token: string) => {
+    const user = tokens.get(token)
+    if (!user) throw badAuth('auth/invalid-id-token')
+    return user
+  },
+  createSessionCookie: async (token: string) => {
+    const user = tokens.get(token)
+    if (!user) throw badAuth('auth/invalid-id-token')
+    const cookie = `session-${token}`
+    sessions.set(cookie, user)
+    return cookie
+  },
+  verifySessionCookie: async (cookie: string, checkRevoked: boolean) => {
+    assert.equal(checkRevoked, true)
+    const user = sessions.get(cookie)
+    if (!user) throw badAuth('auth/invalid-session-cookie')
+    return user
+  },
+})
+g.defineEventHandler = (fn: unknown) => fn
+g.createError = (o: { statusCode: number; statusMessage?: string }) => Object.assign(new Error(o.statusMessage ?? ''), o)
+g.readBody = async (e: any) => e.body
+g.getCookie = (e: any, n: string) => e.cookies[n]
+g.setCookie = (e: any, n: string, v: string, opts: any) => { e.setCookies[n] = { v, opts } }
+g.deleteCookie = (e: any, n: string) => { e.setCookies[n] = { v: '', deleted: true } }
+g.setResponseHeader = (e: any, k: string, v: string) => { e.headers[k] = v }
+g.setResponseHeaders = (e: any, o: Record<string, string>) => Object.assign(e.headers, o)
+g.getRouterParam = (e: any, n: string) => e.params[n]
+g.getQuery = (e: any) => e.query || {}
+g.getRequestIP = (e: any) => e.ip
+g.getRequestHeader = (e: any, name: string) => e.requestHeaders[name]
+g.getRequestURL = () => new URL('http://localhost:3000/')
+g.getMethod = (e: any) => e.method
+
+const ev = (o: Record<string, unknown> = {}) => ({ body: undefined, cookies: {}, setCookies: {}, headers: {}, params: {}, requestHeaders: { origin: 'http://localhost:3000' }, method: 'POST', ip: '10.0.0.1', ...o }) as any
+
+const routes: Record<string, (e: any) => Promise<any>> = {}
+const load = async (rel: string) => (await import(pathToFileURL(resolve(import.meta.dirname, '..', rel)).href)).default
+
+before(async () => {
+  // emula o auto-import de server/utils
+  for (const f of ['server/utils/security.ts', 'server/utils/db.ts', 'server/utils/session.ts']) {
+    Object.assign(g, await import(pathToFileURL(resolve(import.meta.dirname, '..', f)).href))
+  }
+  routes.session = await load('server/api/auth/session.post.ts')
+  routes.register = await load('server/api/auth/restaurant.post.ts')
+  routes.logout = await load('server/api/auth/logout.post.ts')
+  routes.me = await load('server/api/auth/me.get.ts')
+  routes.getRestaurant = await load('server/api/restaurant/index.get.ts')
+  routes.putRestaurant = await load('server/api/restaurant/index.put.ts')
+  routes.upload = await load('server/api/upload.post.ts')
+  routes.img = await load('server/api/img/[id].get.ts')
+  routes.pub = await load('server/api/public/[slug].get.ts')
+  routes.createOrder = await load('server/api/public/[slug]/orders.post.ts')
+  routes.listOrders = await load('server/api/orders/index.get.ts')
+  routes.patchOrder = await load('server/api/orders/[id].patch.ts')
+})
+
+const rejects = async (p: Promise<unknown>, status: number) => {
+  await assert.rejects(p, (e: any) => { assert.equal(e.statusCode, status, e.statusMessage); return true })
+}
+const cookieOf = (e: any) => ({ cs_firebase_session: e.setCookies.cs_firebase_session?.v })
+async function login(uid: string, email: string) {
+  const token = `token-${uid}`
+  tokens.set(token, { uid, email, auth_time: Math.floor(Date.now() / 1000) })
+  const e = ev({ body: { idToken: token } })
+  const result = await routes.session(e)
+  return { e, cookie: cookieOf(e), ...result }
+}
+
+let ownerCookie: Record<string, string>
+let slugA = ''
+
+test('sessão Firebase e cadastro criam restaurante', async () => {
+  const { e, cookie, needsRestaurant } = await login('owner', 'dono@exemplo.com')
+  assert.equal(needsRestaurant, true)
+  assert.equal(e.setCookies.cs_firebase_session.opts.httpOnly, true)
+  ownerCookie = cookie
+  assert.equal((await routes.me(ev({ cookies: ownerCookie }))).needsRestaurant, true)
+  assert.deepEqual(await routes.register(ev({ cookies: ownerCookie, body: { name: 'Pizzaria do Zé' } })), { ok: true })
+  const me = await routes.me(ev({ cookies: ownerCookie }))
+  assert.equal(me.user.email, 'dono@exemplo.com')
+  const r = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  slugA = r.slug
+  assert.equal(slugA, 'pizzaria-do-ze')
+  assert.equal(r.plan, 'free')
+})
+
+test('cadastro: nome obrigatório, operação idempotente e slug único/reservado', async () => {
+  await rejects(routes.register(ev({ body: { name: 'A' } })), 401)
+  await rejects(routes.register(ev({ cookies: ownerCookie, body: { name: '' } })), 400)
+  const ownerBefore = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  await routes.register(ev({ cookies: ownerCookie, body: { name: 'Outro' } }))
+  assert.equal((await routes.getRestaurant(ev({ cookies: ownerCookie }))).id, ownerBefore.id)
+
+  const second = await login('second', 'outro@exemplo.com')
+  await routes.register(ev({ cookies: second.cookie, body: { name: 'Pizzaria do Zé' } }))
+  const r2 = await routes.getRestaurant(ev({ cookies: second.cookie }))
+  assert.equal(r2.slug, 'pizzaria-do-ze-2')
+
+  const third = await login('third', 'painel@exemplo.com')
+  await routes.register(ev({ cookies: third.cookie, body: { name: 'Painel' } }))
+  const r3 = await routes.getRestaurant(ev({ cookies: third.cookie }))
+  assert.equal(r3.slug, 'painel-2') // 'painel' é reservado
+})
+
+test('sessão rejeita tokens inválidos, login antigo e origem externa', async () => {
+  await rejects(routes.session(ev({ body: { idToken: 'inválido' } })), 401)
+  tokens.set('antigo', { uid: 'old', email: 'old@exemplo.com', auth_time: Math.floor(Date.now() / 1000) - 301 })
+  await rejects(routes.session(ev({ body: { idToken: 'antigo' } })), 401)
+  await rejects(routes.session(ev({ body: { idToken: 'token-owner' }, requestHeaders: { origin: 'https://externo.test' } })), 403)
+  assert.equal((await login('owner', 'dono@exemplo.com')).needsRestaurant, false)
+})
+
+test('cadastros simultâneos reservam links diferentes', async () => {
+  const first = await login('concurrent-a', 'a@exemplo.com')
+  const second = await login('concurrent-b', 'b@exemplo.com')
+  await Promise.all([
+    routes.register(ev({ cookies: first.cookie, body: { name: 'Novo Restaurante' } })),
+    routes.register(ev({ cookies: second.cookie, body: { name: 'Novo Restaurante' } })),
+  ])
+  const a = await routes.getRestaurant(ev({ cookies: first.cookie }))
+  const b = await routes.getRestaurant(ev({ cookies: second.cookie }))
+  assert.notEqual(a.slug, b.slug)
+  assert.deepEqual(new Set([a.slug, b.slug]), new Set(['novo-restaurante', 'novo-restaurante-2']))
+})
+
+test('rotas do dono exigem login', async () => {
+  await rejects(routes.getRestaurant(ev()), 401)
+  await rejects(routes.putRestaurant(ev({ body: { name: 'X' } })), 401)
+  await rejects(routes.upload(ev({ body: { dataUrl: 'data:image/png;base64,AAAA' } })), 401)
+  assert.equal((await routes.me(ev())).user, null)
+  // sessão adulterada
+  await rejects(routes.getRestaurant(ev({ cookies: { cs_firebase_session: ownerCookie.cs_firebase_session + 'x' } })), 401)
+  await rejects(routes.putRestaurant(ev({ cookies: ownerCookie, body: { name: 'X' }, requestHeaders: { origin: 'https://externo.test' } })), 403)
+})
+
+test('erros de infraestrutura do Firebase não são tratados como sessão inválida', async () => {
+  const original = g.getAdminAuth
+  g.getAdminAuth = () => ({ verifySessionCookie: async () => { throw new Error('Firebase indisponível') } })
+  try {
+    await assert.rejects(routes.getRestaurant(ev({ cookies: ownerCookie })), /Firebase indisponível/)
+  } finally {
+    g.getAdminAuth = original
+  }
+})
+
+test('salvar cardápio e consultar a visão pública (sem vazar dados do dono)', async () => {
+  const cur = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const cat = cur.categories[0].id
+  const saved = await routes.putRestaurant(ev({
+    cookies: ownerCookie,
+    body: {
+      ...cur, whatsapp: '(34) 99999-0000', deliveryFee: 700, minimumOrder: 3000, plan: 'pro', ownerId: 'hacker',
+      products: [{ id: 'prod0001', categoryId: cat, name: 'Calabresa', price: 4500, description: 'Grande' }],
+    },
+  }))
+  assert.equal(saved.plan, 'free') // cliente não promove o próprio plano
+  assert.equal(saved.whatsapp, '5534999990000')
+  assert.equal(saved.deliveryFee, 700)
+  assert.equal(saved.minimumOrder, 3000)
+  assert.equal(saved.products.length, 1)
+
+  const e = ev({ params: { slug: slugA } })
+  const pub = await routes.pub(e)
+  assert.equal(pub.name, 'Pizzaria do Zé')
+  assert.equal(pub.deliveryFee, 700)
+  assert.equal(pub.minimumOrder, 3000)
+  assert.equal(pub.products[0].name, 'Calabresa')
+  assert.equal('ownerId' in pub, false)
+  assert.match(e.headers['Cache-Control'], /s-maxage=30/)
+  await rejects(routes.pub(ev({ params: { slug: 'nao-existe' } })), 404)
+})
+
+test('trocar o link: libera o antigo, bloqueia conflito e reservados', async () => {
+  const cur = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  await rejects(routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...cur, slug: 'pizzaria-do-ze-2' } })), 409)
+  await rejects(routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...cur, slug: 'painel' } })), 400)
+  await rejects(routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...cur, name: '' } })), 400)
+
+  const moved = await routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...cur, slug: 'Zé Pizzaria' } }))
+  assert.equal(moved.slug, 'ze-pizzaria')
+  await rejects(routes.pub(ev({ params: { slug: slugA } })), 404)
+  assert.equal((await routes.pub(ev({ params: { slug: 'ze-pizzaria' } }))).name, 'Pizzaria do Zé')
+})
+
+test('salvamento antigo não sobrescreve uma atualização mais recente', async (t) => {
+  const old = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  t.mock.method(Date, 'now', () => old.updatedAt)
+  const saved = await routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...old, description: 'Nova descrição' } }))
+  assert.ok(saved.updatedAt > old.updatedAt)
+  await rejects(routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...old, description: 'Alteração antiga' } })), 409)
+  assert.equal((await routes.getRestaurant(ev({ cookies: ownerCookie }))).description, 'Nova descrição')
+})
+
+test('pedido registra preços do servidor, Pix manual e repetição idempotente', async () => {
+  const current = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const restaurant = await routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...current, pixKey: 'pagamentos@exemplo.com', whatsapp: '' } }))
+  const body = {
+    id: 'a'.repeat(32),
+    customer: { name: 'Ana', phone: '(34) 99999-0000', mode: 'entrega', address: 'Rua A, 10', table: '', notes: 'Sem pressa' },
+    items: [{ productId: 'prod0001', qty: 1, note: 'Sem cebola', expectedPrice: 4500, price: 1 }],
+    paymentMethod: 'pix',
+    expectedTotal: 5200,
+  }
+  const request = () => ev({ params: { slug: restaurant.slug }, body })
+  const [created, repeated] = await Promise.all([routes.createOrder(request()), routes.createOrder(request())])
+  assert.deepEqual(repeated, created)
+  assert.equal(created.items[0].price, 4500)
+  assert.equal(created.total, 5200)
+  assert.equal(created.pixKey, 'pagamentos@exemplo.com')
+  assert.equal(created.paymentStatus, 'pendente')
+  assert.equal(created.customer.phone, '5534999990000')
+  assert.equal('restaurantId' in created, false)
+  assert.equal('requestFingerprint' in created, false)
+  const listed = await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))
+  assert.equal(listed.orders.length, 1)
+  assert.equal(listed.orders[0].customer.address, 'Rua A, 10')
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, expectedTotal: 1 } })), 409)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'b'.repeat(32), expectedTotal: 1 } })), 409)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'e'.repeat(32), items: [{ ...body.items[0], expectedPrice: 1 }] } })), 409)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'c'.repeat(32), items: [{ productId: 'missing', qty: 1, note: '' }] } })), 409)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body: { ...body, id: 'd'.repeat(32), customer: { ...body.customer, address: '' } } })), 400)
+  await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body, requestHeaders: { origin: 'https://externo.test' } })), 403)
+})
+
+test('apenas o restaurante dono pode listar e atualizar seus pedidos', async () => {
+  const second = await login('second', 'outro@exemplo.com')
+  const id = 'a'.repeat(32)
+  await rejects(routes.listOrders(ev({ method: 'GET' })), 401)
+  assert.equal((await routes.listOrders(ev({ cookies: second.cookie, method: 'GET' }))).orders.length, 0)
+  await rejects(routes.patchOrder(ev({ cookies: second.cookie, params: { id }, body: { status: 'preparo' } })), 404)
+  await rejects(routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'inválido' } })), 400)
+  await rejects(routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'pronto', paymentStatus: 'pago' } })), 400)
+  const prepared = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'preparo' } }))
+  assert.equal(prepared.status, 'preparo')
+  assert.equal(prepared.paymentStatus, 'pendente')
+  const paid = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { paymentStatus: 'pago' } }))
+  assert.equal(paid.status, 'preparo')
+  assert.equal(paid.paymentStatus, 'pago')
+  assert.equal((await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))).orders[0].paymentStatus, 'pago')
+})
+
+test('lista de pedidos pagina sem misturar restaurantes', async () => {
+  const owner = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const original = mem.get(`restaurants/${owner.id}/orders/${'a'.repeat(32)}`)
+  for (let n = 0; n < 51; n++) {
+    const id = n.toString(16).padStart(32, '0')
+    mem.set(`restaurants/${owner.id}/orders/${id}`, { ...original, id, createdAt: 1000 + n })
+  }
+  const first = await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))
+  assert.equal(first.orders.length, 50)
+  assert.ok(first.nextCursor)
+  const next = await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET', query: { cursor: first.nextCursor } }))
+  assert.equal(next.orders.length, 2)
+  assert.equal(new Set([...first.orders, ...next.orders].map((o: any) => o.id)).size, 52)
+  assert.equal(next.nextCursor, null)
+  await rejects(routes.listOrders(ev({ cookies: ownerCookie, method: 'GET', query: { cursor: '../other' } })), 400)
+})
+
+test('upload e entrega de imagem', async () => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+  const { url } = await routes.upload(ev({ cookies: ownerCookie, body: { dataUrl: `data:image/png;base64,${png}` } }))
+  assert.match(url, /^\/api\/img\/[a-f0-9]{20}$/)
+
+  const e = ev({ params: { id: url.split('/').pop() } })
+  const buf = await routes.img(e)
+  assert.equal(e.headers['Content-Type'], 'image/png')
+  assert.match(e.headers['Cache-Control'], /immutable/)
+  assert.equal(buf.toString('base64'), png)
+
+  await rejects(routes.upload(ev({ cookies: ownerCookie, body: { dataUrl: 'data:text/html;base64,PGI+' } })), 400)
+  await rejects(routes.upload(ev({ cookies: ownerCookie, body: { dataUrl: 'data:image/png;base64,' + 'A'.repeat(430_000) } })), 413)
+  await rejects(routes.img(ev({ params: { id: '../../etc/passwd' } })), 404)
+  await rejects(routes.img(ev({ params: { id: 'abcdefgh12345678' } })), 404)
+
+  // a imagem enviada pode ser usada em um produto; URLs de fora (http/javascript) são descartadas
+  const cur = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const saved = await routes.putRestaurant(ev({
+    cookies: ownerCookie,
+    body: { ...cur, logo: url, products: cur.products.map((p: any) => ({ ...p, image: 'javascript:alert(1)' })) },
+  }))
+  assert.equal(saved.logo, url)
+  assert.equal(saved.products[0].image, '')
+})
+
+test('logout apaga o cookie', async () => {
+  const e = ev()
+  await routes.logout(e)
+  assert.equal(e.setCookies.cs_firebase_session.deleted, true)
+})

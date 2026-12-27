@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { ORDER_STATUSES, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
+
+const orders = ref<OrderReceipt[]>([])
+const cursor = ref<string | null>(null)
+const loading = ref(false)
+const updating = ref('')
+const error = ref('')
+const loaded = ref(false)
+
+async function load(more = false) {
+  if (loading.value || updating.value) return
+  loading.value = true
+  error.value = ''
+  try {
+    const data = await $fetch<{ orders: OrderReceipt[]; nextCursor: string | null }>('/api/orders', {
+      query: more && cursor.value ? { cursor: cursor.value } : {},
+    })
+    orders.value = more ? [...orders.value, ...data.orders] : data.orders
+    cursor.value = data.nextCursor
+    loaded.value = true
+  } catch (e: unknown) {
+    const data = typeof e === 'object' && e && 'data' in e ? e.data : null
+    error.value = typeof data === 'object' && data && 'statusMessage' in data && typeof data.statusMessage === 'string'
+      ? data.statusMessage : 'Não foi possível carregar os pedidos.'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function changeOrder(order: OrderReceipt, field: 'status' | 'paymentStatus', event: Event) {
+  const select = event.target as HTMLSelectElement
+  const value = select.value
+  if (field === 'paymentStatus' && value === 'pago' && !confirm('Confirme que você verificou o recebimento do pagamento antes de marcar como pago.')) {
+    select.value = order.paymentStatus
+    return
+  }
+  updating.value = order.id
+  error.value = ''
+  try {
+    const body = field === 'status' ? { status: value as OrderStatus } : { paymentStatus: value as PaymentStatus }
+    const updated = await $fetch<OrderReceipt>(`/api/orders/${order.id}`, { method: 'PATCH', body })
+    const index = orders.value.findIndex((item) => item.id === order.id)
+    if (index >= 0) orders.value[index] = updated
+  } catch (e: unknown) {
+    select.value = order[field]
+    const data = typeof e === 'object' && e && 'data' in e ? e.data : null
+    error.value = typeof data === 'object' && data && 'statusMessage' in data && typeof data.statusMessage === 'string'
+      ? data.statusMessage : 'Não foi possível atualizar o pedido.'
+  } finally {
+    updating.value = ''
+  }
+}
+
+onMounted(() => { void load() })
+</script>
+
+<template>
+  <main class="panel-body orders-panel">
+    <div class="panel-section-heading">
+      <div><span class="section-kicker">ACOMPANHE SUAS VENDAS</span><h2>Pedidos</h2><p>Consulte os pedidos e atualize cada etapa. A lista é atualizada manualmente.</p></div>
+      <button class="btn small" :disabled="loading || !!updating" @click="load()">{{ loading ? 'Atualizando…' : 'Atualizar pedidos' }}</button>
+    </div>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="!loaded && loading" class="muted">Carregando pedidos…</p>
+    <div v-else-if="loaded && orders.length === 0" class="card orders-empty"><strong>Nenhum pedido ainda.</strong><p>Quando um cliente enviar um pedido, ele aparecerá aqui.</p></div>
+    <article v-for="order in orders" :key="order.id" class="card order-card">
+      <header class="order-card-header">
+        <div><span class="section-kicker">PEDIDO #{{ order.id.slice(0, 8).toUpperCase() }}</span><h3>{{ order.customer.name }}</h3><time :datetime="new Date(order.createdAt).toISOString()">{{ new Date(order.createdAt).toLocaleString('pt-BR') }}</time></div>
+        <strong class="order-total">{{ formatBrl(order.total) }}</strong>
+      </header>
+      <div class="order-meta">
+        <span>{{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
+        <span>{{ order.paymentMethod === 'pix' ? 'Pix manual' : 'Pagamento a combinar' }}</span>
+        <span>{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
+      </div>
+      <p v-if="order.customer.mode === 'entrega'" class="order-detail"><strong>Endereço:</strong> {{ order.customer.address }}</p>
+      <p v-if="order.customer.mode === 'mesa'" class="order-detail"><strong>Mesa:</strong> {{ order.customer.table }}</p>
+      <p v-if="order.customer.phone" class="order-detail"><strong>Telefone:</strong> <a :href="`tel:+${order.customer.phone}`">{{ order.customer.phone }}</a></p>
+      <ul class="order-items">
+        <li v-for="item in order.items" :key="item.productId"><div><strong>{{ item.qty }}× {{ item.name }}</strong><small v-if="item.note">Obs.: {{ item.note }}</small></div><span>{{ formatBrl(item.price * item.qty) }}</span></li>
+      </ul>
+      <p v-if="order.deliveryFee" class="order-detail">Entrega: {{ formatBrl(order.deliveryFee) }}</p>
+      <p v-if="order.customer.notes" class="order-detail"><strong>Observações:</strong> {{ order.customer.notes }}</p>
+      <div class="order-actions">
+        <label>Situação do pedido
+          <select :value="order.status" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">
+            <option v-for="(label, value) in ORDER_STATUSES" :key="value" :value="value">{{ label }}</option>
+          </select>
+        </label>
+        <label>Pagamento
+          <select :value="order.paymentStatus" :disabled="!!updating || loading" @change="changeOrder(order, 'paymentStatus', $event)">
+            <option value="pendente">Pendente</option>
+            <option value="pago">Confirmado manualmente</option>
+          </select>
+        </label>
+      </div>
+      <small v-if="order.paymentMethod === 'pix'" class="muted">Confira o recebimento no banco. O Pix não é confirmado automaticamente.</small>
+    </article>
+    <button v-if="cursor" class="btn" :disabled="loading || !!updating" @click="load(true)">{{ loading ? 'Carregando…' : 'Carregar mais pedidos' }}</button>
+  </main>
+</template>

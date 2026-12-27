@@ -1,0 +1,129 @@
+import { formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type Restaurant } from './menu'
+
+export const ORDER_STATUSES = {
+  novo: 'Novo',
+  preparo: 'Em preparo',
+  pronto: 'Pronto',
+  concluido: 'Concluído',
+  cancelado: 'Cancelado',
+} as const
+export type OrderStatus = keyof typeof ORDER_STATUSES
+export type PaymentMethod = 'pix' | 'combinar'
+export type PaymentStatus = 'pendente' | 'pago'
+
+export interface OrderRequest {
+  id: string
+  customer: Customer
+  items: (CartItem & { expectedPrice: number })[]
+  expectedTotal: number
+  paymentMethod: PaymentMethod
+}
+
+export interface OrderItem {
+  productId: string
+  name: string
+  price: number
+  qty: number
+  note: string
+}
+
+export interface Order {
+  id: string
+  restaurantId: string
+  restaurantName: string
+  customer: Customer
+  items: OrderItem[]
+  subtotal: number
+  deliveryFee: number
+  total: number
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  status: OrderStatus
+  pixKey: string
+  whatsapp: string
+  createdAt: number
+  requestFingerprint: string
+}
+
+export type OrderReceipt = Omit<Order, 'restaurantId' | 'requestFingerprint'>
+
+export function orderReceipt(order: Order): OrderReceipt {
+  const { restaurantId, requestFingerprint, ...receipt } = order
+  return receipt
+}
+
+export class OrderConflict extends Error {}
+
+const text = (value: unknown, max: number, label: string) => {
+  if (typeof value !== 'string' || value.length > max) throw new ValidationError(`${label} inválido.`)
+  return value.trim()
+}
+
+export function createOrder(input: unknown, restaurant: Restaurant, fingerprint: string): Order {
+  if (!input || typeof input !== 'object') throw new ValidationError('Pedido inválido.')
+  const data = input as Record<string, unknown>
+  if (typeof data.id !== 'string' || !/^[a-f0-9]{32}$/.test(data.id)) throw new ValidationError('Identificador do pedido inválido.')
+  if (!data.customer || typeof data.customer !== 'object') throw new ValidationError('Informe os dados do cliente.')
+  const c = data.customer as Record<string, unknown>
+  const name = text(c.name, 60, 'Nome')
+  if (!name) throw new ValidationError('Informe seu nome.')
+  const rawPhone = c.phone === undefined ? '' : text(c.phone, 25, 'Telefone')
+  const phone = rawPhone ? normalizePhone(rawPhone) : ''
+  if (rawPhone && !phone) throw new ValidationError('Telefone inválido. Use DDD + número.')
+  if (c.mode !== 'retirada' && c.mode !== 'entrega' && c.mode !== 'mesa') throw new ValidationError('Escolha uma modalidade de entrega.')
+  const address = text(c.address, 160, 'Endereço')
+  const table = text(c.table, 10, 'Número da mesa')
+  const notes = text(c.notes, 160, 'Observação')
+  if (c.mode === 'entrega' && !address) throw new ValidationError('Informe o endereço de entrega.')
+  if (c.mode === 'mesa' && !table) throw new ValidationError('Informe o número da mesa.')
+  if (data.paymentMethod !== 'pix' && data.paymentMethod !== 'combinar') throw new ValidationError('Escolha uma forma de pagamento.')
+  if (data.paymentMethod === 'pix' && !restaurant.pixKey) throw new OrderConflict('O Pix não está disponível. Selecione "Editar pedido" e atualize o cardápio.')
+  if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > 100) throw new ValidationError('O pedido deve conter de 1 a 100 itens diferentes.')
+  const products = new Map(restaurant.products.map((p) => [p.id, p]))
+  const seen = new Set<string>()
+  const items: OrderItem[] = data.items.map((raw: unknown) => {
+    if (!raw || typeof raw !== 'object') throw new ValidationError('Item inválido.')
+    const item = raw as Record<string, unknown>
+    if (typeof item.productId !== 'string' || seen.has(item.productId)) throw new ValidationError('Item inválido ou duplicado.')
+    seen.add(item.productId)
+    if (typeof item.qty !== 'number' || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 99) throw new ValidationError('Quantidade inválida.')
+    const product = products.get(item.productId)
+    if (!product || !product.available) throw new OrderConflict('Um produto não está mais disponível. Selecione "Editar pedido" e atualize o cardápio.')
+    if (item.expectedPrice !== product.price) throw new OrderConflict('Os preços mudaram. Selecione "Editar pedido" e atualize o cardápio.')
+    return { productId: product.id, name: product.name, price: product.price, qty: item.qty, note: text(item.note, 120, 'Observação do item') }
+  })
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0)
+  const minimum = restaurant.minimumOrder || 0
+  if (subtotal < minimum) throw new OrderConflict(`Pedido mínimo de ${formatBrl(minimum)}.`)
+  const deliveryFee = c.mode === 'entrega' ? (restaurant.deliveryFee || 0) : 0
+  const total = subtotal + deliveryFee
+  if (data.paymentMethod === 'pix' && total <= 0) throw new ValidationError('O valor do Pix deve ser maior que zero.')
+  if (!Number.isSafeInteger(data.expectedTotal) || data.expectedTotal !== total) {
+    throw new OrderConflict('Os valores mudaram. Selecione "Editar pedido" e atualize o cardápio.')
+  }
+  return {
+    id: data.id, restaurantId: restaurant.id, restaurantName: restaurant.name,
+    customer: { name, phone, mode: c.mode, address: c.mode === 'entrega' ? address : '', table: c.mode === 'mesa' ? table : '', notes },
+    items, subtotal, deliveryFee, total, paymentMethod: data.paymentMethod, paymentStatus: 'pendente',
+    status: 'novo', pixKey: data.paymentMethod === 'pix' ? restaurant.pixKey : '',
+    whatsapp: restaurant.whatsapp, createdAt: Date.now(), requestFingerprint: fingerprint,
+  }
+}
+
+export function orderWhatsAppMessage(order: OrderReceipt): string {
+  const lines = [`*Pedido ${order.id.slice(0, 8).toUpperCase()} - ${order.restaurantName}*`, '', `Cliente: ${order.customer.name}`]
+  if (order.customer.phone) lines.push(`Telefone: ${order.customer.phone}`)
+  if (order.customer.mode === 'entrega') lines.push(`Entrega: ${order.customer.address}`)
+  else if (order.customer.mode === 'mesa') lines.push(`Mesa: ${order.customer.table}`)
+  else lines.push('Retirada no local')
+  lines.push('')
+  for (const item of order.items) {
+    lines.push(`${item.qty}x ${item.name} - ${formatBrl(item.price * item.qty)}`)
+    if (item.note) lines.push(`   obs: ${item.note}`)
+  }
+  if (order.deliveryFee) lines.push(`Taxa de entrega: ${formatBrl(order.deliveryFee)}`)
+  lines.push(`*Total: ${formatBrl(order.total)}*`)
+  lines.push(`Pagamento: ${order.paymentMethod === 'pix' ? 'Pix (confirmar com o restaurante)' : 'Combinar com o restaurante'}`)
+  if (order.customer.notes) lines.push(`Observações: ${order.customer.notes}`)
+  return lines.join('\n')
+}

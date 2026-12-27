@@ -1,0 +1,279 @@
+<script setup lang="ts">
+import type { Restaurant, Product } from '../../utils/menu'
+
+useHead({ title: 'Painel — Cardápio Digital', meta: [{ name: 'robots', content: 'noindex' }] })
+
+const r = ref<Restaurant | null>(null)
+const saved = ref('')
+const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar'>('cardapio')
+const saving = ref(false)
+const notice = ref('')
+const error = ref('')
+const openId = ref('') // produto expandido
+const uploading = ref(false)
+
+const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.value)
+const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
+const limit = computed(() => (r.value?.plan === 'pro' ? 400 : 40))
+
+function flash(text: string) {
+  notice.value = text
+  setTimeout(() => { if (notice.value === text) notice.value = '' }, 2500)
+}
+const errMsg = (e: any, fallback: string) => e?.data?.statusMessage || e?.statusMessage || fallback
+
+async function load() {
+  try {
+    const data = await $fetch<Restaurant>('/api/restaurant')
+    data.deliveryFee = typeof data.deliveryFee === 'number' ? data.deliveryFee : 0
+    data.minimumOrder = typeof data.minimumOrder === 'number' ? data.minimumOrder : 0
+    data.pixKey = typeof data.pixKey === 'string' ? data.pixKey : ''
+    r.value = data
+    saved.value = JSON.stringify(data)
+  } catch (e: any) {
+    if ((e?.statusCode ?? e?.response?.status) === 401) { await navigateTo('/entrar'); return }
+    error.value = errMsg(e, 'Não foi possível carregar o painel.')
+  }
+}
+
+async function save() {
+  if (!r.value) return
+  saving.value = true
+  error.value = ''
+  try {
+    const data = await $fetch<Restaurant>('/api/restaurant', { method: 'PUT', body: r.value })
+    r.value = data
+    saved.value = JSON.stringify(data)
+    flash('Alterações salvas ✔')
+  } catch (e: any) {
+    error.value = errMsg(e, 'Não foi possível salvar.')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function logout() {
+  try {
+    await $fetch('/api/auth/logout', { method: 'POST' })
+    await navigateTo('/entrar')
+  } catch (e: any) {
+    error.value = errMsg(e, 'Não foi possível sair. Tente novamente.')
+  }
+}
+
+// ---------- categorias e produtos ----------
+const productsOf = (categoryId: string) => r.value!.products.filter((p) => p.categoryId === categoryId)
+
+function addCategory() {
+  r.value!.categories.push({ id: newId(), name: 'Nova categoria' })
+}
+function moveCategory(index: number, dir: -1 | 1) {
+  const list = r.value!.categories
+  const j = index + dir
+  if (j < 0 || j >= list.length) return
+  ;[list[index], list[j]] = [list[j], list[index]]
+}
+function removeCategory(id: string) {
+  const n = productsOf(id).length
+  if (!confirm(n ? `Excluir a categoria e seus ${n} produto(s)?` : 'Excluir esta categoria?')) return
+  r.value!.categories = r.value!.categories.filter((c) => c.id !== id)
+  r.value!.products = r.value!.products.filter((p) => p.categoryId !== id)
+}
+function addProduct(categoryId: string) {
+  if (r.value!.products.length >= limit.value) {
+    error.value = `Seu plano permite até ${limit.value} produtos.`
+    return
+  }
+  const p: Product = { id: newId(), categoryId, name: 'Novo item', description: '', price: 0, image: '', available: true }
+  r.value!.products.push(p)
+  openId.value = p.id
+}
+function removeProduct(id: string) {
+  if (!confirm('Excluir este produto?')) return
+  r.value!.products = r.value!.products.filter((p) => p.id !== id)
+}
+
+async function pickImage(e: Event, apply: (url: string) => void) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  uploading.value = true
+  error.value = ''
+  try {
+    const dataUrl = await fileToDataUrl(file)
+    const { url } = await $fetch<{ url: string }>('/api/upload', { method: 'POST', body: { dataUrl } })
+    apply(url)
+  } catch (err: any) {
+    error.value = errMsg(err, err?.message || 'Não foi possível enviar a imagem.')
+  } finally {
+    uploading.value = false
+  }
+}
+
+// ---------- divulgação ----------
+const qrCanvas = ref<HTMLCanvasElement | null>(null)
+watch([tab, publicUrl], async () => {
+  if (tab.value !== 'divulgar' || !publicUrl.value) return
+  await nextTick()
+  const mod: any = await import('qrcode')
+  const QR = mod.default || mod
+  if (qrCanvas.value) await QR.toCanvas(qrCanvas.value, publicUrl.value, { width: 260, margin: 2 })
+})
+function downloadQr() {
+  if (!qrCanvas.value || !r.value) return
+  const a = document.createElement('a')
+  a.href = qrCanvas.value.toDataURL('image/png')
+  a.download = `qrcode-${r.value.slug}.png`
+  a.click()
+}
+async function copyLink() {
+  try { await navigator.clipboard.writeText(publicUrl.value); flash('Link copiado ✔') } catch { flash('Copie o link manualmente.') }
+}
+
+onMounted(() => {
+  load()
+  window.addEventListener('beforeunload', (ev) => { if (dirty.value) { ev.preventDefault(); ev.returnValue = '' } })
+})
+</script>
+
+<template>
+  <div class="panel-page">
+    <header class="panel-top">
+      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápio<span class="brand-dot">.</span></span></NuxtLink>
+      <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
+      <div class="grow" />
+      <a v-if="r" class="btn ghost" :href="`/${r.slug}`" target="_blank" rel="noopener">Ver cardápio <AppIcon name="external" /></a>
+      <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
+      <button class="btn ghost" @click="logout"><AppIcon name="logout" /> Sair</button>
+    </header>
+
+    <p v-if="!r && !error" class="muted center pad">Carregando…</p>
+    <p v-if="error" class="error pad" role="alert">{{ error }}</p>
+    <p v-if="notice" class="toast">{{ notice }}</p>
+
+    <template v-if="r">
+      <div class="panel-intro">
+        <div><span class="section-kicker">SEU ESPAÇO, SEU JEITO</span><h1>Olá, {{ r.name }}<span class="brand-dot">.</span></h1><p>Seu cardápio está nas suas mãos. O que vamos atualizar hoje?</p></div>
+        <div class="panel-status"><span :class="['status-dot', { closed: !r.open }]" /><span>{{ r.open ? 'Restaurante aberto' : 'Restaurante fechado' }}<small>{{ r.plan === 'pro' ? 'Plano Pro' : 'Plano Grátis' }}</small></span></div>
+      </div>
+      <nav class="tabs" aria-label="Seções do painel">
+        <button :class="{ on: tab === 'cardapio' }" :aria-current="tab === 'cardapio' ? 'page' : undefined" @click="tab = 'cardapio'"><AppIcon name="menu" /> Cardápio</button>
+        <button :class="{ on: tab === 'pedidos' }" :aria-current="tab === 'pedidos' ? 'page' : undefined" @click="tab = 'pedidos'"><AppIcon name="orders" /> Pedidos</button>
+        <button :class="{ on: tab === 'restaurante' }" :aria-current="tab === 'restaurante' ? 'page' : undefined" @click="tab = 'restaurante'"><AppIcon name="store" /> Restaurante</button>
+        <button :class="{ on: tab === 'divulgar' }" :aria-current="tab === 'divulgar' ? 'page' : undefined" @click="tab = 'divulgar'"><AppIcon name="share" /> Divulgar</button>
+      </nav>
+
+      <!-- CARDÁPIO -->
+      <main v-if="tab === 'cardapio'" class="panel-body">
+        <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Adicione categorias e produtos para seus clientes.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
+
+        <section v-for="(c, ci) in r.categories" :key="c.id" class="card cat-card">
+          <div class="cat-head">
+            <input v-model="c.name" class="cat-name" maxlength="40" aria-label="Nome da categoria">
+            <button class="icon" title="Subir" aria-label="Subir categoria" :disabled="ci === 0" @click="moveCategory(ci, -1)"><AppIcon name="up" /></button>
+            <button class="icon" title="Descer" aria-label="Descer categoria" :disabled="ci === r.categories.length - 1" @click="moveCategory(ci, 1)"><AppIcon name="down" /></button>
+            <button class="icon danger" title="Excluir categoria" aria-label="Excluir categoria" @click="removeCategory(c.id)"><AppIcon name="trash" /></button>
+          </div>
+
+          <div v-for="p in productsOf(c.id)" :key="p.id" class="prod">
+            <button type="button" class="prod-row" :aria-expanded="openId === p.id" @click="openId = openId === p.id ? '' : p.id">
+              <img v-if="p.image" :src="p.image" class="mini" alt="">
+              <div v-else class="mini empty"><AppIcon name="image" /></div>
+              <div class="grow">
+                <strong>{{ p.name }}</strong>
+                <small class="muted">{{ formatBrl(p.price) }}<template v-if="!p.available"> · indisponível</template></small>
+              </div>
+              <AppIcon name="chevron" :class="{ expanded: openId === p.id }" />
+            </button>
+
+            <div v-if="openId === p.id" class="prod-edit">
+              <label>Nome <input v-model="p.name" maxlength="80"></label>
+              <label>Descrição <textarea v-model="p.description" maxlength="300" rows="2" /></label>
+              <label>Preço (R$)
+                <input :value="priceToInput(p.price)" inputmode="decimal" @change="p.price = parsePrice(($event.target as HTMLInputElement).value)">
+              </label>
+              <label>Categoria
+                <select v-model="p.categoryId">
+                  <option v-for="cc in r.categories" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
+                </select>
+              </label>
+              <label class="check"><input v-model="p.available" type="checkbox"> Disponível</label>
+              <div class="img-row">
+                <img v-if="p.image" :src="p.image" class="mini" alt="">
+                <label class="btn small">
+                  {{ uploading ? 'Enviando…' : p.image ? 'Trocar foto' : 'Enviar foto' }}
+                  <input type="file" accept="image/*" hidden :disabled="uploading" @change="pickImage($event, (u) => (p.image = u))">
+                </label>
+                <button v-if="p.image" class="btn small ghost" @click="p.image = ''">Remover foto</button>
+              </div>
+              <button class="btn small danger" @click="removeProduct(p.id)">Excluir produto</button>
+            </div>
+          </div>
+
+          <button class="btn small" @click="addProduct(c.id)"><AppIcon name="plus" /> Adicionar produto</button>
+        </section>
+
+        <button class="btn" @click="addCategory"><AppIcon name="plus" /> Nova categoria</button>
+      </main>
+
+      <OrdersPanel v-else-if="tab === 'pedidos'" />
+
+      <!-- RESTAURANTE -->
+      <main v-else-if="tab === 'restaurante'" class="panel-body">
+        <div class="panel-section-heading"><div><span class="section-kicker">TUDO SOBRE VOCÊ</span><h2>Seu restaurante</h2><p>Essas informações aparecem no seu cardápio.</p></div></div>
+        <div class="card form">
+          <label>Nome <input v-model="r.name" maxlength="80"></label>
+          <label>Descrição <textarea v-model="r.description" maxlength="240" rows="2" placeholder="Ex.: Pizzas artesanais desde 1998" /></label>
+          <label>WhatsApp para receber pedidos
+            <input v-model="r.whatsapp" inputmode="tel" placeholder="(34) 99999-0000">
+            <small class="muted">DDD + número. É para onde os pedidos serão enviados.</small>
+          </label>
+          <label>Chave Pix para receber pagamentos
+            <input v-model="r.pixKey" maxlength="140" placeholder="E-mail, telefone, CPF/CNPJ ou chave aleatória">
+            <small class="muted">A chave será exibida publicamente aos clientes. Confira os pagamentos no seu banco; a confirmação é manual.</small>
+          </label>
+          <label>Endereço <input v-model="r.address" maxlength="160" placeholder="Rua, número, bairro"></label>
+          <label>Horário <input v-model="r.hours" maxlength="120" placeholder="Ter a dom, 18h às 23h"></label>
+          <div class="form-grid">
+            <label>Taxa de entrega
+              <input :value="priceToInput(r.deliveryFee)" inputmode="decimal" @change="r.deliveryFee = parsePrice(($event.target as HTMLInputElement).value)">
+            </label>
+            <label>Pedido mínimo
+              <input :value="priceToInput(r.minimumOrder)" inputmode="decimal" @change="r.minimumOrder = parsePrice(($event.target as HTMLInputElement).value)">
+            </label>
+          </div>
+          <label>Link do cardápio
+            <div class="slug"><span class="muted">/</span><input v-model="r.slug" maxlength="40"></div>
+            <small class="muted">Só letras, números e hífen. Ao mudar, o link antigo deixa de funcionar.</small>
+          </label>
+          <label>Cor principal <input v-model="r.color" type="color" class="color"></label>
+          <label class="check"><input v-model="r.open" type="checkbox"> Aberto agora</label>
+          <div class="img-row">
+            <img v-if="r.logo" :src="r.logo" class="mini" alt="Logo">
+            <label class="btn small">
+              {{ uploading ? 'Enviando…' : r.logo ? 'Trocar logo' : 'Enviar logo' }}
+              <input type="file" accept="image/*" hidden :disabled="uploading" @change="pickImage($event, (u) => (r!.logo = u))">
+            </label>
+            <button v-if="r.logo" class="btn small ghost" @click="r.logo = ''">Remover logo</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- DIVULGAR -->
+      <main v-else class="panel-body">
+        <div class="panel-section-heading"><div><span class="section-kicker">COMPARTILHE SEUS SABORES</span><h2>Divulgue seu cardápio</h2><p>Seu link e QR Code estão prontos para chegar mais longe.</p></div></div>
+        <div class="card form center">
+          <p v-if="dirty" class="notice">Salve as alterações para o link novo funcionar.</p>
+          <label>Link do seu cardápio
+            <input :value="publicUrl" readonly @focus="($event.target as HTMLInputElement).select()">
+          </label>
+          <button class="btn" @click="copyLink"><AppIcon name="link" /> Copiar link</button>
+          <canvas ref="qrCanvas" class="qr" />
+          <button class="btn primary" @click="downloadQr"><AppIcon name="download" /> Baixar QR Code (PNG)</button>
+          <small class="muted">Imprima e cole nas mesas, no balcão e nas embalagens.</small>
+        </div>
+      </main>
+    </template>
+  </div>
+</template>

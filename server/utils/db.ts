@@ -1,0 +1,153 @@
+import { createHash } from 'node:crypto'
+import { isReservedSlug, newId, slugify, type Restaurant } from '../../utils/menu'
+import { createOrder, OrderConflict, type Order, type OrderStatus, type PaymentStatus } from '../../utils/orders'
+
+export interface User { id: string; email: string; restaurantId: string; createdAt: number }
+export interface StoredImage { contentType: string; data: string }
+
+export async function getUserById(id: string): Promise<User | null> {
+  const doc = await getAdminFirestore().collection('users').doc(id).get()
+  return doc.exists ? doc.data() as User : null
+}
+
+export async function getRestaurantById(id: string): Promise<Restaurant | null> {
+  const doc = await getAdminFirestore().collection('restaurants').doc(id).get()
+  return doc.exists ? doc.data() as Restaurant : null
+}
+
+export async function getRestaurantBySlug(slug: string): Promise<Restaurant | null> {
+  const doc = await getAdminFirestore().collection('slugs').doc(slug).get()
+  return doc.exists ? getRestaurantById(doc.get('restaurantId') as string) : null
+}
+
+export async function createRestaurantForUser(id: string, email: string, name: string): Promise<User> {
+  const db = getAdminFirestore()
+  const userRef = db.collection('users').doc(id)
+  const restaurantId = newId() + newId()
+  const restaurantRef = db.collection('restaurants').doc(restaurantId)
+  const base = slugify(name).padEnd(3, '0')
+
+  for (let n = 1; n <= 1000; n++) {
+    const suffix = n === 1 ? '' : `-${n}`
+    const slug = `${base.slice(0, 40 - suffix.length).replace(/-+$/g, '')}${suffix}`
+    if (isReservedSlug(slug)) continue
+    const slugRef = db.collection('slugs').doc(slug)
+    const result = await db.runTransaction(async (tx) => {
+      const userDoc = await tx.get(userRef)
+      if (userDoc.exists) return userDoc.data() as User
+      const slugDoc = await tx.get(slugRef)
+      if (slugDoc.exists) return null
+      const user: User = { id, email, restaurantId, createdAt: Date.now() }
+      const restaurant: Restaurant = {
+        id: restaurantId, ownerId: id, plan: 'free', slug, name,
+        description: '', whatsapp: '', address: '', hours: '', deliveryFee: 0, minimumOrder: 0, pixKey: '',
+        color: '#e63946', logo: '', open: true,
+        categories: [{ id: newId(), name: 'Cardápio' }], products: [], updatedAt: Date.now(),
+      }
+      tx.create(userRef, user)
+      tx.create(restaurantRef, restaurant)
+      tx.create(slugRef, { restaurantId })
+      return user
+    })
+    if (result) return result
+  }
+  throw createError({ statusCode: 409, statusMessage: 'Não foi possível criar um link para o restaurante. Tente outro nome.' })
+}
+
+export async function updateRestaurant(current: Restaurant, next: Restaurant): Promise<void> {
+  const db = getAdminFirestore()
+  const restaurantRef = db.collection('restaurants').doc(current.id)
+  const oldSlugRef = db.collection('slugs').doc(current.slug)
+  const newSlugRef = db.collection('slugs').doc(next.slug)
+  await db.runTransaction(async (tx) => {
+    const saved = await tx.get(restaurantRef)
+    if (!saved.exists) throw createError({ statusCode: 404, statusMessage: 'Restaurante não encontrado.' })
+    if (saved.get('updatedAt') !== current.updatedAt || saved.get('slug') !== current.slug) {
+      throw createError({ statusCode: 409, statusMessage: 'O cardápio foi alterado em outra sessão. Recarregue o painel antes de salvar.' })
+    }
+    if (next.slug !== current.slug) {
+      const taken = await tx.get(newSlugRef)
+      if (taken.exists && taken.get('restaurantId') !== current.id) {
+        throw createError({ statusCode: 409, statusMessage: 'Esse link já está em uso. Escolha outro.' })
+      }
+      tx.set(newSlugRef, { restaurantId: current.id })
+      tx.delete(oldSlugRef)
+    }
+    tx.set(restaurantRef, next)
+  })
+}
+
+export async function createRestaurantOrder(slug: string, input: unknown): Promise<Order> {
+  if (!input || typeof input !== 'object' || !('id' in input) || typeof input.id !== 'string' || !/^[a-f0-9]{32}$/.test(input.id)) {
+    throw createError({ statusCode: 400, statusMessage: 'Identificador do pedido inválido.' })
+  }
+  const id = input.id
+  const fingerprint = createHash('sha256').update(JSON.stringify(input)).digest('hex')
+  const db = getAdminFirestore()
+  return db.runTransaction(async (tx) => {
+    const slugDoc = await tx.get(db.collection('slugs').doc(slug))
+    if (!slugDoc.exists) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
+    const restaurantRef = db.collection('restaurants').doc(slugDoc.get('restaurantId') as string)
+    const orderRef = restaurantRef.collection('orders').doc(id)
+    const restaurantDoc = await tx.get(restaurantRef)
+    const existing = await tx.get(orderRef)
+    if (existing.exists) {
+      const order = existing.data() as Order
+      if (order.requestFingerprint !== fingerprint) throw new OrderConflict('Este pedido já foi enviado com outros dados. Confirme com o restaurante.')
+      return order
+    }
+    if (!restaurantDoc.exists) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
+    const order = createOrder(input, restaurantDoc.data() as Restaurant, fingerprint)
+    tx.create(orderRef, order)
+    return order
+  })
+}
+
+export async function listRestaurantOrders(restaurantId: string, cursor: string) {
+  const collection = getAdminFirestore().collection('restaurants').doc(restaurantId).collection('orders')
+  let query = collection.orderBy('createdAt', 'desc').limit(50)
+  if (cursor) {
+    const previous = await collection.doc(cursor).get()
+    if (!previous.exists) throw createError({ statusCode: 400, statusMessage: 'Página de pedidos inválida.' })
+    query = query.startAfter(previous)
+  }
+  const result = await query.get()
+  const orders = result.docs.map((doc) => doc.data() as Order)
+  return { orders, nextCursor: orders.length === 50 ? orders[orders.length - 1].id : null }
+}
+
+export async function updateRestaurantOrder(restaurantId: string, id: string, changes: { status?: OrderStatus; paymentStatus?: PaymentStatus }): Promise<Order> {
+  const db = getAdminFirestore()
+  const ref = db.collection('restaurants').doc(restaurantId).collection('orders').doc(id)
+  return db.runTransaction(async (tx) => {
+    const doc = await tx.get(ref)
+    if (!doc.exists) throw createError({ statusCode: 404, statusMessage: 'Pedido não encontrado.' })
+    const order = doc.data() as Order
+    const updated = { ...order, ...changes }
+    tx.set(ref, updated)
+    return updated
+  })
+}
+
+export async function getImage(id: string): Promise<StoredImage | null> {
+  const doc = await getAdminFirestore().collection('images').doc(id).get()
+  return doc.exists ? doc.data() as StoredImage : null
+}
+
+export const saveImage = (id: string, img: StoredImage) =>
+  getAdminFirestore().collection('images').doc(id).create(img)
+
+export async function hitRateLimit(key: string, max: number, windowSec: number): Promise<boolean> {
+  const db = getAdminFirestore()
+  const ref = db.collection('rateLimits').doc(createHash('sha256').update(key).digest('hex'))
+  return db.runTransaction(async (tx) => {
+    const doc = await tx.get(ref)
+    const now = Date.now()
+    const current = doc.exists ? doc.data() as { count: number; resetAt: number } : null
+    const next = !current || current.resetAt <= now
+      ? { count: 1, resetAt: now + windowSec * 1000 }
+      : { ...current, count: current.count + 1 }
+    tx.set(ref, { ...next, expiresAt: new Date(next.resetAt) })
+    return next.count > max
+  })
+}

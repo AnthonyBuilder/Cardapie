@@ -1,0 +1,21 @@
+import { slugify, ValidationError } from '../../../../utils/menu'
+import { OrderConflict, orderReceipt } from '../../../../utils/orders'
+
+export default defineEventHandler(async (event) => {
+  assertSameOrigin(event)
+  const slug = slugify(getRouterParam(event, 'slug') ?? '')
+  if (!slug) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
+  if (await hitRateLimit(`order:${clientIp(event)}`, 30, 600)) {
+    throw createError({ statusCode: 429, statusMessage: 'Muitos pedidos enviados. Tente novamente mais tarde.' })
+  }
+  const body = await readBody(event)
+  try {
+    const order = await createRestaurantOrder(slug, body)
+    setResponseHeader(event, 'Cache-Control', 'no-store')
+    return orderReceipt(order)
+  } catch (error) {
+    if (error instanceof ValidationError) throw createError({ statusCode: 400, statusMessage: error.message })
+    if (error instanceof OrderConflict) throw createError({ statusCode: 409, statusMessage: error.message })
+    throw error
+  }
+})
