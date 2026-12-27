@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineProps<{
-  name: 'menu' | 'store' | 'share' | 'orders' | 'up' | 'down' | 'trash' | 'image' | 'chevron' | 'plus' | 'external' | 'logout' | 'clock' | 'pin' | 'search' | 'close' | 'link' | 'download' | 'message'
+  name: 'menu' | 'store' | 'share' | 'orders' | 'up' | 'down' | 'trash' | 'image' | 'chevron' | 'plus' | 'external' | 'logout' | 'clock' | 'pin' | 'search' | 'close' | 'link' | 'download' | 'message' | 'sparkle'
 }>()
 </script>
 
@@ -25,5 +25,6 @@ defineProps<{
     <template v-else-if="name === 'link'"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 4.8l-1.7 1.7" /><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7" /></template>
     <template v-else-if="name === 'download'"><path d="M12 3v12m-4-4 4 4 4-4M5 17v3h14v-3" /></template>
     <template v-else-if="name === 'message'"><path d="M20 11.5a8 8 0 0 1-8 8 8.5 8.5 0 0 1-3.5-.8L4 20l1.3-4.5A8 8 0 1 1 20 11.5Z" /><path d="M8.5 11.5h7" /></template>
+    <template v-else-if="name === 'sparkle'"><path d="m12 2 1.6 6.1L19 5l-3.1 5.4L22 12l-6.1 1.6L19 19l-5.4-3.1L12 22l-1.6-6.1L5 19l3.1-5.4L2 12l6.1-1.6L5 5l5.4 3.1Z" fill="currentColor" stroke="none" /></template>
   </svg>
 </template>

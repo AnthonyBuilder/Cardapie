@@ -415,3 +415,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):focus, textarea:f
   .benefit-viewport { overflow-x: auto; }
   .benefit-list[aria-hidden="true"] { display: none; }
 }
+
+.proof-icon .app-icon { width: 1.3rem; height: 1.3rem; }
+.preview-logo .app-icon { width: 13px; height: 13px; }
+.food-center .app-icon { width: 2.4rem; height: 2.4rem; }
+.preview-food .app-icon, .art-sparkle .app-icon { width: 1.8rem; height: 1.8rem; }
+.benefit-strip b .app-icon { width: .8rem; height: .8rem; }
+.pricing-flower .app-icon { width: 5rem; height: 5rem; }
+.auth-decoration .app-icon { width: 3rem; height: 3rem; }
+.error-mark .app-icon, .menu-art-sparkle .app-icon { width: 2rem; height: 2rem; }

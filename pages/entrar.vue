@@ -2,7 +2,7 @@
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { firebaseAuth } from '../utils/firebase-client'
 
-useHead({ title: 'Entrar — Cardápio Digital' })
+useHead({ title: 'Entrar — Cardapie' })
 
 const route = useRoute()
 const mode = ref<'login' | 'cadastro'>(route.query.modo === 'cadastro' ? 'cadastro' : 'login')
@@ -115,17 +115,17 @@ onMounted(async () => {
 <template>
   <main class="auth-page">
     <aside class="auth-story">
-      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápio<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
       <div class="auth-story-content">
         <span class="section-kicker">SEU RESTAURANTE, MAIS PERTO</span>
         <h2>Uma boa comida merece um <em>ótimo cardápio.</em></h2>
         <p>Seu espaço para compartilhar sabores e receber pedidos de um jeito simples.</p>
-        <div class="auth-decoration" aria-hidden="true"><span>✳</span><span>feito para<br>dar gosto.</span></div>
+        <div class="auth-decoration" aria-hidden="true"><span><AppIcon name="sparkle" /></span><span>feito para<br>dar gosto.</span></div>
       </div>
       <small>Feito para quem coloca amor à mesa.</small>
     </aside>
     <div class="auth-main">
-      <NuxtLink to="/" class="brand auth-mobile-brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápio<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/" class="brand auth-mobile-brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
       <form class="auth-form" @submit.prevent="submit">
       <span class="section-kicker">{{ onboarding || mode === 'cadastro' ? 'VAMOS COMEÇAR?' : 'QUE BOM TER VOCÊ DE VOLTA' }}</span>
       <h1>{{ onboarding ? 'Seu restaurante.' : mode === 'cadastro' ? 'Crie seu espaço.' : 'Bem-vindo de volta.' }}</h1>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Restaurant, Product } from '../../utils/menu'
 
-useHead({ title: 'Painel — Cardápio Digital', meta: [{ name: 'robots', content: 'noindex' }] })
+useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const r = ref<Restaurant | null>(null)
 const saved = ref('')
@@ -140,7 +140,7 @@ onMounted(() => {
 <template>
   <div class="panel-page">
     <header class="panel-top">
-      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápio<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost" :href="`/${r.slug}`" target="_blank" rel="noopener">Ver cardápio <AppIcon name="external" /></a>

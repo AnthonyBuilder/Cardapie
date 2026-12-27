@@ -173,7 +173,7 @@ function closeReceipt() {
   <div v-if="r" class="menu-page menu-refresh" :style="{ '--brand': r.color }">
     <header>
       <div class="menu-topline">
-        <NuxtLink class="menu-top-brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápio<span class="brand-dot">.</span></span></NuxtLink>
+        <NuxtLink class="menu-top-brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
         <span class="menu-top-caption">O CARDÁPIO DIGITAL DE {{ r.name }}</span>
         <button v-if="count > 0" class="menu-top-order" @click="sheet = true"><AppIcon name="menu" /> Meu pedido <span>{{ count }}</span></button>
       </div>
@@ -193,7 +193,7 @@ function closeReceipt() {
             <img v-if="r.logo" :src="r.logo" alt="">
             <span v-else>{{ r.name.charAt(0).toUpperCase() }}</span>
           </div>
-          <span class="menu-art-sparkle">✳</span>
+          <span class="menu-art-sparkle"><AppIcon name="sparkle" /></span>
         </div>
       </div>
     </header>
@@ -241,7 +241,7 @@ function closeReceipt() {
         </div>
       </section>
 
-      <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardápio Digital</NuxtLink></footer>
+      <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardapie</NuxtLink></footer>
     </main>
 
     <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" @click="sheet = true">

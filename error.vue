@@ -8,7 +8,7 @@ useHead({ title: is404.value ? 'Página não encontrada' : 'Algo deu errado' })
 <template>
   <main class="center-page">
     <div class="card narrow">
-      <span class="error-mark" aria-hidden="true">✳</span>
+      <span class="error-mark" aria-hidden="true"><AppIcon name="sparkle" /></span>
       <span class="section-kicker">{{ is404 ? 'PÁGINA NÃO ENCONTRADA' : 'OPS, ALGO ACONTECEU' }}</span>
       <h1>{{ isProduct404 ? 'Produto não encontrado' : is404 ? 'Cardápio não encontrado' : 'Algo deu errado' }}</h1>
       <p class="muted">
