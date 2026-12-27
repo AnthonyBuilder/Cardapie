@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const emit = defineEmits<{ 'new-orders': [] }>()
 const soundEnabled = ref(false)
+const stopped = ref(false)
 const message = ref('Alertas ativos enquanto este painel estiver aberto.')
 let timer: ReturnType<typeof setInterval> | undefined
 let audio: AudioContext | undefined
@@ -23,6 +24,11 @@ async function enableSound() {
 
 function playSound() {
   if (!audio || !soundEnabled.value) return
+  if (audio.state !== 'running') {
+    soundEnabled.value = false
+    message.value += ' Ative o som novamente para ouvir os próximos pedidos.'
+    return
+  }
   const oscillator = audio.createOscillator()
   const gain = audio.createGain()
   oscillator.frequency.value = 660
@@ -58,6 +64,7 @@ async function check() {
     if (status === 403 || status === 401) {
       if (timer) clearInterval(timer)
       soundEnabled.value = false
+      stopped.value = true
       message.value = status === 403 ? 'Alertas disponíveis no plano Pro. Atualize o painel para verificar seu plano.' : 'Sessão encerrada. Entre novamente para receber alertas.'
     } else {
       message.value = 'Não foi possível atualizar os alertas. Tentaremos novamente em instantes.'
@@ -80,6 +87,6 @@ onBeforeUnmount(() => {
 <template>
   <div class="notice pad" role="status">
     {{ message }}
-    <button v-if="!soundEnabled" type="button" class="btn small" @click="enableSound">Ativar som dos pedidos</button>
+    <button v-if="!soundEnabled && !stopped" type="button" class="btn small" @click="enableSound">Ativar som dos pedidos</button>
   </div>
 </template>
