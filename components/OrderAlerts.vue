@@ -1,7 +1,8 @@
 <script setup lang="ts">
-const emit = defineEmits<{ 'new-orders': [] }>()
+const emit = defineEmits<{ 'new-orders': []; 'open-orders': [] }>()
 const soundEnabled = ref(false)
 const stopped = ref(false)
+const showNewOrder = ref(false)
 const message = ref('Alertas ativos enquanto este painel estiver aberto.')
 let timer: ReturnType<typeof setInterval> | undefined
 let audio: AudioContext | undefined
@@ -53,7 +54,7 @@ async function check() {
     latest = nextLatest
     initialized = true
     if (newOrders) {
-      message.value = 'Novo pedido recebido! Abra a seção Pedidos para conferir.'
+      showNewOrder.value = true
       emit('new-orders')
       try { playSound() } catch { message.value += ' Não foi possível reproduzir o som.' }
     } else if (message.value.startsWith('Não foi possível atualizar')) {
@@ -89,4 +90,32 @@ onBeforeUnmount(() => {
     {{ message }}
     <button v-if="!soundEnabled && !stopped" type="button" class="btn small" @click="enableSound">Ativar som dos pedidos</button>
   </div>
+  <aside v-if="showNewOrder" class="order-alert">
+    <div role="status"><strong>Novo pedido recebido!</strong><p>Confira os detalhes no painel de pedidos.</p></div>
+    <div class="order-alert-actions">
+      <button type="button" class="btn small primary" @click="showNewOrder = false; emit('open-orders')">Ver pedidos</button>
+      <button type="button" class="btn small" @click="showNewOrder = false">Fechar</button>
+    </div>
+  </aside>
 </template>
+
+<style scoped>
+.order-alert {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  width: min(320px, calc(100vw - 32px));
+  padding: 18px;
+  border: 1px solid #e6ebe2;
+  border-radius: 14px;
+  background: #fff;
+  color: #294438;
+  box-shadow: 0 8px 24px #203d3140;
+}
+.order-alert p { margin: 6px 0 14px; font-size: .86rem; }
+.order-alert-actions { display: flex; gap: 8px; }
+@media (max-width: 480px) {
+  .order-alert { right: 16px; bottom: 16px; }
+}
+</style>

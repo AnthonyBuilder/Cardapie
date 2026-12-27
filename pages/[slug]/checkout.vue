@@ -124,6 +124,7 @@ async function submit() {
       <span class="section-kicker">PEDIDO CONFIRMADO</span>
       <h1>Pedido #{{ receipt.id.slice(0, 8).toUpperCase() }}</h1>
       <p>Envio concluído para <strong>{{ receipt.restaurantName }}</strong>.</p>
+      <NuxtLink class="btn block" :to="`/${encodeURIComponent(slug)}/pedido/${receipt.id}`">Acompanhar pedido</NuxtLink>
 
       <div v-if="receipt.paymentMethod === 'pix'" class="pix-box">
         <strong>Pagamento via Pix</strong>

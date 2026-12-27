@@ -11,9 +11,11 @@ Para operações do servidor com Firebase Admin, configure Application Default C
 
 Novos pedidos exigem um telefone para contato. No painel, após salvar a situação, o restaurante pode abrir uma mensagem pronta no WhatsApp e enviá-la manualmente. Pedidos antigos sem telefone válido continuam disponíveis, mas não permitem esse contato.
 
+Após enviar um pedido, o cliente pode abrir e salvar o link de acompanhamento. A página consulta a situação a cada 30 segundos enquanto estiver aberta; qualquer pessoa com o link pode ver somente a situação, sem dados pessoais ou itens. Se o restaurante alterar o link do cardápio, o endereço antigo de acompanhamento deixará de funcionar.
+
 ## Recursos Pro
 
-- Alertas consultam novos pedidos a cada 15 segundos enquanto o painel estiver aberto. O som precisa ser ativado pelo usuário e depende das permissões e limitações do navegador; não é uma notificação com o painel fechado.
+- Alertas consultam novos pedidos a cada 15 segundos enquanto o painel estiver aberto e exibem um aviso no canto da tela. O som precisa ser ativado pelo usuário e depende das permissões e limitações do navegador; não é uma notificação com o painel fechado.
 - Cada produto pode ter até 20 adicionais opcionais. A seleção no carrinho vale para todas as unidades daquela linha. Para combos com preço fixo, cadastre um produto descrevendo os itens incluídos.
 - O relatório mostra os últimos 30 dias, excluindo pedidos cancelados, e limita a consulta a 5.000 pedidos. O valor total inclui taxas de entrega e não significa pagamento recebido; pagamentos marcados como pagos são apresentados separadamente e conferidos manualmente.
 - Adicionais ficam ocultos no cardápio público se o restaurante voltar ao plano Grátis, mas permanecem salvos para uso posterior.

@@ -171,7 +171,7 @@ onMounted(() => {
     <p v-if="!r && !error" class="muted center pad">Carregando…</p>
     <p v-if="error" class="error pad" role="alert">{{ error }}</p>
     <p v-if="notice" class="toast">{{ notice }}</p>
-    <OrderAlerts v-if="r?.plan === 'pro'" @new-orders="ordersRefresh++" />
+    <OrderAlerts v-if="r?.plan === 'pro'" @new-orders="ordersRefresh++" @open-orders="tab = 'pedidos'" />
 
     <template v-if="r">
       <div class="panel-intro">

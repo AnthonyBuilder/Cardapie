@@ -274,6 +274,7 @@ function createOrderId() {
           <span class="section-kicker">PEDIDO RECEBIDO</span>
           <h3>Pedido #{{ receipt.id.slice(0, 8).toUpperCase() }}</h3>
           <p>Enviado para {{ receipt.restaurantName }} · <strong>{{ formatBrl(receipt.total) }}</strong></p>
+          <NuxtLink class="btn block" :to="`/${encodeURIComponent(slug)}/pedido/${receipt.id}`">Acompanhar pedido</NuxtLink>
           <template v-if="receipt.paymentMethod === 'pix'">
             <div class="pix-box">
               <strong>Pagamento via Pix</strong>
