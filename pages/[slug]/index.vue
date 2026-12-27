@@ -20,6 +20,11 @@ const { items, qtyOf, add, dec, clear, removeSubmitted } = useCart(slug)
 
 // ---------- lista ----------
 const query = ref('')
+const searchInput = ref<HTMLInputElement | null>(null)
+function clearSearch() {
+  query.value = ''
+  void nextTick(() => searchInput.value?.focus())
+}
 const matches = (p: Product) => {
   const q = query.value.trim().toLowerCase()
   return !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
@@ -29,6 +34,7 @@ const sections = computed(() =>
     .map((c) => ({ ...c, products: r.value!.products.filter((p) => p.categoryId === c.id && matches(p)) }))
     .filter((s) => s.products.length > 0),
 )
+const searchCount = computed(() => sections.value.reduce((sum, section) => sum + section.products.length, 0))
 const scrollTo = (id: string) => document.getElementById(`cat-${id}`)?.scrollIntoView({
   behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
   block: 'start',
@@ -217,8 +223,15 @@ function createOrderId() {
     <main class="menu-body">
       <div class="menu-intro">
         <div><span class="menu-section-kicker">ESCOLHA SEUS FAVORITOS</span><h2>O que vai pedir hoje<span>.</span></h2><p>Explore nosso cardápio e encontre algo para você.</p></div>
-        <div class="search-wrap"><AppIcon name="search" /><input v-model="query" class="search" type="search" placeholder="Buscar no cardápio…" aria-label="Buscar no cardápio"></div>
+        <div class="menu-search">
+          <label for="menu-search">Encontre um produto</label>
+          <div class="search-wrap">
+            <AppIcon name="search" /><input id="menu-search" ref="searchInput" v-model="query" class="search" type="search" placeholder="Buscar por nome ou descrição…" autocomplete="off">
+            <button v-if="query" class="menu-search-clear" type="button" aria-label="Limpar busca" @click="clearSearch"><AppIcon name="close" /></button>
+          </div>
+        </div>
       </div>
+      <p v-if="query.trim()" class="menu-search-result" role="status">{{ searchCount }} {{ searchCount === 1 ? 'produto encontrado' : 'produtos encontrados' }}</p>
       <nav v-if="!query && r.categories.length > 1" class="menu-categories" aria-label="Categorias do cardápio">
         <span>EXPLORAR</span>
         <button v-for="s in sections" :key="s.id" class="chip" @click="scrollTo(s.id)">{{ s.name }}</button>
@@ -238,14 +251,15 @@ function createOrderId() {
             <div class="text">
               <div><h3><NuxtLink class="product-title-link" :to="`/produto/${r.slug}/${p.id}`">{{ p.name }}</NuxtLink></h3>
                 <p v-if="p.description" class="desc">{{ p.description }}</p>
+                <p v-if="p.extras?.length" class="menu-product-extras">Com adicionais opcionais</p>
                 <NuxtLink class="product-more" :to="`/produto/${r.slug}/${p.id}`">Ver detalhes <span aria-hidden="true">↗</span></NuxtLink>
               </div>
               <div class="row">
                 <strong class="price">{{ formatBrl(p.price) }}</strong>
                 <span v-if="!p.available" class="badge off">Indisponível</span>
                 <template v-else>
-                  <button v-if="qtyOf(p.id) === 0" class="btn small primary" @click="add(p.id)"><AppIcon name="plus" /> Adicionar</button>
-                  <div v-else class="stepper">
+                  <button v-if="qtyOf(p.id) === 0" class="btn small primary" :aria-label="`Adicionar ${p.name} ao pedido`" @click="add(p.id)"><AppIcon name="plus" /> Adicionar</button>
+                  <div v-else class="stepper" role="group" :aria-label="`Quantidade de ${p.name}`">
                     <button :aria-label="`Diminuir quantidade de ${p.name}`" @click="dec(p.id)">−</button>
                     <span>{{ qtyOf(p.id) }}</span>
                     <button :aria-label="`Aumentar quantidade de ${p.name}`" @click="add(p.id)">+</button>
@@ -261,8 +275,8 @@ function createOrderId() {
     </main>
 
     <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" type="button" @click="sheet = true">
-      <span><span v-if="!receipt" class="cart-count">{{ count }}</span> {{ receipt ? 'Ver confirmação' : 'Continuar com meu pedido' }}</span>
-      <strong>{{ formatBrl(receipt ? receipt.total : pending ? pending.expectedTotal : total) }}</strong>
+      <span class="cart-bar-action"><span v-if="!receipt && !pending" class="cart-count" aria-hidden="true">{{ count }}</span><span><strong>{{ receipt ? 'Ver confirmação' : pending ? 'Continuar pedido' : 'Ver meu pedido' }}</strong><small v-if="!receipt && !pending">{{ count }} {{ count === 1 ? 'item' : 'itens' }} no carrinho</small></span></span>
+      <span class="cart-bar-total"><small>{{ receipt || pending ? 'Total' : 'Subtotal' }}</small><strong>{{ formatBrl(receipt ? receipt.total : pending ? pending.expectedTotal : total) }}</strong></span>
     </button>
 
     <div v-if="sheet" class="sheet-backdrop" @click.self="sheet = false">
