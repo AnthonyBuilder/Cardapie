@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     const status = typeof preapproval === 'object' && preapproval && 'status' in preapproval
       ? String(preapproval.status || '')
       : ''
-    if (/^[a-f0-9]{32}$/.test(restaurantId)) {
+    if (/^[a-zA-Z0-9_-]{4,64}$/.test(restaurantId)) {
       await setRestaurantPlan(restaurantId, status === 'authorized' ? 'pro' : 'free')
     }
   }
@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
     const payment = await mercadoPagoFetch(`/v1/payments/${encodeURIComponent(String(id))}`) as MercadoPagoPayment
     const restaurantId = payment.metadata?.restaurantId || ''
     const orderId = payment.metadata?.orderId || payment.external_reference || ''
-    if (/^[a-f0-9]{32}$/.test(restaurantId) && /^[a-f0-9]{32}$/.test(orderId)) {
+    if (/^[a-zA-Z0-9_-]{4,64}$/.test(restaurantId) && /^[a-f0-9]{32}$/.test(orderId)) {
       if (payment.status === 'approved') {
         await updateRestaurantOrder(restaurantId, orderId, { paymentStatus: 'pago' })
       } else if (payment.status === 'rejected' || payment.status === 'cancelled') {
