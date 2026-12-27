@@ -43,7 +43,7 @@ function errorMessage(e: unknown): string {
 
 async function finishOnboarding() {
   await $fetch('/api/auth/restaurant', { method: 'POST', body: { name: form.name, acceptedTerms: acceptedTerms.value, legalVersion: LEGAL_VERSION } })
-  await navigateTo('/painel')
+  await navigateTo({ path: '/painel', query: { boasVindas: '1' } })
 }
 
 async function submit() {

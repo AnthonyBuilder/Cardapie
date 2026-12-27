@@ -253,8 +253,10 @@ function createOrderId() {
             <div class="text">
               <div><h3><NuxtLink class="product-title-link" :to="`/produto/${r.slug}/${p.id}`">{{ p.name }}</NuxtLink></h3>
                 <p v-if="p.description" class="desc">{{ p.description }}</p>
-                <p v-if="p.extras?.length" class="menu-product-extras">Com adicionais opcionais</p>
-                <NuxtLink class="product-more" :to="`/produto/${r.slug}/${p.id}`">Ver detalhes <AppIcon name="arrow-up-right" /></NuxtLink>
+                <div class="menu-product-links">
+                  <p v-if="p.extras?.length" class="menu-product-extras">Com adicionais opcionais</p>
+                  <NuxtLink class="product-more" :to="`/produto/${r.slug}/${p.id}`">Ver detalhes <AppIcon name="arrow-up-right" /></NuxtLink>
+                </div>
               </div>
               <div class="row">
                 <span class="menu-product-price"><small>Preço</small><strong class="price">{{ formatBrl(p.price) }}</strong></span>

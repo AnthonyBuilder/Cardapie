@@ -4,6 +4,8 @@ import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
 
 useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
 
+const route = useRoute()
+const router = useRouter()
 const r = ref<Restaurant | null>(null)
 const saved = ref('')
 const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar' | 'conta'>('cardapio')
@@ -17,10 +19,46 @@ const accountEmail = ref('')
 const ordersRefresh = ref(0)
 const savedClosing = ref<{ open: boolean; closingTimes?: string[] } | null>(null)
 const closing = useClosingNotice(() => savedClosing.value)
+const showGuide = ref(route.query.boasVindas === '1')
+const setupSection = ref<HTMLElement | null>(null)
+const guideHeading = ref<HTMLElement | null>(null)
+const guideOpenButton = ref<HTMLButtonElement | null>(null)
 
 const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.value)
 const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
 const limit = computed(() => PLAN_LIMITS[r.value?.plan || 'free'].products)
+
+async function openGuide() {
+  showGuide.value = true
+  await nextTick()
+  guideHeading.value?.focus({ preventScroll: true })
+}
+
+async function closeGuide() {
+  showGuide.value = false
+  await nextTick()
+  guideOpenButton.value?.focus({ preventScroll: true })
+  if (route.query.boasVindas === '1') {
+    const query = { ...route.query }
+    delete query.boasVindas
+    try {
+      const failure = await router.replace({ query })
+      if (failure) error.value = 'Não foi possível atualizar o endereço do painel.'
+    } catch {
+      error.value = 'Não foi possível atualizar o endereço do painel.'
+    }
+  }
+}
+
+async function goToSetup(section: 'restaurante' | 'cardapio') {
+  tab.value = section
+  await nextTick()
+  setupSection.value?.focus({ preventScroll: true })
+  setupSection.value?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    block: 'start',
+  })
+}
 
 function flash(text: string) {
   notice.value = text
@@ -181,9 +219,26 @@ onMounted(() => {
 
     <template v-if="r">
       <div class="panel-intro">
-        <div><span class="section-kicker">SEU ESPAÇO, SEU JEITO</span><h1>Olá, {{ r.name }}<span class="brand-dot">.</span></h1><p>Seu cardápio está nas suas mãos. O que vamos atualizar hoje?</p></div>
+        <div><span class="section-kicker">SEU ESPAÇO, SEU JEITO</span><h1>Olá, {{ r.name }}<span class="brand-dot">.</span></h1><p>Seu cardápio está nas suas mãos. O que vamos atualizar hoje?</p><button v-if="!showGuide" ref="guideOpenButton" type="button" class="panel-guide-open" @click="openGuide"><AppIcon name="sparkle" /> Ver guia de primeiros passos</button></div>
         <div class="panel-status"><span :class="['status-dot', { closed: !r.open }]" /><span>{{ r.open ? 'Restaurante aberto' : 'Restaurante fechado' }}<small>{{ r.plan === 'pro' ? 'Plano Pro' : 'Plano Grátis' }}</small></span></div>
       </div>
+      <section v-if="showGuide" class="welcome-guide" aria-labelledby="welcome-guide-title">
+        <div class="welcome-guide-header">
+          <div><span class="section-kicker">BOAS-VINDAS AO CARDAPIE</span><h2 id="welcome-guide-title" ref="guideHeading" tabindex="-1">Vamos montar seu cardápio?</h2><p>Em dois passos, seu restaurante estará pronto para ser apresentado aos clientes.</p></div>
+          <button type="button" class="icon welcome-guide-close" aria-label="Fechar guia de primeiros passos" @click="closeGuide"><AppIcon name="close" /></button>
+        </div>
+        <ol class="welcome-guide-steps">
+          <li class="welcome-guide-step">
+            <span class="welcome-guide-number" aria-hidden="true">1</span>
+            <div class="welcome-guide-content"><h3>Complete seu restaurante</h3><p>Adicione logo, contato, endereço e horário para seus clientes conhecerem seu negócio.</p><button type="button" class="btn primary small" @click="goToSetup('restaurante')">Preencher dados <AppIcon name="arrow-right" /></button></div>
+          </li>
+          <li class="welcome-guide-step">
+            <span class="welcome-guide-number" aria-hidden="true">2</span>
+            <div class="welcome-guide-content"><h3>Cadastre seus produtos</h3><p>Organize as categorias e adicione produtos com nome, preço, descrição e foto.</p><button type="button" class="btn small" @click="goToSetup('cardapio')">Ir para produtos <AppIcon name="arrow-right" /></button></div>
+          </li>
+        </ol>
+        <p class="welcome-guide-tip"><AppIcon name="sparkle" /> Após cada etapa, use <strong>Salvar alterações</strong> no topo. Depois, compartilhe o cardápio pela aba Divulgar.</p>
+      </section>
       <p v-if="closing" class="notice closing-notice" role="status"><AppIcon name="clock" /><span>Fechamento previsto para <strong>{{ closing.time }}</strong>, em até {{ closing.minutes }} {{ closing.minutes === 1 ? 'minuto' : 'minutos' }}. O status não muda automaticamente.</span></p>
       <nav class="tabs" aria-label="Seções do painel">
         <button :class="{ on: tab === 'cardapio' }" :aria-current="tab === 'cardapio' ? 'page' : undefined" @click="tab = 'cardapio'"><AppIcon name="menu" /> Cardápio</button>
@@ -194,7 +249,7 @@ onMounted(() => {
       </nav>
 
       <!-- CARDÁPIO -->
-      <main v-if="tab === 'cardapio'" class="panel-body">
+      <main v-if="tab === 'cardapio'" ref="setupSection" class="panel-body setup-section" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Organize seus produtos por categoria e salve as alterações no topo da página.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
         <p v-if="r.plan === 'free' && r.products.length > 7" class="notice">O plano atual libera 7 produtos no cardápio público. Os outros {{ r.products.length - 7 }} produtos continuam salvos e voltarão a aparecer após o pagamento do Plano Pro.</p>
 
@@ -283,7 +338,7 @@ onMounted(() => {
       <OrdersPanel v-else-if="tab === 'pedidos'" :refresh="ordersRefresh" :pro="r.plan === 'pro'" />
 
       <!-- RESTAURANTE -->
-      <main v-else-if="tab === 'restaurante'" class="panel-body">
+      <main v-else-if="tab === 'restaurante'" ref="setupSection" class="panel-body setup-section" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">TUDO SOBRE VOCÊ</span><h2>Seu restaurante</h2><p>Organize as informações que seus clientes precisam conhecer.</p></div></div>
 
         <section class="card restaurant-section">
