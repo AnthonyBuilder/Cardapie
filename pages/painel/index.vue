@@ -381,16 +381,41 @@ onMounted(() => {
 
       <!-- DIVULGAR -->
       <main v-else class="panel-body">
-        <div class="panel-section-heading"><div><span class="section-kicker">COMPARTILHE SEUS SABORES</span><h2>Divulgue seu cardápio</h2><p>Seu link e QR Code estão prontos para chegar mais longe.</p></div></div>
-        <div class="card form center">
-          <p v-if="dirty" class="notice">Salve as alterações para o link novo funcionar.</p>
-          <label>Link do seu cardápio
-            <input :value="publicUrl" readonly @focus="($event.target as HTMLInputElement).select()">
-          </label>
-          <button class="btn" @click="copyLink"><AppIcon name="link" /> Copiar link</button>
-          <canvas ref="qrCanvas" class="qr" />
-          <button class="btn primary" @click="downloadQr"><AppIcon name="download" /> Baixar QR Code (PNG)</button>
-          <small class="muted">Imprima e cole nas mesas, no balcão e nas embalagens.</small>
+        <div class="panel-section-heading"><div><span class="section-kicker">COMPARTILHE SEUS SABORES</span><h2>Divulgue seu cardápio</h2><p>Escolha como compartilhar seu cardápio com os clientes.</p></div></div>
+        <p v-if="dirty" class="notice">Salve as alterações antes de compartilhar um link atualizado ou QR Code.</p>
+        <div class="share-grid">
+          <section class="card share-card">
+            <div class="share-heading">
+              <span class="share-icon"><AppIcon name="link" /></span>
+              <div><h3>Link do cardápio</h3><p>Compartilhe seu endereço nas redes sociais ou por mensagem.</p></div>
+            </div>
+            <div class="share-card-content">
+              <label>Seu link público
+                <input :value="publicUrl" readonly @focus="($event.target as HTMLInputElement).select()">
+              </label>
+              <div class="share-tip"><strong>Uma dica para começar</strong><p>Adicione o link à bio das redes sociais ou envie diretamente aos seus clientes.</p></div>
+            </div>
+            <div class="share-actions">
+              <button type="button" class="btn primary" @click="copyLink"><AppIcon name="link" /> Copiar link</button>
+              <a class="btn" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Abrir cardápio em nova aba"><AppIcon name="external" /> Abrir cardápio</a>
+            </div>
+          </section>
+
+          <section class="card share-card">
+            <div class="share-heading">
+              <span class="share-icon"><AppIcon name="qr" /></span>
+              <div><h3>QR Code do cardápio</h3><p>Seus clientes podem escanear o código para abrir o cardápio.</p></div>
+            </div>
+            <div class="share-card-content share-qr-content">
+              <div class="share-qr-preview">
+                <canvas ref="qrCanvas" class="qr" role="img" aria-label="QR Code para acessar o cardápio" />
+              </div>
+              <p>Ideal para imprimir e colocar nas mesas, no balcão ou nas embalagens.</p>
+            </div>
+            <div class="share-actions">
+              <button type="button" class="btn primary" @click="downloadQr"><AppIcon name="download" /> Baixar QR Code (PNG)</button>
+            </div>
+          </section>
         </div>
       </main>
     </template>

@@ -238,6 +238,31 @@ textarea { resize: vertical; }
 .tabs button.on { background: linear-gradient(135deg, #fff, #fff8f6); color: #b13d48; box-shadow: 0 3px 12px #9a3e4712; }
 .tabs button.on .app-icon { color: #c94750; }
 .icon { display: inline-grid; place-items: center; color: #987b7c; }.icon:hover:not(:disabled) { background: #fff4f2; border-color: #f0d4d1; }.icon.danger { color: #bc4850; }
+.share-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.share-card { display: flex; flex-direction: column; min-width: 0; gap: 22px; }
+.share-heading { display: flex; align-items: flex-start; gap: 13px; }
+.share-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px; background: #faeeec; color: #b94a51; }
+.share-icon .app-icon { width: 21px; height: 21px; }
+.share-heading h3 { margin: 0 0 5px; font-size: 1.05rem; }
+.share-heading p, .share-tip p, .share-qr-content > p { margin: 0; color: #806f71; font-size: .82rem; line-height: 1.6; }
+.share-card-content { flex: 1; min-width: 0; }
+.share-card-content label { margin: 0; }
+.share-card-content input { min-width: 0; }
+.share-tip { margin-top: 20px; padding: 16px; border: 1px solid #f1e4e2; border-radius: 12px; background: #fdf8f7; }
+.share-tip strong { display: block; margin-bottom: 4px; font-size: .83rem; }
+.share-qr-content { display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; }
+.share-qr-preview { display: grid; place-items: center; width: min(100%, 284px); padding: 12px; border: 1px solid #f0e2e0; border-radius: 14px; background: #fff; }
+.share-qr-preview .qr { display: block; width: min(100%, 260px); height: auto; margin: 0; border: 0; border-radius: 0; }
+.share-qr-content > p { max-width: 310px; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-actions .btn { flex: 1 1 145px; }
+@media (max-width: 800px) {
+  .share-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .share-card { gap: 18px; }
+  .share-actions .btn { flex-basis: 100%; }
+}
 .mini.empty { color: #c38785; background: linear-gradient(145deg, #fbefed, #f5e1df); }
 .prod-row > .app-icon { color: #b7a3a2; transition: transform .18s; }.prod-row > .app-icon.expanded { transform: rotate(180deg); }
 .prod { border-color: #eee2e0; }
