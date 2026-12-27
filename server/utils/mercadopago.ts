@@ -15,7 +15,7 @@ export interface MercadoPagoPayment {
 
 export function verifyMercadoPagoWebhook(event: H3Event, body: unknown): boolean {
   const config = useRuntimeConfig()
-  const secret = String(config.mercadoPagoWebhookKey || '')
+  const secret = String(config.mercadoPagoWebhookKey || process.env.MERCADO_PAGO_WEBHOOK_KEY || process.env.NUXT_MERCADO_PAGO_WEBHOOK_KEY || '')
   if (!secret) return true
   const signature = getRequestHeader(event, 'x-signature') || ''
   const requestId = getRequestHeader(event, 'x-request-id') || ''

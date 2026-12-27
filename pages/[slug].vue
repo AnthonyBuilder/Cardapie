@@ -60,6 +60,33 @@ const sending = ref(false)
 const checkoutNotice = ref('')
 const pendingKey = `cardapio-pending:${slug}`
 const receiptKey = `cardapio-receipt:${slug}`
+let paymentPoll: ReturnType<typeof setInterval> | null = null
+
+async function pollPaymentStatus() {
+  if (!receipt.value?.mercadoPagoPaymentId) return
+  try {
+    const updated = await $fetch<OrderReceipt>(
+      `/api/public/${encodeURIComponent(slug)}/orders/${receipt.value.id}/payment`,
+    )
+    receipt.value = updated
+    try { sessionStorage.setItem(receiptKey, JSON.stringify(updated)) } catch { /* ignora */ }
+  } catch {
+    // Mantém o QR exibido e tenta novamente no próximo intervalo.
+  }
+}
+
+function stopPaymentPolling() {
+  if (paymentPoll) clearInterval(paymentPoll)
+  paymentPoll = null
+}
+
+watch(receipt, (value) => {
+  stopPaymentPolling()
+  if (value?.paymentMethod === 'pix' && value.paymentStatus !== 'pago') {
+    void pollPaymentStatus()
+    paymentPoll = setInterval(() => { void pollPaymentStatus() }, 5000)
+  }
+})
 
 onMounted(() => {
   try {
@@ -171,6 +198,8 @@ function closeReceipt() {
   receipt.value = null
   sheet.value = false
 }
+
+onBeforeUnmount(stopPaymentPolling)
 </script>
 
 <template>
@@ -273,6 +302,9 @@ function closeReceipt() {
                 <img v-if="receipt.pixQrCodeBase64" :src="`data:image/png;base64,${receipt.pixQrCodeBase64}`" alt="QR Code Pix" class="pix-qr">
                 <label>Código Pix <input :value="receipt.pixQrCode" readonly @focus="($event.target as HTMLInputElement).select()"></label>
                 <button type="button" class="btn small" @click="copyPix">Copiar código Pix</button>
+                <p class="pix-payment-status" :class="{ approved: receipt.paymentStatus === 'pago' }" role="status">
+                  {{ receipt.paymentStatus === 'pago' ? 'Pagamento confirmado pelo Mercado Pago.' : 'Aguardando confirmação do pagamento…' }}
+                </p>
               </template>
               <template v-else>
                 <p>Copie a chave, pague no aplicativo do seu banco e confirme o pagamento com o restaurante.</p>

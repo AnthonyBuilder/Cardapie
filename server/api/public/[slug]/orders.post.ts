@@ -39,6 +39,7 @@ export default defineEventHandler(async (event) => {
             first_name: order.customer.name,
             email: order.customer.email || `${order.id}@pagador.cardapie.local`,
           },
+          date_of_expiration: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
         },
       }) as MercadoPagoPayment
       const transaction = payment.point_of_interaction?.transaction_data

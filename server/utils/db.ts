@@ -135,6 +135,12 @@ export async function updateRestaurantOrder(restaurantId: string, id: string, ch
   })
 }
 
+export async function getRestaurantOrder(restaurantId: string, id: string): Promise<Order | null> {
+  const ref = getAdminFirestore().collection('restaurants').doc(restaurantId).collection('orders').doc(id)
+  const doc = await ref.get()
+  return doc.exists ? doc.data() as Order : null
+}
+
 export async function setRestaurantPlan(restaurantId: string, plan: 'free' | 'pro'): Promise<void> {
   const ref = getAdminFirestore().collection('restaurants').doc(restaurantId)
   await ref.set({ plan, updatedAt: Date.now() }, { merge: true })
