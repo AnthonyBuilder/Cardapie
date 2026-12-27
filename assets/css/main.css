@@ -363,6 +363,33 @@ textarea { resize: vertical; }
 .order-history-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; background: #f5f7f2; color: #67766a; font-size: .78rem; }
 .order-history-status strong { color: #53675a; }
 .finalize-order { justify-self: start; }
+.account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.account-plan { display: grid; gap: 14px; border-top: 4px solid #c9aaa7; }
+.account-plan.pro { border-top-color: #74a783; background: linear-gradient(145deg, #fff, #f7fbf7); }
+.account-plan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.account-plan h3, .account-usage h3, .account-shortcuts h3 { margin: 6px 0 0; font-size: 1.35rem; }
+.account-status { padding: 6px 9px; border-radius: 99px; background: #f6e9e7; color: #a54b50; font-size: .72rem; font-weight: 800; }
+.account-plan.pro .account-status { background: #e8f3ea; color: #5d8b69; }
+.account-plan-price { display: flex; align-items: baseline; gap: 7px; }
+.account-plan-price strong { font-family: Georgia, serif; font-size: 2rem; }
+.account-plan-price span { color: var(--muted); font-size: .78rem; }
+.account-usage { display: grid; align-content: start; gap: 12px; }
+.account-usage-number { display: flex; align-items: baseline; gap: 8px; }
+.account-usage-number strong { font-family: Georgia, serif; font-size: 2.5rem; }
+.account-usage-number span { color: var(--muted); }
+.account-progress { height: 8px; overflow: hidden; border-radius: 99px; background: #eee9e7; }
+.account-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #bd6667, #d99389); transition: width .25s ease; }
+.account-info dl { display: grid; gap: 0; margin: 16px 0 0; }
+.account-info dl div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f0e8e6; }
+.account-info dt { color: var(--muted); }
+.account-info dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; }
+.account-shortcuts { display: grid; gap: 10px; }
+.account-link { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; width: 100%; padding: 12px 14px; border: 1px solid #eee6e4; border-radius: 12px; background: #fff; color: var(--fg); text-align: left; cursor: pointer; }
+.account-link span { font-weight: 800; }
+.account-link small { grid-column: 1; color: var(--muted); }
+.account-link b { grid-row: 1 / 3; grid-column: 2; color: #ba7775; }
+@media (max-width: 800px) { .account-grid { grid-template-columns: 1fr; } }
+@media (max-width: 550px) { .account-info dl div { grid-template-columns: 1fr; gap: 3px; } }
 .pix-qr { display: block; width: 220px; max-width: 100%; height: auto; margin: 12px auto; border-radius: 10px; background: #fff; }
 .plan-checkout-page { width: min(100% - 48px, 980px); min-height: 100vh; margin: 0 auto; padding: 24px 0 80px; }
 .plan-checkout-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 42px; }

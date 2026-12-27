@@ -242,7 +242,7 @@ test('salvar cardápio e consultar a visão pública (sem vazar dados do dono)',
   assert.equal(pub.minimumOrder, 3000)
   assert.equal(pub.products[0].name, 'Calabresa')
   assert.equal('ownerId' in pub, false)
-  assert.match(e.headers['Cache-Control'], /s-maxage=30/)
+  assert.match(e.headers['Cache-Control'], /no-store/)
   await rejects(routes.pub(ev({ params: { slug: 'nao-existe' } })), 404)
 })
 

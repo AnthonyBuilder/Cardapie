@@ -5,13 +5,14 @@ useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noind
 
 const r = ref<Restaurant | null>(null)
 const saved = ref('')
-const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar'>('cardapio')
+const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar' | 'conta'>('cardapio')
 const saving = ref(false)
 const notice = ref('')
 const error = ref('')
 const startingCheckout = ref(false)
 const openId = ref('') // produto expandido
 const uploading = ref(false)
+const accountEmail = ref('')
 
 const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.value)
 const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
@@ -25,6 +26,8 @@ const errMsg = (e: any, fallback: string) => e?.data?.statusMessage || e?.status
 
 async function load() {
   try {
+    const session = await $fetch<{ user: { email: string } | null }>('/api/auth/me')
+    accountEmail.value = session.user?.email || ''
     const data = await $fetch<Restaurant>('/api/restaurant')
     data.deliveryFee = typeof data.deliveryFee === 'number' ? data.deliveryFee : 0
     data.minimumOrder = typeof data.minimumOrder === 'number' ? data.minimumOrder : 0
@@ -169,6 +172,7 @@ onMounted(() => {
         <button :class="{ on: tab === 'pedidos' }" :aria-current="tab === 'pedidos' ? 'page' : undefined" @click="tab = 'pedidos'"><AppIcon name="orders" /> Pedidos</button>
         <button :class="{ on: tab === 'restaurante' }" :aria-current="tab === 'restaurante' ? 'page' : undefined" @click="tab = 'restaurante'"><AppIcon name="store" /> Restaurante</button>
         <button :class="{ on: tab === 'divulgar' }" :aria-current="tab === 'divulgar' ? 'page' : undefined" @click="tab = 'divulgar'"><AppIcon name="share" /> Divulgar</button>
+        <button :class="{ on: tab === 'conta' }" :aria-current="tab === 'conta' ? 'page' : undefined" @click="tab = 'conta'"><AppIcon name="store" /> Conta</button>
       </nav>
 
       <!-- CARDÁPIO -->
@@ -266,6 +270,73 @@ onMounted(() => {
             <button v-if="r.logo" class="btn small ghost" @click="r.logo = ''">Remover logo</button>
           </div>
         </div>
+      </main>
+
+      <!-- CONTA -->
+      <main v-else-if="tab === 'conta'" class="panel-body account-panel">
+        <div class="panel-section-heading">
+          <div><span class="section-kicker">SEUS DADOS E ASSINATURA</span><h2>Minha conta</h2><p>Confira seu plano e acesse as configurações do Cardapie.</p></div>
+        </div>
+
+        <section class="account-grid">
+          <article class="card account-plan" :class="{ pro: r.plan === 'pro' }">
+            <div class="account-plan-head">
+              <div>
+                <span class="section-kicker">PLANO ATUAL</span>
+                <h3>{{ r.plan === 'pro' ? 'Pro' : 'Grátis' }}</h3>
+              </div>
+              <span class="account-status">{{ r.plan === 'pro' ? 'Ativo' : 'Limitado' }}</span>
+            </div>
+            <p v-if="r.plan === 'pro'">Seu plano inclui até 40 produtos e todas as configurações do painel.</p>
+            <p v-else>Seu plano inclui até 7 produtos no cardápio público.</p>
+            <div class="account-plan-price">
+              <strong>{{ r.plan === 'pro' ? 'R$ 25,90' : 'R$ 0,00' }}</strong>
+              <span>{{ r.plan === 'pro' ? '/ por mês' : '/ enquanto gratuito' }}</span>
+            </div>
+            <button v-if="r.plan === 'free'" class="btn primary block" :disabled="startingCheckout" @click="startProCheckout">
+              {{ startingCheckout ? 'Abrindo checkout…' : 'Assinar Plano Pro' }}
+            </button>
+            <NuxtLink v-else to="/painel/checkout" class="btn block">Ver ou atualizar plano</NuxtLink>
+          </article>
+
+          <article class="card account-usage">
+            <span class="section-kicker">USO DO CARDÁPIO</span>
+            <h3>Produtos cadastrados</h3>
+            <div class="account-usage-number">
+              <strong>{{ r.products.length }}</strong>
+              <span>de {{ limit }} disponíveis</span>
+            </div>
+            <div class="account-progress" role="progressbar" :aria-valuenow="r.products.length" :aria-valuemin="0" :aria-valuemax="limit">
+              <span :style="{ width: `${Math.min(100, (r.products.length / limit) * 100)}%` }" />
+            </div>
+            <p v-if="r.plan === 'free' && r.products.length > 7" class="muted">
+              {{ r.products.length - 7 }} produto(s) estão salvo(s) no painel e oculto(s) do público até a renovação.
+            </p>
+            <p v-else class="muted">
+              {{ r.plan === 'pro' ? 'Todos os produtos disponíveis podem aparecer no cardápio.' : 'Você ainda pode cadastrar mais produtos no plano atual.' }}
+            </p>
+          </article>
+        </section>
+
+        <section class="account-grid">
+          <article class="card account-info">
+            <span class="section-kicker">INFORMAÇÕES DA CONTA</span>
+            <dl>
+              <div><dt>E-mail</dt><dd>{{ accountEmail || 'Não informado' }}</dd></div>
+              <div><dt>Restaurante</dt><dd>{{ r.name }}</dd></div>
+              <div><dt>Link público</dt><dd><a :href="`/${r.slug}`" target="_blank" rel="noopener">/{{ r.slug }}</a></dd></div>
+              <div><dt>Status do restaurante</dt><dd>{{ r.open ? 'Aberto' : 'Fechado' }}</dd></div>
+            </dl>
+          </article>
+
+          <article class="card account-shortcuts">
+            <span class="section-kicker">ATALHOS</span>
+            <h3>Configurações</h3>
+            <button class="account-link" @click="tab = 'restaurante'"><span>Restaurante</span><small>Dados, endereço, Pix e horário</small><b>→</b></button>
+            <button class="account-link" @click="tab = 'cardapio'"><span>Cardápio</span><small>Produtos, categorias e preços</small><b>→</b></button>
+            <button class="account-link" @click="tab = 'divulgar'"><span>Divulgação</span><small>Link público e QR Code</small><b>→</b></button>
+          </article>
+        </section>
       </main>
 
       <!-- DIVULGAR -->
