@@ -174,6 +174,7 @@ onMounted(() => {
       <!-- CARDÁPIO -->
       <main v-if="tab === 'cardapio'" class="panel-body">
         <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Adicione categorias e produtos para seus clientes.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
+        <p v-if="r.plan === 'free' && r.products.length > 7" class="notice">O plano atual libera 7 produtos no cardápio público. Os outros {{ r.products.length - 7 }} produtos continuam salvos e voltarão a aparecer após o pagamento do Plano Pro.</p>
 
         <section v-for="(c, ci) in r.categories" :key="c.id" class="card cat-card">
           <div class="cat-head">

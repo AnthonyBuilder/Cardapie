@@ -197,13 +197,16 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
 }
 
 export function toPublicView(r: Restaurant): PublicRestaurant {
+  const visibleProducts = r.products
+    .filter((product) => product.available)
+    .slice(0, r.plan === 'pro' ? r.products.length : PLAN_LIMITS.free.products)
   return {
     slug: r.slug, name: r.name, description: r.description, whatsapp: r.whatsapp, address: r.address,
     hours: r.hours,
     deliveryFee: typeof r.deliveryFee === 'number' ? r.deliveryFee : 0,
     minimumOrder: typeof r.minimumOrder === 'number' ? r.minimumOrder : 0,
     pixKey: typeof r.pixKey === 'string' ? r.pixKey : '',
-    color: r.color, logo: r.logo, open: r.open, categories: r.categories, products: r.products,
+    color: r.color, logo: r.logo, open: r.open, categories: r.categories, products: visibleProducts,
   }
 }
 

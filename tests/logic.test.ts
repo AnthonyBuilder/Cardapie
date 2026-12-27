@@ -97,6 +97,25 @@ test('visão pública não vaza dados do dono', () => {
   assert.equal('plan' in pub, false)
 })
 
+test('produtos além do limite gratuito ficam salvos e ocultos na visão pública', () => {
+  const products = Array.from({ length: 10 }, (_, n) => ({
+    id: `p${n}abcdef`, categoryId: 'c1', name: `Produto ${n}`, description: '',
+    price: 100, image: '', available: true,
+  }))
+  const free = toPublicView({ ...base(), plan: 'free', products })
+  assert.equal(free.products.length, 7)
+
+  const pro = toPublicView({ ...base(), plan: 'pro', products })
+  assert.equal(pro.products.length, 10)
+
+  const unavailable = toPublicView({ ...base(), plan: 'pro', products: [
+    ...products,
+    { id: 'p11abcde', categoryId: 'c1', name: 'Indisponível', description: '', price: 100, image: '', available: false },
+  ] })
+  assert.equal(unavailable.products.length, 10)
+  assert.equal(unavailable.products.some((product) => product.name === 'Indisponível'), false)
+})
+
 test('restaurantes antigos recebem taxa de entrega e pedido mínimo zero', () => {
   const legacy = JSON.parse(JSON.stringify(base()))
   delete legacy.deliveryFee
