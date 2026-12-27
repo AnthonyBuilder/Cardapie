@@ -9,6 +9,7 @@ export const PLAN_LIMITS = {
   free: { products: 7 },
   pro: { products: 40 },
 } as const
+export const DEFAULT_BRAND_COLOR = '#b93e48'
 export type PlanId = keyof typeof PLAN_LIMITS
 
 export interface Category { id: string; name: string }
@@ -227,7 +228,7 @@ export function toPublicView(r: Restaurant): PublicRestaurant {
     deliveryFee: typeof r.deliveryFee === 'number' ? r.deliveryFee : 0,
     minimumOrder: typeof r.minimumOrder === 'number' ? r.minimumOrder : 0,
     pixKey: typeof r.pixKey === 'string' ? r.pixKey : '',
-    color: r.color, logo: r.logo, open: r.open, categories: r.categories,
+    color: DEFAULT_BRAND_COLOR, logo: r.logo, open: r.open, categories: r.categories,
     products: visibleProducts.map((product) => r.plan === 'pro' ? product : { ...product, extras: [] }),
   }
 }

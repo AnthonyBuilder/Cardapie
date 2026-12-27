@@ -98,6 +98,14 @@ test('visão pública não vaza dados do dono', () => {
   assert.equal('plan' in pub, false)
 })
 
+test('cardápios usam a cor padrão sem alterar a cor salva', () => {
+  for (const plan of ['free', 'pro'] as const) {
+    const restaurant = { ...base(), plan, color: '#123456' }
+    assert.equal(toPublicView(restaurant).color, '#b93e48')
+    assert.equal(restaurant.color, '#123456')
+  }
+})
+
 test('produtos além do limite gratuito ficam salvos e ocultos na visão pública', () => {
   const products = Array.from({ length: 10 }, (_, n) => ({
     id: `p${n}abcdef`, categoryId: 'c1', name: `Produto ${n}`, description: '',

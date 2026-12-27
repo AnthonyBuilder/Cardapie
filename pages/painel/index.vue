@@ -273,43 +273,70 @@ onMounted(() => {
 
       <!-- RESTAURANTE -->
       <main v-else-if="tab === 'restaurante'" class="panel-body">
-        <div class="panel-section-heading"><div><span class="section-kicker">TUDO SOBRE VOCÊ</span><h2>Seu restaurante</h2><p>Essas informações aparecem no seu cardápio.</p></div></div>
-        <div class="card form">
-          <label>Nome <input v-model="r.name" maxlength="80"></label>
-          <label>Descrição <textarea v-model="r.description" maxlength="240" rows="2" placeholder="Ex.: Pizzas artesanais desde 1998" /></label>
-          <label>WhatsApp para receber pedidos
-            <input v-model="r.whatsapp" inputmode="tel" placeholder="(34) 99999-0000">
-            <small class="muted">DDD + número. É para onde os pedidos serão enviados.</small>
-          </label>
-          <label>Chave Pix para receber pagamentos
-            <input v-model="r.pixKey" maxlength="140" placeholder="E-mail, telefone, CPF/CNPJ ou chave aleatória">
-            <small class="muted">A chave será exibida publicamente aos clientes. Confira os pagamentos no seu banco; a confirmação é manual.</small>
-          </label>
-          <label>Endereço <input v-model="r.address" maxlength="160" placeholder="Rua, número, bairro"></label>
-          <label>Horário <input v-model="r.hours" maxlength="120" placeholder="Ter a dom, 18h às 23h"></label>
-          <div class="form-grid">
-            <label>Taxa de entrega
+        <div class="panel-section-heading"><div><span class="section-kicker">TUDO SOBRE VOCÊ</span><h2>Seu restaurante</h2><p>Organize as informações que seus clientes precisam conhecer.</p></div></div>
+
+        <section class="card restaurant-section">
+          <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="store" /></span><div><h3>Identidade do restaurante</h3><p>Apresente seu negócio no cardápio.</p></div></div>
+          <div class="restaurant-logo">
+            <img v-if="r.logo" :src="r.logo" class="restaurant-logo-preview" alt="Logo atual do restaurante">
+            <div v-else class="restaurant-logo-preview restaurant-logo-placeholder" aria-hidden="true"><AppIcon name="image" /></div>
+            <div class="restaurant-logo-content">
+              <strong>Logo do restaurante</strong>
+              <p>Adicione uma imagem para identificar seu cardápio.</p>
+              <div class="restaurant-logo-actions">
+                <label class="btn small restaurant-logo-upload" :class="{ 'is-disabled': uploading }">
+                  <AppIcon name="image" /> {{ uploading ? 'Enviando…' : r.logo ? 'Trocar logo' : 'Adicionar logo' }}
+                  <input class="restaurant-logo-input" type="file" accept="image/*" :disabled="uploading" @change="pickImage($event, (u) => (r!.logo = u))">
+                </label>
+                <button v-if="r.logo" type="button" class="btn small ghost" @click="r.logo = ''">Remover logo</button>
+              </div>
+            </div>
+          </div>
+          <div class="restaurant-fields">
+            <label class="restaurant-field-wide">Nome do restaurante <input v-model="r.name" maxlength="80"></label>
+            <label class="restaurant-field-wide">Descrição <span class="restaurant-optional">· opcional</span><textarea v-model="r.description" maxlength="240" rows="2" placeholder="Ex.: Pizzas artesanais desde 1998" /></label>
+          </div>
+        </section>
+
+        <section class="card restaurant-section">
+          <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="clock" /></span><div><h3>Contato e funcionamento</h3><p>Ajude os clientes a encontrar e entrar em contato com seu restaurante.</p></div></div>
+          <div class="restaurant-fields">
+            <label>WhatsApp do restaurante
+              <input v-model="r.whatsapp" inputmode="tel" placeholder="(34) 99999-0000">
+              <small>Informe o DDD e número para receber mensagens dos clientes sobre pedidos.</small>
+            </label>
+            <label>Horário de funcionamento <input v-model="r.hours" maxlength="120" placeholder="Ter a dom, 18h às 23h"></label>
+            <label class="restaurant-field-wide">Endereço <input v-model="r.address" maxlength="160" placeholder="Rua, número, bairro"></label>
+          </div>
+          <label class="restaurant-open"><input v-model="r.open" type="checkbox"><span><strong>Restaurante aberto agora</strong><small>O status aparece no cardápio. Mesmo fechado, você pode receber pedidos para responder depois.</small></span></label>
+        </section>
+
+        <section class="card restaurant-section">
+          <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="orders" /></span><div><h3>Pedidos e pagamento</h3><p>Defina as condições para receber seus pedidos.</p></div></div>
+          <div class="restaurant-fields">
+            <label class="restaurant-field-wide">Chave Pix <span class="restaurant-optional">· opcional</span>
+              <input v-model="r.pixKey" maxlength="140" placeholder="E-mail, telefone, CPF/CNPJ ou chave aleatória">
+              <small>A chave fica visível aos clientes. Confira os pagamentos no seu banco; a confirmação é manual.</small>
+            </label>
+            <label>Taxa de entrega (R$)
               <input :value="priceToInput(r.deliveryFee)" inputmode="decimal" @change="r.deliveryFee = parsePrice(($event.target as HTMLInputElement).value)">
             </label>
-            <label>Pedido mínimo
+            <label>Pedido mínimo (R$)
               <input :value="priceToInput(r.minimumOrder)" inputmode="decimal" @change="r.minimumOrder = parsePrice(($event.target as HTMLInputElement).value)">
             </label>
           </div>
-          <label>Link do cardápio
-            <div class="slug"><span class="muted">/</span><input v-model="r.slug" maxlength="40"></div>
-            <small class="muted">Só letras, números e hífen. Ao mudar, o link antigo deixa de funcionar.</small>
-          </label>
-          <label>Cor principal <input v-model="r.color" type="color" class="color"></label>
-          <label class="check"><input v-model="r.open" type="checkbox"> Aberto agora</label>
-          <div class="img-row">
-            <img v-if="r.logo" :src="r.logo" class="mini" alt="Logo">
-            <label class="btn small">
-              {{ uploading ? 'Enviando…' : r.logo ? 'Trocar logo' : 'Enviar logo' }}
-              <input type="file" accept="image/*" hidden :disabled="uploading" @change="pickImage($event, (u) => (r!.logo = u))">
-            </label>
-            <button v-if="r.logo" class="btn small ghost" @click="r.logo = ''">Remover logo</button>
+        </section>
+
+        <section class="card restaurant-section">
+          <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="link" /></span><div><h3>Endereço do cardápio</h3><p>Este é o caminho usado para acessar seu cardápio.</p></div></div>
+          <div class="restaurant-slug">
+            <label for="restaurant-slug">Link do cardápio</label>
+            <div class="slug"><span class="muted">/</span><input id="restaurant-slug" v-model="r.slug" maxlength="40" aria-describedby="restaurant-slug-help"></div>
+            <small id="restaurant-slug-help">Use letras, números e hífen. Ao mudar, o link antigo e os links de acompanhamento antigos deixam de funcionar.</small>
           </div>
-        </div>
+        </section>
+
+        <p class="restaurant-save-hint">Para guardar suas alterações, use <strong>Salvar alterações</strong> no topo da página.</p>
       </main>
 
       <!-- CONTA -->

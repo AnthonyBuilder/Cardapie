@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { isReservedSlug, newId, slugify, type Restaurant } from '../../utils/menu'
+import { DEFAULT_BRAND_COLOR, isReservedSlug, newId, slugify, type Restaurant } from '../../utils/menu'
 import { createOrder, OrderConflict, type Order, type OrderStatus, type PaymentStatus } from '../../utils/orders'
 
 export interface User { id: string; email: string; restaurantId: string; createdAt: number }
@@ -43,7 +43,7 @@ export async function createRestaurantForUser(id: string, email: string, name: s
       const restaurant: Restaurant = {
         id: restaurantId, ownerId: id, plan: 'free', slug, name,
         description: '', whatsapp: '', address: '', hours: '', deliveryFee: 0, minimumOrder: 0, pixKey: '',
-        color: '#e63946', logo: '', open: true,
+        color: DEFAULT_BRAND_COLOR, logo: '', open: true,
         categories: [{ id: newId(), name: 'Cardápio' }], products: [], updatedAt: Date.now(),
       }
       tx.create(userRef, user)

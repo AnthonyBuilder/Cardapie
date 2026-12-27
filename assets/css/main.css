@@ -263,6 +263,41 @@ textarea { resize: vertical; }
   .share-card { gap: 18px; }
   .share-actions .btn { flex-basis: 100%; }
 }
+.restaurant-section { display: grid; gap: 20px; }
+.restaurant-heading { display: flex; align-items: flex-start; gap: 13px; }
+.restaurant-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px; background: #faeeec; color: #b94a51; }
+.restaurant-icon .app-icon { width: 21px; height: 21px; }
+.restaurant-heading h3 { margin: 0 0 5px; font-size: 1.05rem; }
+.restaurant-heading p, .restaurant-logo p, .restaurant-fields small, .restaurant-slug small, .restaurant-open small, .restaurant-save-hint { margin: 0; color: #806f71; font-size: .8rem; line-height: 1.6; }
+.restaurant-logo { display: flex; align-items: center; gap: 16px; padding: 16px; border: 1px solid #f0e2e0; border-radius: 14px; background: #fffaf9; }
+.restaurant-logo-preview { width: 88px; height: 88px; flex: none; border-radius: 14px; object-fit: cover; background: #fff; }
+.restaurant-logo-placeholder { display: grid; place-items: center; background: #f9eeec; color: #bd8585; }
+.restaurant-logo-placeholder .app-icon { width: 28px; height: 28px; }
+.restaurant-logo-content { min-width: 0; }
+.restaurant-logo-content > strong { font-size: .87rem; }
+.restaurant-logo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.restaurant-logo-upload { position: relative; margin: 0; }
+.restaurant-logo-upload:focus-within { outline: 3px solid #e9784e; outline-offset: 3px; }
+.restaurant-logo-upload.is-disabled { opacity: .55; cursor: not-allowed; }
+.restaurant-logo-upload input.restaurant-logo-input { position: absolute; width: 1px !important; height: 1px; padding: 0 !important; margin: 0 !important; overflow: hidden; border: 0 !important; clip-path: inset(50%); }
+.restaurant-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.restaurant-fields label { min-width: 0; margin: 0; }
+.restaurant-field-wide { grid-column: 1 / -1; }
+.restaurant-fields small, .restaurant-slug small { display: block; margin-top: 6px; font-weight: 400; }
+.restaurant-optional { color: #897b7d; font-weight: 400; }
+.restaurant-open { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 15px; border: 1px solid #f0e2e0; border-radius: 12px; background: #fffaf9; cursor: pointer; }
+.restaurant-open input { margin-top: 4px; }
+.restaurant-open span { display: grid; gap: 2px; }
+.restaurant-open small { font-weight: 400; }
+.restaurant-slug label { margin: 0; }
+.restaurant-save-hint { padding: 0 2px; }
+@media (max-width: 600px) {
+  .restaurant-section { gap: 16px; }
+  .restaurant-fields { grid-template-columns: 1fr; gap: 14px; }
+  .restaurant-field-wide { grid-column: auto; }
+  .restaurant-logo { align-items: flex-start; padding: 14px; }
+  .restaurant-logo-preview { width: 64px; height: 64px; }
+}
 .mini.empty { color: #c38785; background: linear-gradient(145deg, #fbefed, #f5e1df); }
 .prod-row > .app-icon { color: #b7a3a2; transition: transform .18s; }.prod-row > .app-icon.expanded { transform: rotate(180deg); }
 .prod { border-color: #eee2e0; }
