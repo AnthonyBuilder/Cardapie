@@ -8,9 +8,9 @@ export default defineNuxtConfig({
     firebaseProjectId: '',
     firebaseClientEmail: '',
     firebasePrivateKey: '',
-    mercadoPagoAccessToken: '',
-    mercadoPagoPublicKey: '',
-    mercadoPagoWebhookKey: '',
+    mercadoPagoAccessToken: process.env.MERCADO_PAGO_ACCESS_TOKEN || process.env.NUXT_MERCADO_PAGO_ACCESS_TOKEN || '',
+    mercadoPagoPublicKey: process.env.MERCADO_PAGO_PUBLIC_KEY || process.env.NUXT_MERCADO_PAGO_PUBLIC_KEY || '',
+    mercadoPagoWebhookKey: process.env.MERCADO_PAGO_WEBHOOK_KEY || process.env.NUXT_MERCADO_PAGO_WEBHOOK_KEY || '',
     public: {
       firebaseApiKey: '',
       firebaseAuthDomain: '',

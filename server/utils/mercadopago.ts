@@ -36,7 +36,7 @@ export function verifyMercadoPagoWebhook(event: H3Event, body: unknown): boolean
 
 export async function mercadoPagoFetch(path: string, options: { method?: string; body?: unknown } = {}) {
   const config = useRuntimeConfig()
-  const token = String(config.mercadoPagoAccessToken || '')
+  const token = String(config.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN || process.env.NUXT_MERCADO_PAGO_ACCESS_TOKEN || '')
   if (!token) throw createError({ statusCode: 503, statusMessage: 'O Mercado Pago não está configurado.' })
   const response = await fetch(`https://api.mercadopago.com${path}`, {
     method: options.method || 'GET',

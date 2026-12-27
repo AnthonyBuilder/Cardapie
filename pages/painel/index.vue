@@ -9,6 +9,7 @@ const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar'>('cardapio')
 const saving = ref(false)
 const notice = ref('')
 const error = ref('')
+const startingCheckout = ref(false)
 const openId = ref('') // produto expandido
 const uploading = ref(false)
 
@@ -59,15 +60,18 @@ async function logout() {
   } catch (e: any) {
     error.value = errMsg(e, 'Não foi possível sair. Tente novamente.')
   }
+}
 
-  async function startProCheckout() {
-    error.value = ''
-    try {
-      const data = await $fetch<{ checkoutUrl: string }>('/api/billing/checkout', { method: 'POST' })
-      window.location.assign(data.checkoutUrl)
-    } catch (e: any) {
-      error.value = errMsg(e, 'Não foi possível iniciar a assinatura do plano Pro.')
-    }
+async function startProCheckout() {
+  error.value = ''
+  startingCheckout.value = true
+  try {
+    const data = await $fetch<{ checkoutUrl: string }>('/api/billing/checkout', { method: 'POST' })
+    window.location.assign(data.checkoutUrl)
+  } catch (e: any) {
+    error.value = errMsg(e, 'Não foi possível iniciar a assinatura do plano Pro.')
+  } finally {
+    startingCheckout.value = false
   }
 }
 
@@ -154,7 +158,7 @@ onMounted(() => {
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost" :href="`/${r.slug}`" target="_blank" rel="noopener">Ver cardápio <AppIcon name="external" /></a>
-      <button v-if="r.plan === 'free'" class="btn primary" :disabled="saving" @click="startProCheckout">Assinar Pro · R$ 25,90/mês</button>
+      <button v-if="r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : 'Assinar Pro · R$ 25,90/mês' }}</button>
       <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
       <button class="btn ghost" @click="logout"><AppIcon name="logout" /> Sair</button>
     </header>

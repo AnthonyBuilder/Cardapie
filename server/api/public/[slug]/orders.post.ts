@@ -13,16 +13,18 @@ export default defineEventHandler(async (event) => {
   const wantsPix = body && typeof body === 'object' && body.paymentMethod === 'pix'
   const restaurant = await getRestaurantBySlug(slug)
   if (!restaurant) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
-  if (wantsPix && useRuntimeConfig().mercadoPagoAccessToken &&
+  const config = useRuntimeConfig()
+  const hasAccessToken = !!(config.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN || process.env.NUXT_MERCADO_PAGO_ACCESS_TOKEN)
+  if (wantsPix && hasAccessToken &&
       (!body.customer || typeof body.customer.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.customer.email))) {
     throw createError({ statusCode: 400, statusMessage: 'Informe um e-mail válido para gerar o Pix.' })
   }
-  if (wantsPix && !useRuntimeConfig().mercadoPagoAccessToken && !restaurant.pixKey) {
+  if (wantsPix && !hasAccessToken && !restaurant.pixKey) {
     throw createError({ statusCode: 409, statusMessage: 'O Pix não está disponível.' })
   }
   try {
     const order = await createRestaurantOrder(slug, body)
-    if (order.paymentMethod === 'pix' && useRuntimeConfig().mercadoPagoAccessToken) {
+    if (order.paymentMethod === 'pix' && hasAccessToken) {
       const origin = getRequestURL(event, { xForwardedHost: true, xForwardedProto: true }).origin
       const payment = await mercadoPagoFetch('/v1/payments', {
         method: 'POST',
