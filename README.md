@@ -11,7 +11,7 @@ Para operações do servidor com Firebase Admin, configure Application Default C
 
 Ative o provedor de e-mail e senha e a proteção contra enumeração de e-mails no Firebase Authentication, e configure o modelo de e-mail de redefinição. Na tela de entrada, a recuperação envia o link pelo Firebase; contas que usam apenas Google ou Apple devem entrar pelo respectivo provedor. Confira os domínios autorizados e a entrega dos e-mails antes de publicar.
 
-Para o login com Apple funcionar, configure o Sign in with Apple na conta Apple Developer, incluindo um Services ID, o domínio e a URL de retorno informados pelo Firebase. No Firebase Authentication, ative o provedor Apple e preencha as credenciais exigidas. O cadastro de um novo restaurante continua exigindo aceite dos termos após o login. Contas já existentes com outro método de acesso não são vinculadas automaticamente.
+O botão de login com Apple está oculto. Para disponibilizá-lo no futuro, configure o Sign in with Apple na conta Apple Developer, incluindo um Services ID, o domínio e a URL de retorno informados pelo Firebase. No Firebase Authentication, ative o provedor Apple, preencha as credenciais exigidas e adicione o botão novamente. O cadastro de um novo restaurante continua exigindo aceite dos termos após o login. Contas já existentes com outro método de acesso não são vinculadas automaticamente.
 
 ## Identidade dos cardápios
 

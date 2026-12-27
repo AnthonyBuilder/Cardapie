@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createUserWithEmailAndPassword, GoogleAuthProvider, OAuthProvider, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
+import googleLogo from '../assets/google-g.png'
 import { firebaseAuth } from '../utils/firebase-client'
 import { LEGAL_VERSION } from '../utils/legal'
 
@@ -191,8 +192,7 @@ onMounted(async () => {
 
       <template v-if="!onboarding && mode !== 'recuperar'">
         <div class="auth-divider"><span>ou</span></div>
-        <button type="button" class="btn block google-login" :disabled="loading" @click="socialLogin('google')"><span class="google-mark" aria-hidden="true">G</span> Continuar com Google</button>
-        <button type="button" class="btn block apple-login" :disabled="loading" @click="socialLogin('apple')">Continuar com Apple</button>
+        <button type="button" class="btn block google-login" :disabled="loading" @click="socialLogin('google')"><img :src="googleLogo" class="google-mark" alt=""> Continuar com Google</button>
       </template>
       <button v-else-if="onboarding" type="button" class="btn link block" :disabled="loading" @click="switchAccount">Sair e usar outra conta</button>
 
