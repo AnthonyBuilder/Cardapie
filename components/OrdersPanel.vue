@@ -172,7 +172,6 @@ watch(() => props.refresh, () => { void load() })
           <button class="btn finalize-order" :disabled="!!updating || loading" @click="finalizeOrder(order)">
             {{ updating === order.id ? 'Salvando…' : 'Finalizar pedido' }}
           </button>
-          <small class="muted">Move o pedido para o histórico.</small>
         </div>
       </div>
       <small v-if="view === 'historico' && order.paymentMethod === 'pix'" class="muted">Confira o recebimento no banco. O Pix não é confirmado automaticamente.</small>

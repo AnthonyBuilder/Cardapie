@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
 import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
+import { useClosingNotice } from '~/composables/useClosingNotice'
 
 useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
 
@@ -179,7 +180,8 @@ const qrCanvas = ref<HTMLCanvasElement | null>(null)
 watch([tab, publicUrl], async () => {
   if (tab.value !== 'divulgar' || !publicUrl.value) return
   await nextTick()
-  const mod: any = await import('qrcode')
+  const qrPackageName = 'qrcode'
+  const mod: any = await import(/* @vite-ignore */ qrPackageName)
   const QR = mod.default || mod
   if (qrCanvas.value) await QR.toCanvas(qrCanvas.value, publicUrl.value, { width: 260, margin: 2 })
 })
