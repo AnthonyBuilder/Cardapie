@@ -199,6 +199,10 @@ function closeReceipt() {
   sheet.value = false
 }
 
+function openCheckout() {
+  void navigateTo(`/${slug}/checkout`)
+}
+
 onBeforeUnmount(stopPaymentPolling)
 </script>
 
@@ -277,8 +281,8 @@ onBeforeUnmount(stopPaymentPolling)
       <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardapie</NuxtLink></footer>
     </main>
 
-    <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" @click="sheet = true">
-      <span><span v-if="!receipt" class="cart-count">{{ count }}</span> {{ receipt ? 'Ver confirmação' : 'Ver meu pedido' }}</span>
+    <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" @click="receipt ? (sheet = true) : openCheckout()">
+      <span><span v-if="!receipt" class="cart-count">{{ count }}</span> {{ receipt ? 'Ver confirmação' : 'Ir para o checkout' }}</span>
       <strong>{{ formatBrl(receipt ? receipt.total : pending ? pending.expectedTotal : total) }}</strong>
     </button>
 
