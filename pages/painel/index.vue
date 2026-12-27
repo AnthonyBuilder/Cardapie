@@ -162,10 +162,10 @@ onMounted(() => {
       <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
-      <a v-if="r" class="btn ghost" :href="`/${r.slug}`" target="_blank" rel="noopener">Ver cardápio <AppIcon name="external" /></a>
+      <a v-if="r" class="btn ghost panel-secondary" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="orders" /><AppIcon class="panel-external-icon" name="external" /></a>
       <button v-if="r && r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : 'Assinar Pro · R$ 25,90/mês' }}</button>
       <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
-      <button class="btn ghost" @click="logout"><AppIcon name="logout" /> Sair</button>
+      <button class="btn ghost panel-secondary" aria-label="Sair" title="Sair" @click="logout"><AppIcon name="logout" /> <span>Sair</span></button>
     </header>
 
     <p v-if="!r && !error" class="muted center pad">Carregando…</p>

@@ -186,6 +186,7 @@ textarea { resize: vertical; }
   .panel-top { background: rgba(253, 250, 249, .78); }
 }
 .panel-top-label { border-color: #eee4e3; color: #b4a1a1; }
+.panel-menu-icon { display: none; }
 .panel-status { color: #725e60; border-color: #f0e6e4; }.panel-status small { color: #ad999a; }
 .tabs { border-color: #f0dddb; background: linear-gradient(115deg, #f8e7e5, #fbeeee 55%, #f5dfdd); }
 .tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; color: #9d7578; }
@@ -249,6 +250,10 @@ textarea { resize: vertical; }
   .topbar .brand-mark { width: 30px; height: 30px; line-height: 27px; font-size: 1.6rem; }
   .top-actions .btn { gap: 4px; white-space: nowrap; }
   .panel-top { top: 8px; padding: 9px 10px; border-radius: 14px; }
+  .panel-top .panel-secondary { width: 44px; min-height: 44px; padding: 0; }
+  .panel-secondary span, .panel-secondary .panel-external-icon { display: none; }
+  .panel-secondary .panel-menu-icon { display: block; }
+  .panel-secondary .app-icon { width: 20px; height: 20px; }
   .features-section, .pricing { scroll-margin-top: 90px; }
 }
 @media (max-width: 370px) {
