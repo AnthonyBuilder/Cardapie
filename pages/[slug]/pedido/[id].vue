@@ -41,7 +41,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 <template>
   <main class="checkout-page">
     <header class="checkout-header">
-      <NuxtLink :to="`/${encodeURIComponent(slug)}`" class="checkout-back">← Voltar ao cardápio</NuxtLink>
+      <NuxtLink :to="`/${encodeURIComponent(slug)}`" class="checkout-back"><AppIcon name="arrow-left" /> Voltar ao cardápio</NuxtLink>
     </header>
     <section class="checkout-result">
       <span class="section-kicker">ACOMPANHE SEU PEDIDO</span>

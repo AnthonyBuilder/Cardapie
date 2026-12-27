@@ -33,7 +33,7 @@ useHead({
 <template>
   <div class="product-page" :style="{ '--brand': restaurant.color }">
     <header class="product-page-header">
-      <NuxtLink class="product-back" :to="`/${restaurant.slug}`"><span aria-hidden="true">←</span> Voltar ao cardápio</NuxtLink>
+      <NuxtLink class="product-back" :to="`/${restaurant.slug}`"><AppIcon name="arrow-left" /> Voltar ao cardápio</NuxtLink>
       <span class="product-restaurant">{{ restaurant.name }}</span>
     </header>
 
@@ -64,7 +64,7 @@ useHead({
           </template>
         </div>
         <NuxtLink v-if="cartCount > 0" class="product-return-link" :to="`/${restaurant.slug}`">
-          Voltar ao cardápio · {{ cartCount }} {{ cartCount === 1 ? 'item no pedido' : 'itens no pedido' }} →
+          Voltar ao cardápio · {{ cartCount }} {{ cartCount === 1 ? 'item no pedido' : 'itens no pedido' }} <AppIcon name="arrow-right" />
         </NuxtLink>
       </div>
     </main>

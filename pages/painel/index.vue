@@ -162,7 +162,7 @@ onMounted(() => {
       <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
-      <a v-if="r" class="btn ghost panel-secondary" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="orders" /><AppIcon class="panel-external-icon" name="external" /></a>
+      <a v-if="r" class="btn ghost panel-secondary" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="menu" /><AppIcon class="panel-external-icon" name="external" /></a>
       <button v-if="r && r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : 'Assinar Pro · R$ 25,90/mês' }}</button>
       <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
       <button class="btn ghost panel-secondary" aria-label="Sair" title="Sair" @click="logout"><AppIcon name="logout" /> <span>Sair</span></button>
@@ -183,7 +183,7 @@ onMounted(() => {
         <button :class="{ on: tab === 'pedidos' }" :aria-current="tab === 'pedidos' ? 'page' : undefined" @click="tab = 'pedidos'"><AppIcon name="orders" /> Pedidos</button>
         <button :class="{ on: tab === 'restaurante' }" :aria-current="tab === 'restaurante' ? 'page' : undefined" @click="tab = 'restaurante'"><AppIcon name="store" /> Restaurante</button>
         <button :class="{ on: tab === 'divulgar' }" :aria-current="tab === 'divulgar' ? 'page' : undefined" @click="tab = 'divulgar'"><AppIcon name="share" /> Divulgar</button>
-        <button :class="{ on: tab === 'conta' }" :aria-current="tab === 'conta' ? 'page' : undefined" @click="tab = 'conta'"><AppIcon name="store" /> Conta</button>
+        <button :class="{ on: tab === 'conta' }" :aria-current="tab === 'conta' ? 'page' : undefined" @click="tab = 'conta'"><AppIcon name="user" /> Conta</button>
       </nav>
 
       <!-- CARDÁPIO -->
@@ -372,9 +372,9 @@ onMounted(() => {
           <article class="card account-shortcuts">
             <span class="section-kicker">ATALHOS</span>
             <h3>Configurações</h3>
-            <button class="account-link" @click="tab = 'restaurante'"><span>Restaurante</span><small>Dados, endereço, Pix e horário</small><b>→</b></button>
-            <button class="account-link" @click="tab = 'cardapio'"><span>Cardápio</span><small>Produtos, categorias e preços</small><b>→</b></button>
-            <button class="account-link" @click="tab = 'divulgar'"><span>Divulgação</span><small>Link público e QR Code</small><b>→</b></button>
+            <button class="account-link" @click="tab = 'restaurante'"><span>Restaurante</span><small>Dados, endereço, Pix e horário</small><AppIcon name="arrow-right" /></button>
+            <button class="account-link" @click="tab = 'cardapio'"><span>Cardápio</span><small>Produtos, categorias e preços</small><AppIcon name="arrow-right" /></button>
+            <button class="account-link" @click="tab = 'divulgar'"><span>Divulgação</span><small>Link público e QR Code</small><AppIcon name="arrow-right" /></button>
           </article>
         </section>
       </main>

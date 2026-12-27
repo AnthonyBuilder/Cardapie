@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
         <span class="brand-mark" aria-hidden="true">c<span>.</span></span>
         <span>cardapie<span class="brand-dot">.</span></span>
       </NuxtLink>
-      <NuxtLink to="/painel" class="checkout-back">← Voltar ao painel</NuxtLink>
+      <NuxtLink to="/painel" class="checkout-back"><AppIcon name="arrow-left" /> Voltar ao painel</NuxtLink>
     </header>
 
     <section v-if="loading" class="plan-checkout-loading">
@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
     </section>
 
     <section v-else-if="restaurant?.plan === 'pro'" class="plan-success">
-      <span class="success-icon" aria-hidden="true">✓</span>
+      <span class="success-icon" aria-hidden="true"><AppIcon name="check" /></span>
       <span class="section-kicker">PLANO ATIVO</span>
       <h1>Seu plano Pro está pronto.</h1>
       <p>Agora você pode cadastrar até <strong>40 produtos</strong>.</p>
@@ -146,10 +146,10 @@ onBeforeUnmount(() => {
         </div>
 
         <ul class="plan-benefits">
-          <li>✓ Até 40 produtos no cardápio</li>
-          <li>✓ Painel completo de pedidos</li>
-          <li>✓ Alertas sonoros, adicionais e relatório de vendas</li>
-          <li>✓ Link e QR Code próprios</li>
+          <li><AppIcon name="check" /> Até 40 produtos no cardápio</li>
+          <li><AppIcon name="check" /> Painel completo de pedidos</li>
+          <li><AppIcon name="check" /> Alertas sonoros, adicionais e relatório de vendas</li>
+          <li><AppIcon name="check" /> Link e QR Code próprios</li>
         </ul>
 
         <fieldset class="plan-payment-method">

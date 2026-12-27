@@ -119,7 +119,7 @@ async function submit() {
 <template>
   <main class="checkout-page" :style="{ '--brand': restaurant.color }">
     <header class="checkout-header">
-      <NuxtLink :to="`/${slug}`" class="checkout-back">← Voltar ao cardápio</NuxtLink>
+      <NuxtLink :to="`/${slug}`" class="checkout-back"><AppIcon name="arrow-left" /> Voltar ao cardápio</NuxtLink>
       <strong>{{ restaurant.name }}</strong>
     </header>
 
@@ -144,7 +144,7 @@ async function submit() {
 
     <section v-else class="checkout-layout">
       <div class="checkout-main">
-        <NuxtLink :to="`/${slug}`" class="checkout-back">← Alterar pedido</NuxtLink>
+        <NuxtLink :to="`/${slug}`" class="checkout-back"><AppIcon name="arrow-left" /> Alterar pedido</NuxtLink>
         <h1>Checkout</h1>
 
         <div class="checkout-card">

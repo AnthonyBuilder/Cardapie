@@ -197,7 +197,7 @@ function createOrderId() {
       <div class="menu-topline">
         <NuxtLink class="menu-top-brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
         <span class="menu-top-caption">O CARDÁPIO DIGITAL DE {{ r.name }}</span>
-        <button v-if="count > 0" class="menu-top-order" @click="sheet = true"><AppIcon name="menu" /> Meu pedido <span>{{ count }}</span></button>
+        <button v-if="count > 0" class="menu-top-order" @click="sheet = true"><AppIcon name="cart" /> Meu pedido <span>{{ count }}</span></button>
       </div>
       <div class="menu-welcome">
         <div class="menu-welcome-copy">
@@ -252,7 +252,7 @@ function createOrderId() {
               <div><h3><NuxtLink class="product-title-link" :to="`/produto/${r.slug}/${p.id}`">{{ p.name }}</NuxtLink></h3>
                 <p v-if="p.description" class="desc">{{ p.description }}</p>
                 <p v-if="p.extras?.length" class="menu-product-extras">Com adicionais opcionais</p>
-                <NuxtLink class="product-more" :to="`/produto/${r.slug}/${p.id}`">Ver detalhes <span aria-hidden="true">↗</span></NuxtLink>
+                <NuxtLink class="product-more" :to="`/produto/${r.slug}/${p.id}`">Ver detalhes <AppIcon name="arrow-up-right" /></NuxtLink>
               </div>
               <div class="row">
                 <span class="menu-product-price"><small>Preço</small><strong class="price">{{ formatBrl(p.price) }}</strong></span>

@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
       <p v-if="!soundError && !connectionError">Ative o som para ouvir os avisos enquanto o painel estiver aberto.</p>
     </div>
     <button v-if="!soundEnabled && !stopped" type="button" class="btn primary sound-button" @click="enableSound">
-      <AppIcon name="orders" /> Ativar som dos pedidos
+      <AppIcon name="bell" /> Ativar som dos pedidos
     </button>
   </div>
   <aside v-if="showNewOrder" class="order-alert">
