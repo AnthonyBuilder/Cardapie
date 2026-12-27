@@ -1,4 +1,4 @@
-import { slugify } from '../../../../../../utils/menu'
+import { cleanImage, slugify } from '../../../../../../utils/menu'
 import { ORDER_STATUSES } from '../../../../../../utils/orders'
 
 export default defineEventHandler(async (event) => {
@@ -11,11 +11,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 429, statusMessage: 'Muitas consultas. Tente novamente mais tarde.' })
   }
   const restaurant = await getRestaurantBySlug(slug)
-  const order = restaurant ? await getRestaurantOrder(restaurant.id, id) : null
+  if (!restaurant) throw createError({ statusCode: 404, statusMessage: 'Pedido não encontrado.' })
+  const order = await getRestaurantOrder(restaurant.id, id)
   if (!order) throw createError({ statusCode: 404, statusMessage: 'Pedido não encontrado.' })
   if (!Object.hasOwn(ORDER_STATUSES, order.status)) {
     throw createError({ statusCode: 500, statusMessage: 'Situação do pedido indisponível.' })
   }
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  return { status: order.status }
+  const products = new Map(restaurant.products.map((product) => [product.id, product]))
+  return {
+    status: order.status,
+    items: order.items.map((item) => ({
+      name: item.name, qty: item.qty, image: cleanImage(item.image ?? products.get(item.productId)?.image),
+    })),
+  }
 })

@@ -93,22 +93,44 @@ watch(() => props.refresh, () => { void load() })
     <div v-else-if="loaded && view === 'historico' && historyOrders.length === 0" class="card orders-empty"><strong>Histórico vazio.</strong><p>Pedidos concluídos ou cancelados aparecerão aqui.</p></div>
     <article v-for="order in view === 'ativos' ? activeOrders : historyOrders" :key="order.id" class="card order-card">
       <header class="order-card-header">
-        <div><span class="section-kicker">PEDIDO #{{ order.id.slice(0, 8).toUpperCase() }}</span><h3>{{ order.customer.name }}</h3><time :datetime="new Date(order.createdAt).toISOString()">{{ new Date(order.createdAt).toLocaleString('pt-BR') }}</time></div>
-        <strong class="order-total">{{ formatBrl(order.total) }}</strong>
+        <div class="order-heading">
+          <span class="section-kicker">PEDIDO #{{ order.id.slice(0, 8).toUpperCase() }}</span>
+          <h3>{{ order.customer.name }}</h3>
+          <time :datetime="new Date(order.createdAt).toISOString()">{{ new Date(order.createdAt).toLocaleString('pt-BR') }}</time>
+        </div>
+        <div class="order-total"><span>Total do pedido</span><strong>{{ formatBrl(order.total) }}</strong></div>
       </header>
       <div class="order-meta">
+        <span class="order-status" :class="`status-${order.status}`">{{ ORDER_STATUSES[order.status] }}</span>
         <span>{{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
-        <span>{{ order.paymentMethod === 'pix' ? 'Pix manual' : 'Pagamento a combinar' }}</span>
-        <span>{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
+        <span :class="{ 'payment-paid': order.paymentStatus === 'pago' }">{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
       </div>
-      <p v-if="order.customer.mode === 'entrega'" class="order-detail"><strong>Endereço:</strong> {{ order.customer.address }}</p>
-      <p v-if="order.customer.mode === 'mesa'" class="order-detail"><strong>Mesa:</strong> {{ order.customer.table }}</p>
-      <p v-if="order.customer.phone" class="order-detail"><strong>Telefone:</strong> <a :href="`tel:+${order.customer.phone}`">{{ order.customer.phone }}</a></p>
-      <ul class="order-items">
-        <li v-for="item in order.items" :key="item.productId"><div><strong>{{ item.qty }}× {{ item.name }}</strong><small v-for="extra in item.extras || []" :key="extra.id">+ {{ extra.name }} ({{ formatBrl(extra.price) }} por unidade)</small><small v-if="item.note">Obs.: {{ item.note }}</small></div><span>{{ formatBrl(item.price * item.qty) }}</span></li>
-      </ul>
-      <p v-if="order.deliveryFee" class="order-detail">Entrega: {{ formatBrl(order.deliveryFee) }}</p>
-      <p v-if="order.customer.notes" class="order-detail"><strong>Observações:</strong> {{ order.customer.notes }}</p>
+      <div class="order-customer-details">
+        <p v-if="order.customer.mode === 'entrega'"><strong>Endereço de entrega</strong><span>{{ order.customer.address }}</span></p>
+        <p v-else-if="order.customer.mode === 'mesa'"><strong>Número da mesa</strong><span>{{ order.customer.table }}</span></p>
+        <p v-else><strong>Modalidade</strong><span>Retirada no local</span></p>
+        <p v-if="order.customer.phone"><strong>Telefone</strong><a :href="`tel:+${order.customer.phone}`">{{ order.customer.phone }}</a></p>
+        <p><strong>Forma de pagamento</strong><span>{{ order.paymentMethod === 'pix' ? 'Pix manual' : 'Pagamento a combinar' }}</span></p>
+      </div>
+      <section class="order-products">
+        <h4>Itens do pedido</h4>
+        <ul class="order-items">
+          <li v-for="item in order.items" :key="item.productId">
+            <span class="order-quantity" :aria-label="`${item.qty} unidade(s)`">{{ item.qty }}×</span>
+            <div class="order-item-info">
+              <strong>{{ item.name }}</strong>
+              <small v-for="extra in item.extras || []" :key="extra.id">+ {{ extra.name }} ({{ formatBrl(extra.price) }} por unidade)</small>
+              <small v-if="item.note" class="order-item-note">Observação: {{ item.note }}</small>
+            </div>
+            <strong class="order-item-price">{{ formatBrl(item.price * item.qty) }}</strong>
+          </li>
+        </ul>
+        <div v-if="order.deliveryFee" class="order-breakdown">
+          <span>Subtotal dos itens: {{ formatBrl(order.subtotal) }}</span>
+          <span>Entrega: {{ formatBrl(order.deliveryFee) }}</span>
+        </div>
+      </section>
+      <p v-if="order.customer.notes" class="order-notes"><strong>Observações do cliente</strong><span>{{ order.customer.notes }}</span></p>
       <div v-if="view === 'ativos'" class="order-actions">
         <label>Situação do pedido
           <select :value="order.status" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">

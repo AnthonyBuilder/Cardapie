@@ -11,7 +11,7 @@ Para operações do servidor com Firebase Admin, configure Application Default C
 
 Novos pedidos exigem um telefone para contato. No painel, após salvar a situação, o restaurante pode abrir uma mensagem pronta no WhatsApp e enviá-la manualmente. Pedidos antigos sem telefone válido continuam disponíveis, mas não permitem esse contato.
 
-Após enviar um pedido, o cliente pode abrir e salvar o link de acompanhamento, que também é incluído na mensagem do pedido para o WhatsApp. A página consulta a situação a cada 30 segundos enquanto estiver aberta; qualquer pessoa com o link pode ver somente a situação, sem dados pessoais ou itens. Se o restaurante alterar o link do cardápio, o endereço antigo de acompanhamento deixará de funcionar.
+Após enviar um pedido, o cliente pode abrir e salvar o link de acompanhamento, que também é incluído na mensagem do pedido para o WhatsApp. A página consulta a situação a cada 30 segundos enquanto estiver aberta; qualquer pessoa com o link pode ver a situação, nomes, quantidades e fotos dos itens, sem dados pessoais ou observações. Novos pedidos guardam a foto do momento da compra; pedidos antigos usam a foto atual do produto, quando disponível. Se o restaurante alterar o link do cardápio, o endereço antigo de acompanhamento deixará de funcionar.
 
 ## Recursos Pro
 

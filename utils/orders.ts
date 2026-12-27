@@ -25,6 +25,7 @@ export interface OrderItem {
   price: number
   qty: number
   note: string
+  image?: string
   extras?: ProductExtra[]
 }
 
@@ -108,7 +109,7 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
       return extra
     })
     const price = product.price + extras.reduce((sum, extra) => sum + extra.price, 0)
-    return { productId: product.id, name: product.name, price, qty: item.qty, note: text(item.note, 120, 'Observação do item'), ...(extras.length ? { extras } : {}) }
+    return { productId: product.id, name: product.name, price, qty: item.qty, note: text(item.note, 120, 'Observação do item'), image: product.image || '', ...(extras.length ? { extras } : {}) }
   })
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0)
   const minimum = restaurant.minimumOrder || 0

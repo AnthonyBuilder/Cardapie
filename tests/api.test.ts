@@ -301,7 +301,10 @@ test('salvamento antigo não sobrescreve uma atualização mais recente', async 
 
 test('pedido registra preços do servidor, Pix manual e repetição idempotente', async () => {
   const current = await routes.getRestaurant(ev({ cookies: ownerCookie }))
-  const restaurant = await routes.putRestaurant(ev({ cookies: ownerCookie, body: { ...current, pixKey: 'pagamentos@exemplo.com', whatsapp: '' } }))
+  const restaurant = await routes.putRestaurant(ev({ cookies: ownerCookie, body: {
+    ...current, pixKey: 'pagamentos@exemplo.com', whatsapp: '',
+    products: current.products.map((product: any) => ({ ...product, image: '/api/img/abcdef123456' })),
+  } }))
   const body = {
     id: 'a'.repeat(32),
     customer: { name: 'Ana', phone: '(34) 99999-0000', mode: 'entrega', address: 'Rua A, 10', table: '', notes: 'Sem pressa' },
@@ -313,6 +316,7 @@ test('pedido registra preços do servidor, Pix manual e repetição idempotente'
   const [created, repeated] = await Promise.all([routes.createOrder(request()), routes.createOrder(request())])
   assert.deepEqual(repeated, created)
   assert.equal(created.items[0].price, 4500)
+  assert.equal(created.items[0].image, '/api/img/abcdef123456')
   assert.equal(created.total, 5200)
   assert.equal(created.pixKey, 'pagamentos@exemplo.com')
   assert.equal(created.paymentStatus, 'pendente')
@@ -320,7 +324,9 @@ test('pedido registra preços do servidor, Pix manual e repetição idempotente'
   assert.equal('restaurantId' in created, false)
   assert.equal('requestFingerprint' in created, false)
   const statusEvent = ev({ params: { slug: restaurant.slug, id: body.id }, method: 'GET' })
-  assert.deepEqual(await routes.publicOrderStatus(statusEvent), { status: 'novo' })
+  assert.deepEqual(await routes.publicOrderStatus(statusEvent), {
+    status: 'novo', items: [{ name: 'Calabresa', qty: 1, image: '/api/img/abcdef123456' }],
+  })
   assert.match(statusEvent.headers['Cache-Control'], /no-store/)
   await rejects(routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id: 'invalid' }, method: 'GET' })), 404)
   await rejects(routes.publicOrderStatus(ev({ params: { slug: 'pizzaria-do-ze-2', id: body.id }, method: 'GET' })), 404)
@@ -338,6 +344,27 @@ test('pedido registra preços do servidor, Pix manual e repetição idempotente'
   await rejects(routes.createOrder(ev({ params: { slug: restaurant.slug }, body, requestHeaders: { origin: 'https://externo.test' } })), 403)
 })
 
+test('acompanhamento preserva foto do pedido e aceita pedidos antigos sem foto', async () => {
+  const restaurant = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const restaurantPath = `restaurants/${restaurant.id}`
+  const orderPath = `${restaurantPath}/orders/${'a'.repeat(32)}`
+  const originalOrder = mem.get(orderPath)
+  const event = () => ev({ params: { slug: restaurant.slug, id: originalOrder.id }, method: 'GET' })
+  try {
+    mem.set(restaurantPath, { ...restaurant, products: [] })
+    assert.equal((await routes.publicOrderStatus(event())).items[0].image, '/api/img/abcdef123456')
+    const legacyItem = { ...originalOrder.items[0] }
+    delete legacyItem.image
+    mem.set(orderPath, { ...originalOrder, items: [legacyItem] })
+    assert.equal((await routes.publicOrderStatus(event())).items[0].image, '')
+    mem.set(restaurantPath, restaurant)
+    assert.equal((await routes.publicOrderStatus(event())).items[0].image, '/api/img/abcdef123456')
+  } finally {
+    mem.set(restaurantPath, restaurant)
+    mem.set(orderPath, originalOrder)
+  }
+})
+
 test('apenas o restaurante dono pode listar e atualizar seus pedidos', async () => {
   const second = await login('second', 'outro@exemplo.com')
   const id = 'a'.repeat(32)
@@ -349,7 +376,9 @@ test('apenas o restaurante dono pode listar e atualizar seus pedidos', async () 
   const prepared = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'preparo' } }))
   assert.equal(prepared.status, 'preparo')
   const restaurant = await routes.getRestaurant(ev({ cookies: ownerCookie }))
-  assert.deepEqual(await routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id }, method: 'GET' })), { status: 'preparo' })
+  assert.deepEqual(await routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id }, method: 'GET' })), {
+    status: 'preparo', items: [{ name: 'Calabresa', qty: 1, image: '/api/img/abcdef123456' }],
+  })
   assert.equal(prepared.paymentStatus, 'pendente')
   const paid = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { paymentStatus: 'pago' } }))
   assert.equal(paid.status, 'preparo')
