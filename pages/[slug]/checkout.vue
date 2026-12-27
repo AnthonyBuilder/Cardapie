@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CartItem, PublicRestaurant, Product } from '../../utils/menu'
 import { cartItemPrice, cartTotal, formatBrl, normalizePhone, buildWhatsAppUrl } from '../../utils/menu'
-import { orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
+import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
 
 const route = useRoute()
 const slug = String(route.params.slug)
@@ -34,11 +34,14 @@ const sending = ref(false)
 const receipt = ref<OrderReceipt | null>(null)
 const pendingKey = `cardapio-pending:${slug}`
 const receiptKey = `cardapio-receipt:${slug}`
+const origin = ref('')
+const trackingPath = computed(() => receipt.value ? orderTrackingPath(slug, receipt.value.id) : '')
 const checkoutTotal = computed(() =>
   subtotal.value + (customer.mode === 'entrega' ? restaurant.value!.deliveryFee : 0),
 )
 
 onMounted(() => {
+  origin.value = window.location.origin
   try {
     const savedCustomer = JSON.parse(localStorage.getItem('cardapio-customer') || '{}')
     if (typeof savedCustomer.name === 'string') customer.name = savedCustomer.name
@@ -124,7 +127,7 @@ async function submit() {
       <span class="section-kicker">PEDIDO CONFIRMADO</span>
       <h1>Pedido #{{ receipt.id.slice(0, 8).toUpperCase() }}</h1>
       <p>Envio concluído para <strong>{{ receipt.restaurantName }}</strong>.</p>
-      <NuxtLink class="btn block" :to="`/${encodeURIComponent(slug)}/pedido/${receipt.id}`">Acompanhar pedido</NuxtLink>
+      <NuxtLink class="btn block" :to="trackingPath">Acompanhar pedido</NuxtLink>
 
       <div v-if="receipt.paymentMethod === 'pix'" class="pix-box">
         <strong>Pagamento via Pix</strong>
@@ -133,7 +136,7 @@ async function submit() {
         <button type="button" class="btn small" @click="copyPix">Copiar chave Pix</button>
       </div>
 
-      <a v-if="receipt.whatsapp" class="btn whatsapp block" :href="buildWhatsAppUrl(receipt.whatsapp, orderWhatsAppMessage(receipt))" target="_blank" rel="noopener">
+      <a v-if="receipt.whatsapp && origin" class="btn whatsapp block" :href="buildWhatsAppUrl(receipt.whatsapp, orderWhatsAppMessage(receipt, `${origin}${trackingPath}`))" target="_blank" rel="noopener">
         Enviar pedido pelo WhatsApp
       </a>
       <NuxtLink class="btn link block" :to="`/${slug}`">Concluir</NuxtLink>

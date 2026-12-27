@@ -6,7 +6,7 @@ import {
   type Restaurant,
 } from '../utils/menu.ts'
 import { useCart } from '../composables/useCart.ts'
-import { createOrder, orderReceipt, orderWhatsAppMessage, ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
+import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
 import { summarizeOrders } from '../utils/reports.ts'
 
 const base = (): Restaurant => ({
@@ -217,7 +217,11 @@ test('adicionais Pro são validados, calculados e preservados ao voltar ao grát
   assert.equal(cartTotal(toPublicView(pro), [item]), 4600)
   const order = createOrder(request, pro, 'fingerprint')
   assert.equal(order.total, 4600)
-  assert.match(orderWhatsAppMessage(orderReceipt(order)), /Queijo/)
+  const trackingUrl = `https://cardapie.test${orderTrackingPath(pro.slug, order.id)}`
+  const message = orderWhatsAppMessage(orderReceipt(order), trackingUrl)
+  assert.match(message, /Queijo/)
+  assert.ok(message.includes(`Acompanhe o pedido: ${trackingUrl}`))
+  assert.equal(new URL(buildWhatsAppUrl('5534999990000', message)).searchParams.get('text'), message)
   assert.throws(() => createOrder({ ...request, items: [{ ...item, expectedExtras: [{ id: 'extra001', price: 1 }] }] }, pro, ''), /adicionais mudaram/)
   assert.throws(() => createOrder(request, free, ''), /adicionais mudaram/)
   assert.throws(() => createOrder({ ...request, items: [{ ...item, extraIds: ['extra001', 'extra001'] }] }, pro, ''), /Adicionais inválidos/)

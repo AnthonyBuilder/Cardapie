@@ -128,7 +128,11 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   }
 }
 
-export function orderWhatsAppMessage(order: OrderReceipt): string {
+export function orderTrackingPath(slug: string, id: string): string {
+  return `/${encodeURIComponent(slug)}/pedido/${encodeURIComponent(id)}`
+}
+
+export function orderWhatsAppMessage(order: OrderReceipt, trackingUrl: string): string {
   const lines = [`*Pedido ${order.id.slice(0, 8).toUpperCase()} - ${order.restaurantName}*`, '', `Cliente: ${order.customer.name}`]
   if (order.customer.phone) lines.push(`Telefone: ${order.customer.phone}`)
   if (order.customer.mode === 'entrega') lines.push(`Entrega: ${order.customer.address}`)
@@ -144,6 +148,7 @@ export function orderWhatsAppMessage(order: OrderReceipt): string {
   lines.push(`*Total: ${formatBrl(order.total)}*`)
   lines.push(`Pagamento: ${order.paymentMethod === 'pix' ? 'Pix (confirmar com o restaurante)' : 'Combinar com o restaurante'}`)
   if (order.customer.notes) lines.push(`Observações: ${order.customer.notes}`)
+  lines.push('', `Acompanhe o pedido: ${trackingUrl}`)
   return lines.join('\n')
 }
 
