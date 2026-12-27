@@ -29,6 +29,8 @@ Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novo
 
 Novos pedidos exigem um telefone para contato. No painel, após salvar a situação, o restaurante pode abrir uma mensagem pronta no WhatsApp e enviá-la manualmente. Pedidos antigos sem telefone válido continuam disponíveis, mas não permitem esse contato.
 
+As situações usam nomes adequados à modalidade: pedidos prontos podem estar prontos para retirada, entrega ou serviço à mesa. Para entregas, “Saiu para entrega” é uma etapa separada e deve ser selecionada manualmente; pedidos antigos marcados como prontos não são considerados despachados.
+
 Após enviar um pedido, o cliente pode abrir e salvar o link de acompanhamento, que também é incluído na mensagem do pedido para o WhatsApp. A página consulta a situação a cada 30 segundos enquanto estiver aberta; qualquer pessoa com o link pode ver a situação, nomes, quantidades e fotos dos itens, sem dados pessoais ou observações. Novos pedidos guardam a foto do momento da compra; pedidos antigos usam a foto atual do produto, quando disponível. Se o restaurante alterar o link do cardápio, o endereço antigo de acompanhamento deixará de funcionar.
 
 ## Avisos do cardápio

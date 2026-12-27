@@ -1,15 +1,25 @@
 import { buildWhatsAppUrl, formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type ProductExtra, type Restaurant } from './menu'
 
 export const ORDER_STATUSES = {
-  novo: 'Novo',
-  preparo: 'Em preparo',
-  pronto: 'Pronto',
-  concluido: 'Concluído',
-  cancelado: 'Cancelado',
+  novo: 'Pedido recebido',
+  preparo: 'Pedido em preparo',
+  pronto: 'Pedido pronto',
+  saiu_entrega: 'Saiu para entrega',
+  concluido: 'Pedido concluído',
+  cancelado: 'Pedido cancelado',
 } as const
 export type OrderStatus = keyof typeof ORDER_STATUSES
 export type PaymentMethod = 'pix' | 'combinar'
 export type PaymentStatus = 'pendente' | 'pago'
+
+export function orderStatusLabel(status: OrderStatus, mode?: Customer['mode']): string {
+  if (status === 'pronto') {
+    if (mode === 'retirada') return 'Pronto para retirada'
+    if (mode === 'entrega') return 'Pronto para entrega'
+    if (mode === 'mesa') return 'Pronto para servir'
+  }
+  return ORDER_STATUSES[status]
+}
 
 export interface OrderRequest {
   id: string
@@ -156,6 +166,6 @@ export function orderWhatsAppMessage(order: OrderReceipt, trackingUrl: string): 
 export function orderStatusWhatsAppUrl(order: Pick<OrderReceipt, 'id' | 'restaurantName' | 'customer' | 'status'>): string | null {
   const phone = order.customer.phone ? normalizePhone(order.customer.phone) : ''
   if (!phone) return null
-  const message = `Olá! Aqui é ${order.restaurantName}. Seu pedido #${order.id.slice(0, 8).toUpperCase()} está com o status: ${ORDER_STATUSES[order.status]}.`
+  const message = `Olá! Aqui é ${order.restaurantName}. Seu pedido #${order.id.slice(0, 8).toUpperCase()} está com o status: ${orderStatusLabel(order.status, order.customer.mode)}.`
   return buildWhatsAppUrl(phone, message)
 }

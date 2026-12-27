@@ -1,5 +1,5 @@
 import { cleanImage, slugify } from '../../../../../../utils/menu'
-import { ORDER_STATUSES } from '../../../../../../utils/orders'
+import { ORDER_STATUSES, orderStatusLabel } from '../../../../../../utils/orders'
 
 export default defineEventHandler(async (event) => {
   const slug = slugify(getRouterParam(event, 'slug') ?? '')
@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
   const products = new Map(restaurant.products.map((product) => [product.id, product]))
   return {
     status: order.status,
+    statusLabel: orderStatusLabel(order.status, order.customer?.mode),
     items: order.items.map((item) => ({
       name: item.name, qty: item.qty, image: cleanImage(item.image ?? products.get(item.productId)?.image),
     })),

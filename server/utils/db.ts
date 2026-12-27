@@ -145,6 +145,9 @@ export async function updateRestaurantOrder(restaurantId: string, id: string, ch
     const doc = await tx.get(ref)
     if (!doc.exists) throw createError({ statusCode: 404, statusMessage: 'Pedido não encontrado.' })
     const order = doc.data() as Order
+    if (changes.status === 'saiu_entrega' && order.customer?.mode !== 'entrega') {
+      throw createError({ statusCode: 400, statusMessage: 'A situação de entrega só pode ser usada em pedidos para entrega.' })
+    }
     const updated = { ...order, ...changes }
     tx.set(ref, updated)
     return updated

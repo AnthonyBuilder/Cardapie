@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ORDER_STATUSES, type OrderStatus } from '../../../utils/orders'
+import type { OrderStatus } from '../../../utils/orders'
 
 definePageMeta({ key: (route) => route.path })
 
 const route = useRoute()
 const slug = String(route.params.slug)
 const id = String(route.params.id)
-const order = ref<{ status: OrderStatus; items: { name: string; qty: number; image: string }[] } | null>(null)
+const order = ref<{ status: OrderStatus; statusLabel: string; items: { name: string; qty: number; image: string }[] } | null>(null)
 const loading = ref(false)
 const error = ref('')
 let timer: ReturnType<typeof setInterval> | undefined
@@ -21,7 +21,7 @@ async function updateStatus() {
   loading.value = true
   error.value = ''
   try {
-    order.value = await $fetch<{ status: OrderStatus; items: { name: string; qty: number; image: string }[] }>(`/api/public/${encodeURIComponent(slug)}/orders/${encodeURIComponent(id)}/status`)
+    order.value = await $fetch<{ status: OrderStatus; statusLabel: string; items: { name: string; qty: number; image: string }[] }>(`/api/public/${encodeURIComponent(slug)}/orders/${encodeURIComponent(id)}/status`)
   } catch (e: unknown) {
     const data = typeof e === 'object' && e && 'data' in e ? e.data : null
     error.value = typeof data === 'object' && data && 'statusMessage' in data && typeof data.statusMessage === 'string'
@@ -49,7 +49,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       <p class="muted order-number">Pedido #{{ id.slice(0, 8).toUpperCase() }}</p>
       <div v-if="order && !error" class="tracking-status" role="status">
         <span>SITUAÇÃO ATUAL</span>
-        <strong>{{ ORDER_STATUSES[order.status] }}</strong>
+        <strong>{{ order.statusLabel }}</strong>
       </div>
       <p v-else-if="loading">Consultando pedido…</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>

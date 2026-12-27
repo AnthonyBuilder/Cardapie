@@ -6,7 +6,7 @@ import {
   type Restaurant,
 } from '../utils/menu.ts'
 import { useCart } from '../composables/useCart.ts'
-import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
+import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
 import { summarizeOrders } from '../utils/reports.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
 
@@ -232,15 +232,25 @@ test('mensagem do WhatsApp e total', () => {
 
 test('mensagem de status usa o telefone do cliente e a situação salva', () => {
   const order = { id: 'abcdef12'.repeat(4), restaurantName: 'Café & Cia', customer: { name: 'Ana', phone: '(34) 99999-0000', mode: 'retirada' as const, address: '', table: '', notes: '' } }
-  for (const [status, label] of Object.entries(ORDER_STATUSES)) {
+  for (const status of Object.keys(ORDER_STATUSES)) {
     const url = orderStatusWhatsAppUrl({ ...order, status: status as OrderStatus })
     assert.ok(url)
     const parsed = new URL(url)
     assert.equal(parsed.pathname, '/5534999990000')
-    assert.equal(parsed.searchParams.get('text'), `Olá! Aqui é Café & Cia. Seu pedido #ABCDEF12 está com o status: ${label}.`)
+    assert.equal(parsed.searchParams.get('text'), `Olá! Aqui é Café & Cia. Seu pedido #ABCDEF12 está com o status: ${orderStatusLabel(status as OrderStatus, 'retirada')}.`)
   }
   assert.equal(orderStatusWhatsAppUrl({ ...order, status: 'novo', customer: { ...order.customer, phone: '' } }), null)
   assert.equal(orderStatusWhatsAppUrl({ ...order, status: 'novo', customer: { ...order.customer, phone: '123' } }), null)
+})
+
+test('situação pronta respeita a modalidade sem indicar despacho automaticamente', () => {
+  assert.equal(orderStatusLabel('novo'), 'Pedido recebido')
+  assert.equal(orderStatusLabel('preparo'), 'Pedido em preparo')
+  assert.equal(orderStatusLabel('pronto', 'retirada'), 'Pronto para retirada')
+  assert.equal(orderStatusLabel('pronto', 'entrega'), 'Pronto para entrega')
+  assert.equal(orderStatusLabel('pronto', 'mesa'), 'Pronto para servir')
+  assert.equal(orderStatusLabel('pronto'), 'Pedido pronto')
+  assert.equal(orderStatusLabel('saiu_entrega', 'entrega'), 'Saiu para entrega')
 })
 
 test('adicionais Pro são validados, calculados e preservados ao voltar ao grátis', () => {

@@ -339,7 +339,7 @@ test('pedido registra preços do servidor, Pix manual e repetição idempotente'
   assert.equal('requestFingerprint' in created, false)
   const statusEvent = ev({ params: { slug: restaurant.slug, id: body.id }, method: 'GET' })
   assert.deepEqual(await routes.publicOrderStatus(statusEvent), {
-    status: 'novo', items: [{ name: 'Calabresa', qty: 1, image: '/api/img/abcdef123456' }],
+    status: 'novo', statusLabel: 'Pedido recebido', items: [{ name: 'Calabresa', qty: 1, image: '/api/img/abcdef123456' }],
   })
   assert.match(statusEvent.headers['Cache-Control'], /no-store/)
   await rejects(routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id: 'invalid' }, method: 'GET' })), 404)
@@ -391,16 +391,38 @@ test('apenas o restaurante dono pode listar e atualizar seus pedidos', async () 
   assert.equal(prepared.status, 'preparo')
   const restaurant = await routes.getRestaurant(ev({ cookies: ownerCookie }))
   assert.deepEqual(await routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id }, method: 'GET' })), {
-    status: 'preparo', items: [{ name: 'Calabresa', qty: 1, image: '/api/img/abcdef123456' }],
+    status: 'preparo', statusLabel: 'Pedido em preparo', items: [{ name: 'Calabresa', qty: 1, image: '/api/img/abcdef123456' }],
   })
   assert.equal(prepared.paymentStatus, 'pendente')
   const paid = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { paymentStatus: 'pago' } }))
   assert.equal(paid.status, 'preparo')
   assert.equal(paid.paymentStatus, 'pago')
   assert.equal((await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))).orders[0].paymentStatus, 'pago')
+  await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'pronto' } }))
+  assert.equal((await routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id }, method: 'GET' }))).statusLabel, 'Pronto para entrega')
+  await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'saiu_entrega' } }))
+  assert.equal((await routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id }, method: 'GET' }))).statusLabel, 'Saiu para entrega')
   const concluded = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'concluido' } }))
   assert.equal(concluded.status, 'concluido')
   assert.equal((await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))).orders[0].status, 'concluido')
+})
+
+test('situação de saída para entrega é rejeitada para retirada e mesa', async () => {
+  const restaurant = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const original = mem.get(`restaurants/${restaurant.id}/orders/${'a'.repeat(32)}`)
+  const id = 'b'.repeat(32)
+  const path = `restaurants/${restaurant.id}/orders/${id}`
+  try {
+    for (const mode of ['retirada', 'mesa']) {
+      mem.set(path, { ...original, id, status: 'pronto', customer: { ...original.customer, mode } })
+      await rejects(routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'saiu_entrega' } })), 400)
+      assert.equal(mem.get(path).status, 'pronto')
+      const tracked = await routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id }, method: 'GET' }))
+      assert.equal(tracked.statusLabel, mode === 'retirada' ? 'Pronto para retirada' : 'Pronto para servir')
+    }
+  } finally {
+    mem.delete(path)
+  }
 })
 
 test('lista de pedidos pagina sem misturar restaurantes', async () => {

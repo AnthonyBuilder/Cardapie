@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
+import { ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
 
 const props = defineProps<{ refresh: number; pro: boolean }>()
 const orders = ref<OrderReceipt[]>([])
@@ -102,7 +102,7 @@ watch(() => props.refresh, () => { void load() })
         <div class="order-total"><span>Total do pedido</span><strong>{{ formatBrl(order.total) }}</strong></div>
       </header>
       <div class="order-meta">
-        <span class="order-status" :class="`status-${order.status}`">{{ ORDER_STATUSES[order.status] }}</span>
+        <span class="order-status" :class="`status-${order.status}`">{{ orderStatusLabel(order.status, order.customer.mode) }}</span>
         <span>{{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
         <span :class="{ 'payment-paid': order.paymentStatus === 'pago' }">{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
       </div>
@@ -140,7 +140,9 @@ watch(() => props.refresh, () => { void load() })
         <div class="order-actions">
           <label>Situação do pedido
             <select :value="order.status" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">
-              <option v-for="(label, value) in ORDER_STATUSES" :key="value" :value="value">{{ label }}</option>
+              <template v-for="(_, value) in ORDER_STATUSES" :key="value">
+                <option v-if="value !== 'saiu_entrega' || order.customer.mode === 'entrega' || order.status === value" :value="value">{{ orderStatusLabel(value, order.customer.mode) }}</option>
+              </template>
             </select>
           </label>
           <label>Pagamento
