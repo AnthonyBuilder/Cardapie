@@ -188,7 +188,7 @@ onMounted(() => {
 
       <!-- CARDÁPIO -->
       <main v-if="tab === 'cardapio'" class="panel-body">
-        <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Adicione categorias e produtos para seus clientes.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
+        <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Organize seus produtos por categoria e salve as alterações no topo da página.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
         <p v-if="r.plan === 'free' && r.products.length > 7" class="notice">O plano atual libera 7 produtos no cardápio público. Os outros {{ r.products.length - 7 }} produtos continuam salvos e voltarão a aparecer após o pagamento do Plano Pro.</p>
 
         <section v-for="(c, ci) in r.categories" :key="c.id" class="card cat-card">
@@ -199,48 +199,67 @@ onMounted(() => {
             <button class="icon danger" title="Excluir categoria" aria-label="Excluir categoria" @click="removeCategory(c.id)"><AppIcon name="trash" /></button>
           </div>
 
+          <p v-if="!productsOf(c.id).length" class="prod-empty">Esta categoria ainda não tem produtos. Adicione o primeiro abaixo.</p>
           <div v-for="p in productsOf(c.id)" :key="p.id" class="prod">
             <button type="button" class="prod-row" :aria-expanded="openId === p.id" @click="openId = openId === p.id ? '' : p.id">
               <img v-if="p.image" :src="p.image" class="mini" alt="">
               <div v-else class="mini empty"><AppIcon name="image" /></div>
-              <div class="grow">
-                <strong>{{ p.name }}</strong>
-                <small class="muted">{{ formatBrl(p.price) }}<template v-if="!p.available"> · indisponível</template></small>
-              </div>
+              <span class="grow prod-summary">
+                <strong>{{ p.name || 'Produto sem nome' }}</strong>
+                <span class="prod-summary-meta"><b>{{ formatBrl(p.price) }}</b><span :class="['prod-availability', { unavailable: !p.available }]">{{ p.available ? 'Disponível' : 'Indisponível' }}</span></span>
+              </span>
+              <span class="prod-edit-hint">{{ openId === p.id ? 'Fechar' : 'Editar' }}</span>
               <AppIcon name="chevron" :class="{ expanded: openId === p.id }" />
             </button>
 
             <div v-if="openId === p.id" class="prod-edit">
-              <label>Nome <input v-model="p.name" maxlength="80"></label>
-              <label>Descrição <textarea v-model="p.description" maxlength="300" rows="2" /></label>
-              <label>Preço (R$)
-                <input :value="priceToInput(p.price)" inputmode="decimal" @change="p.price = parsePrice(($event.target as HTMLInputElement).value)">
-              </label>
-              <label>Categoria
-                <select v-model="p.categoryId">
-                  <option v-for="cc in r.categories" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
-                </select>
-              </label>
-              <label class="check"><input v-model="p.available" type="checkbox"> Disponível</label>
-              <fieldset v-if="r.plan === 'pro'" class="payment-methods">
+              <div class="prod-edit-heading"><div><h3>Detalhes do produto</h3><p>Conte aos clientes o que torna este item especial.</p></div></div>
+              <div class="prod-fields">
+                <label class="prod-field-wide">Nome do produto <input v-model="p.name" maxlength="80" placeholder="Ex.: Hambúrguer da casa"></label>
+                <label class="prod-field-wide">Descrição <textarea v-model="p.description" maxlength="300" rows="2" placeholder="Descreva os ingredientes ou detalhes do produto" /></label>
+                <label>Preço (R$)
+                  <input :value="priceToInput(p.price)" inputmode="decimal" @change="p.price = parsePrice(($event.target as HTMLInputElement).value)">
+                </label>
+                <label>Categoria
+                  <select v-model="p.categoryId">
+                    <option v-for="cc in r.categories" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="prod-photo">
+                <img v-if="p.image" :src="p.image" class="prod-photo-preview" alt="Foto atual do produto">
+                <div v-else class="prod-photo-preview prod-photo-placeholder" aria-hidden="true"><AppIcon name="image" /></div>
+                <div class="prod-photo-content">
+                  <strong>Foto do produto <span>· opcional</span></strong>
+                  <p>Adicione uma foto para apresentar melhor seu produto.</p>
+                  <div class="prod-photo-actions">
+                    <label class="btn small prod-photo-upload" :class="{ 'is-disabled': uploading }">
+                      <AppIcon name="image" /> {{ uploading ? 'Enviando…' : p.image ? 'Trocar foto' : 'Adicionar foto' }}
+                      <input class="prod-photo-input" type="file" accept="image/*" :disabled="uploading" @change="pickImage($event, (u) => (p.image = u))">
+                    </label>
+                    <button v-if="p.image" type="button" class="btn small ghost" @click="p.image = ''">Remover foto</button>
+                  </div>
+                </div>
+              </div>
+
+              <label class="prod-available"><input v-model="p.available" type="checkbox"><span><strong>Disponível para pedidos</strong><small>Desmarque quando este produto não puder ser pedido.</small></span></label>
+
+              <fieldset v-if="r.plan === 'pro'" class="prod-extras">
                 <legend>Adicionais opcionais · Pro</legend>
-                <p class="muted">O cliente escolhe os adicionais no carrinho; eles se aplicam a cada unidade do item.</p>
-                <div v-for="extra in p.extras || []" :key="extra.id" class="form-grid">
-                  <label>Nome <input v-model="extra.name" maxlength="60"></label>
+                <p>O cliente escolhe os adicionais no carrinho; eles se aplicam a cada unidade do item.</p>
+                <div v-for="extra in p.extras || []" :key="extra.id" class="prod-extra">
+                  <label>Nome do adicional <input v-model="extra.name" maxlength="60"></label>
                   <label>Preço (R$) <input :value="priceToInput(extra.price)" inputmode="decimal" @change="extra.price = parsePrice(($event.target as HTMLInputElement).value)"></label>
                   <button type="button" class="btn small danger" @click="p.extras = (p.extras || []).filter((item) => item.id !== extra.id)">Remover adicional</button>
                 </div>
-                <button type="button" class="btn small" @click="addExtra(p)">Adicionar adicional</button>
+                <button type="button" class="btn small" @click="addExtra(p)"><AppIcon name="plus" /> Adicionar adicional</button>
               </fieldset>
-              <div class="img-row">
-                <img v-if="p.image" :src="p.image" class="mini" alt="">
-                <label class="btn small">
-                  {{ uploading ? 'Enviando…' : p.image ? 'Trocar foto' : 'Enviar foto' }}
-                  <input type="file" accept="image/*" hidden :disabled="uploading" @change="pickImage($event, (u) => (p.image = u))">
-                </label>
-                <button v-if="p.image" class="btn small ghost" @click="p.image = ''">Remover foto</button>
+
+              <div class="prod-edit-footer">
+                <p>Para guardar suas alterações, use <strong>Salvar alterações</strong> no topo da página.</p>
+                <button type="button" class="btn small danger" @click="removeProduct(p.id)"><AppIcon name="trash" /> Excluir produto</button>
               </div>
-              <button class="btn small danger" @click="removeProduct(p.id)">Excluir produto</button>
             </div>
           </div>
 
