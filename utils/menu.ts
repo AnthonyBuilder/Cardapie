@@ -1,4 +1,5 @@
 // Lógica compartilhada entre servidor e páginas (sem dependências, testável no Node).
+import { emptyClosingTimes, validClosingTimes } from './closing'
 
 export const RESERVED_SLUGS = [
   'api', '_nuxt', 'entrar', 'painel', 'admin', 'app', 'www', 'login', 'cadastro', 'planos',
@@ -33,6 +34,7 @@ export interface Restaurant {
   whatsapp: string // só dígitos, com 55
   address: string
   hours: string
+  closingTimes?: string[]
   deliveryFee: number // centavos
   minimumOrder: number // centavos
   pixKey: string
@@ -133,6 +135,8 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
   if (whatsappRaw && !whatsapp) throw new ValidationError('WhatsApp inválido. Use DDD + número.')
 
   const color = typeof i.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(i.color) ? i.color : current.color
+  const closingTimes = i.closingTimes === undefined ? (current.closingTimes ?? emptyClosingTimes()) : i.closingTimes
+  if (!validClosingTimes(closingTimes)) throw new ValidationError('Informe horários de fechamento válidos para cada dia.')
 
   const categories: Category[] = []
   const catIds = new Set<string>()
@@ -202,6 +206,7 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
     whatsapp,
     address: str(i.address, 160),
     hours: str(i.hours, 120),
+    closingTimes,
     deliveryFee: typeof i.deliveryFee === 'number'
       ? Math.min(Math.max(Math.round(i.deliveryFee), 0), 1_000_000)
       : (typeof current.deliveryFee === 'number' ? current.deliveryFee : 0),
@@ -224,7 +229,7 @@ export function toPublicView(r: Restaurant): PublicRestaurant {
     .slice(0, r.plan === 'pro' ? r.products.length : PLAN_LIMITS.free.products)
   return {
     slug: r.slug, name: r.name, description: r.description, whatsapp: r.whatsapp, address: r.address,
-    hours: r.hours,
+    hours: r.hours, closingTimes: r.closingTimes,
     deliveryFee: typeof r.deliveryFee === 'number' ? r.deliveryFee : 0,
     minimumOrder: typeof r.minimumOrder === 'number' ? r.minimumOrder : 0,
     pixKey: typeof r.pixKey === 'string' ? r.pixKey : '',

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { DEFAULT_BRAND_COLOR, isReservedSlug, newId, slugify, type Restaurant } from '../../utils/menu'
 import { createOrder, OrderConflict, type Order, type OrderStatus, type PaymentStatus } from '../../utils/orders'
+import { emptyClosingTimes } from '../../utils/closing'
 
 export interface User {
   id: string
@@ -49,7 +50,7 @@ export async function createRestaurantForUser(id: string, email: string, name: s
       const user: User = { id, email, restaurantId, createdAt: now, legalAcceptance: { version: legalVersion, acceptedAt: now } }
       const restaurant: Restaurant = {
         id: restaurantId, ownerId: id, plan: 'free', slug, name,
-        description: '', whatsapp: '', address: '', hours: '', deliveryFee: 0, minimumOrder: 0, pixKey: '',
+        description: '', whatsapp: '', address: '', hours: '', closingTimes: emptyClosingTimes(), deliveryFee: 0, minimumOrder: 0, pixKey: '',
         color: DEFAULT_BRAND_COLOR, logo: '', open: true,
         categories: [{ id: newId(), name: 'Cardápio' }], products: [], updatedAt: Date.now(),
       }

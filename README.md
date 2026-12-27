@@ -27,6 +27,10 @@ Novos pedidos exigem um telefone para contato. No painel, após salvar a situaç
 
 Após enviar um pedido, o cliente pode abrir e salvar o link de acompanhamento, que também é incluído na mensagem do pedido para o WhatsApp. A página consulta a situação a cada 30 segundos enquanto estiver aberta; qualquer pessoa com o link pode ver a situação, nomes, quantidades e fotos dos itens, sem dados pessoais ou observações. Novos pedidos guardam a foto do momento da compra; pedidos antigos usam a foto atual do produto, quando disponível. Se o restaurante alterar o link do cardápio, o endereço antigo de acompanhamento deixará de funcionar.
 
+## Avisos do cardápio
+
+O painel indica produtos sem foto ou descrição, sem impedir sua publicação. Em Restaurante, é possível informar a previsão de fechamento de cada dia no horário de Brasília; o dia é o do fechamento, inclusive após a meia-noite. Após salvar, painel e cardápio exibem um aviso nos 10 minutos anteriores enquanto o status salvo estiver aberto. Campos vazios não geram avisos, e o status continua manual. O cálculo usa o relógio do dispositivo e os dados carregados na página; atualize o cardápio para refletir alterações feitas depois de abri-lo.
+
 ## Recursos Pro
 
 - Alertas consultam novos pedidos a cada 15 segundos enquanto o painel estiver aberto e exibem um aviso no canto da tela. O som precisa ser ativado pelo usuário e depende das permissões e limitações do navegador; não é uma notificação com o painel fechado.

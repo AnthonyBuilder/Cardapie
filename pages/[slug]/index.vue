@@ -17,6 +17,7 @@ useHead({
 })
 
 const { items, qtyOf, add, dec, clear, removeSubmitted } = useCart(slug)
+const closing = useClosingNotice(() => r.value)
 
 // ---------- lista ----------
 const query = ref('')
@@ -237,6 +238,7 @@ function createOrderId() {
         <button v-for="s in sections" :key="s.id" class="chip" @click="scrollTo(s.id)">{{ s.name }}</button>
       </nav>
       <p v-if="!r.open" class="notice">Estamos fechados agora. Você pode montar o pedido e enviá-lo, e respondemos quando abrirmos.</p>
+      <p v-else-if="closing" class="notice closing-notice" role="status"><AppIcon name="clock" /><span>Fechamento previsto para <strong>{{ closing.time }}</strong>, em até {{ closing.minutes }} {{ closing.minutes === 1 ? 'minuto' : 'minutos' }}.</span></p>
       <p v-if="r.products.length === 0" class="menu-empty">O cardápio ainda está sendo montado.</p>
       <p v-else-if="sections.length === 0" class="menu-empty">Nenhum item encontrado para “{{ query }}”.</p>
 

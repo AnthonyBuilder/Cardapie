@@ -26,6 +26,8 @@ img { max-width: 100%; }
 .pad { padding: 16px; }
 .error { color: var(--danger); font-size: .9rem; margin: .4em 0; }
 .notice { background: #fff8e9; border: 1px solid #f3dfb2; color: #745621; padding: 12px 14px; border-radius: 12px; font-size: .9rem; }
+.closing-notice { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+.closing-notice .app-icon { width: 20px; height: 20px; flex: none; }
 .wrap { width: min(100% - 64px, 1240px); margin-inline: auto; }
 .section-kicker { display: block; color: #a67159; font-size: .66rem; font-weight: 800; letter-spacing: .16em; }
 
@@ -294,6 +296,13 @@ textarea { resize: vertical; }
 .restaurant-open input { margin-top: 4px; }
 .restaurant-open span { display: grid; gap: 2px; }
 .restaurant-open small { font-weight: 400; }
+.closing-schedule { min-width: 0; margin: 0; padding: 16px; border: 1px solid #f0e2e0; border-radius: 12px; background: #fffaf9; }
+.closing-schedule legend { padding: 0 5px; font-size: .85rem; font-weight: 700; }
+.closing-schedule p { margin: 0; color: #806f71; font-size: .8rem; line-height: 1.6; }
+.closing-schedule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 14px 0; }
+.closing-schedule-day { min-width: 0; }
+.closing-schedule-day label { margin: 0; }
+.closing-clear { margin: 5px 0 0; padding: 0; border: 0; background: none; color: var(--brand); font-size: .75rem; cursor: pointer; }
 .restaurant-slug label { margin: 0; }
 .restaurant-save-hint { padding: 0 2px; }
 @media (max-width: 600px) {
@@ -314,6 +323,8 @@ textarea { resize: vertical; }
 .prod-summary-meta b { color: #79565a; }
 .prod-availability { padding: 2px 8px; border-radius: 999px; background: #eaf5ee; color: #28714e; font-weight: 700; }
 .prod-availability.unavailable { background: #f7e9e7; color: #9c5457; }
+.prod-missing { display: flex; flex-wrap: wrap; gap: 5px; }
+.prod-missing span { padding: 2px 7px; border-radius: 6px; background: #fff4e3; color: #805c2b; font-size: .72rem; font-weight: 700; }
 .prod-edit-hint { color: #a55055; font-size: .76rem; font-weight: 700; }
 .prod-empty { margin: 0; padding: 16px; border: 1px dashed #ecd9d6; border-radius: 12px; color: #897b7d; font-size: .83rem; text-align: center; }
 .prod-edit { gap: 18px; padding: 20px; border-color: #f0e2e0; background: #fffaf9; }

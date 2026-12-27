@@ -8,6 +8,7 @@ import {
 import { useCart } from '../composables/useCart.ts'
 import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
 import { summarizeOrders } from '../utils/reports.ts'
+import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
 
 const base = (): Restaurant => ({
   id: 'r1', ownerId: 'u1', plan: 'free', slug: 'pizzaria-do-ze', name: 'Pizzaria do Zé', description: '',
@@ -135,6 +136,36 @@ test('restaurantes antigos recebem taxa de entrega e pedido mínimo zero', () =>
   const saved = sanitizeRestaurantInput({ name: legacy.name }, legacy)
   assert.equal(saved.deliveryFee, 0)
   assert.equal(saved.minimumOrder, 0)
+})
+
+test('fechamento semanal avisa nos últimos dez minutos no horário de Brasília', () => {
+  const closingTimes = emptyClosingTimes()
+  closingTimes[1] = '00:05'
+  const restaurant = { open: true, closingTimes }
+  assert.equal(closingNotice(restaurant, new Date('2026-12-28T02:54:59Z')), null)
+  assert.deepEqual(closingNotice(restaurant, new Date('2026-12-28T02:55:00Z')), { time: '00:05', minutes: 10 })
+  assert.deepEqual(closingNotice(restaurant, new Date('2026-12-28T03:04:59Z')), { time: '00:05', minutes: 1 })
+  assert.equal(closingNotice(restaurant, new Date('2026-12-28T03:05:00Z')), null)
+  assert.equal(closingNotice({ ...restaurant, open: false }, new Date('2026-12-28T02:58:00Z')), null)
+  assert.equal(closingNotice({ open: true }, new Date('2026-12-28T02:58:00Z')), null)
+  const sunday = emptyClosingTimes()
+  sunday[0] = '00:05'
+  assert.deepEqual(closingNotice({ open: true, closingTimes: sunday }, new Date('2026-12-27T02:55:00Z')), { time: '00:05', minutes: 10 })
+  closingTimes[1] = '10:00'
+  assert.deepEqual(closingNotice(restaurant, new Date('2026-12-28T12:50:00Z')), { time: '10:00', minutes: 10 })
+})
+
+test('horários semanais são validados, preservados e expostos ao cardápio', () => {
+  const current = base()
+  const closingTimes = emptyClosingTimes()
+  closingTimes[0] = '23:30'
+  const saved = sanitizeRestaurantInput({ name: current.name, closingTimes }, current)
+  assert.deepEqual(saved.closingTimes, closingTimes)
+  assert.deepEqual(toPublicView(saved).closingTimes, closingTimes)
+  assert.deepEqual(sanitizeRestaurantInput({ name: current.name }, saved).closingTimes, closingTimes)
+  assert.deepEqual(sanitizeRestaurantInput({ name: current.name }, current).closingTimes, emptyClosingTimes())
+  assert.throws(() => sanitizeRestaurantInput({ name: current.name, closingTimes: ['25:00'] }, current), ValidationError)
+  assert.throws(() => sanitizeRestaurantInput({ name: current.name, closingTimes: ['', '', '', '', '', '', '24:00'] }, current), ValidationError)
 })
 
 test('carrinho em memória é preservado entre páginas quando o armazenamento falha', () => {

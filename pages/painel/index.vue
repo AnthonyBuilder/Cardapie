@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
+import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
 
 useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
 
@@ -14,6 +15,8 @@ const openId = ref('') // produto expandido
 const uploading = ref(false)
 const accountEmail = ref('')
 const ordersRefresh = ref(0)
+const savedClosing = ref<{ open: boolean; closingTimes?: string[] } | null>(null)
+const closing = useClosingNotice(() => savedClosing.value)
 
 const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.value)
 const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
@@ -34,8 +37,10 @@ async function load() {
     data.deliveryFee = typeof data.deliveryFee === 'number' ? data.deliveryFee : 0
     data.minimumOrder = typeof data.minimumOrder === 'number' ? data.minimumOrder : 0
     data.pixKey = typeof data.pixKey === 'string' ? data.pixKey : ''
+    data.closingTimes ??= emptyClosingTimes()
     r.value = data
     saved.value = JSON.stringify(data)
+    savedClosing.value = { open: data.open, closingTimes: [...data.closingTimes] }
   } catch (e: any) {
     if ((e?.statusCode ?? e?.response?.status) === 401) { await navigateTo('/entrar'); return }
     error.value = errMsg(e, 'Não foi possível carregar o painel.')
@@ -50,6 +55,7 @@ async function save() {
     const data = await $fetch<Restaurant>('/api/restaurant', { method: 'PUT', body: r.value })
     r.value = data
     saved.value = JSON.stringify(data)
+    savedClosing.value = { open: data.open, closingTimes: data.closingTimes?.slice() }
     flash('Alterações salvas ✔')
   } catch (e: any) {
     error.value = errMsg(e, 'Não foi possível salvar.')
@@ -178,6 +184,7 @@ onMounted(() => {
         <div><span class="section-kicker">SEU ESPAÇO, SEU JEITO</span><h1>Olá, {{ r.name }}<span class="brand-dot">.</span></h1><p>Seu cardápio está nas suas mãos. O que vamos atualizar hoje?</p></div>
         <div class="panel-status"><span :class="['status-dot', { closed: !r.open }]" /><span>{{ r.open ? 'Restaurante aberto' : 'Restaurante fechado' }}<small>{{ r.plan === 'pro' ? 'Plano Pro' : 'Plano Grátis' }}</small></span></div>
       </div>
+      <p v-if="closing" class="notice closing-notice" role="status"><AppIcon name="clock" /><span>Fechamento previsto para <strong>{{ closing.time }}</strong>, em até {{ closing.minutes }} {{ closing.minutes === 1 ? 'minuto' : 'minutos' }}. O status não muda automaticamente.</span></p>
       <nav class="tabs" aria-label="Seções do painel">
         <button :class="{ on: tab === 'cardapio' }" :aria-current="tab === 'cardapio' ? 'page' : undefined" @click="tab = 'cardapio'"><AppIcon name="menu" /> Cardápio</button>
         <button :class="{ on: tab === 'pedidos' }" :aria-current="tab === 'pedidos' ? 'page' : undefined" @click="tab = 'pedidos'"><AppIcon name="orders" /> Pedidos</button>
@@ -207,6 +214,10 @@ onMounted(() => {
               <span class="grow prod-summary">
                 <strong>{{ p.name || 'Produto sem nome' }}</strong>
                 <span class="prod-summary-meta"><b>{{ formatBrl(p.price) }}</b><span :class="['prod-availability', { unavailable: !p.available }]">{{ p.available ? 'Disponível' : 'Indisponível' }}</span></span>
+                <span v-if="!p.description?.trim() || !p.image?.trim()" class="prod-missing">
+                  <span v-if="!p.description?.trim()">Sem descrição</span>
+                  <span v-if="!p.image?.trim()">Sem foto</span>
+                </span>
               </span>
               <span class="prod-edit-hint">{{ openId === p.id ? 'Fechar' : 'Editar' }}</span>
               <AppIcon name="chevron" :class="{ expanded: openId === p.id }" />
@@ -308,6 +319,17 @@ onMounted(() => {
             <label>Horário de funcionamento <input v-model="r.hours" maxlength="120" placeholder="Ter a dom, 18h às 23h"></label>
             <label class="restaurant-field-wide">Endereço <input v-model="r.address" maxlength="160" placeholder="Rua, número, bairro"></label>
           </div>
+          <fieldset v-if="r.closingTimes" class="closing-schedule">
+            <legend>Previsão de fechamento por dia <span class="restaurant-optional">· opcional</span></legend>
+            <p>Informe o horário de Brasília no dia em que a loja fecha. Para fechar após a meia-noite, use o dia seguinte. Deixe em branco os dias sem aviso.</p>
+            <div class="closing-schedule-grid">
+              <div v-for="(day, index) in CLOSING_DAYS" :key="day" class="closing-schedule-day">
+                <label>{{ day }} <input v-model="r.closingTimes[index]" type="time"></label>
+                <button v-if="r.closingTimes[index]" type="button" class="closing-clear" :aria-label="`Limpar fechamento de ${day}`" @click="r.closingTimes[index] = ''">Limpar</button>
+              </div>
+            </div>
+            <p>Os avisos aparecem nos 10 minutos anteriores após salvar. Eles não alteram o status da loja.</p>
+          </fieldset>
           <label class="restaurant-open"><input v-model="r.open" type="checkbox"><span><strong>Restaurante aberto agora</strong><small>O status aparece no cardápio. Mesmo fechado, você pode receber pedidos para responder depois.</small></span></label>
         </section>
 
