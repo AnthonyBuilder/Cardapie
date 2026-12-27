@@ -271,7 +271,7 @@ function createOrderId() {
         </div>
       </section>
 
-      <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardapie</NuxtLink></footer>
+      <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardapie</NuxtLink><span class="menu-legal-links"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></span></footer>
     </main>
 
     <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" type="button" @click="sheet = true">
@@ -386,6 +386,7 @@ function createOrderId() {
             </div>
             <div class="total"><span>Total</span><strong>{{ formatBrl(checkoutTotal) }}</strong></div>
           </div>
+          <p class="checkout-legal">Consulte os <NuxtLink to="/termos" target="_blank" rel="noopener">Termos de Uso</NuxtLink> e a <NuxtLink to="/privacidade" target="_blank" rel="noopener">Política de Privacidade</NuxtLink>.</p>
           <button type="button" class="btn primary block" :disabled="sending" @click="send">{{ sending ? 'Enviando…' : 'Enviar pedido' }}</button>
           <button class="btn link" @click="clear(); sheet = false">Limpar pedido</button>
         </div>

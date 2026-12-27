@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { firebaseAuth } from '../utils/firebase-client'
+import { LEGAL_VERSION } from '../utils/legal'
 
 useHead({ title: 'Entrar — Cardapie' })
 
@@ -10,6 +11,7 @@ const form = reactive({ name: '', email: '', password: '' })
 const error = ref('')
 const loading = ref(true)
 const onboarding = ref(false)
+const acceptedTerms = ref(false)
 
 function errorMessage(e: unknown): string {
   if (typeof e === 'object' && e && 'code' in e) {
@@ -37,12 +39,16 @@ function errorMessage(e: unknown): string {
 }
 
 async function finishOnboarding() {
-  await $fetch('/api/auth/restaurant', { method: 'POST', body: { name: form.name } })
+  await $fetch('/api/auth/restaurant', { method: 'POST', body: { name: form.name, acceptedTerms: acceptedTerms.value, legalVersion: LEGAL_VERSION } })
   await navigateTo('/painel')
 }
 
 async function submit() {
   error.value = ''
+  if ((onboarding.value || mode.value === 'cadastro') && !acceptedTerms.value) {
+    error.value = 'Leia e aceite os termos e a política de privacidade para continuar.'
+    return
+  }
   loading.value = true
   try {
     if (onboarding.value) {
@@ -145,6 +151,11 @@ onMounted(async () => {
                :autocomplete="mode === 'cadastro' ? 'new-password' : 'current-password'" placeholder="Mínimo de 8 caracteres">
       </label>
 
+      <label v-if="onboarding || mode === 'cadastro'" class="auth-legal">
+        <input v-model="acceptedTerms" type="checkbox" required>
+        <span>Li e aceito os <NuxtLink to="/termos" target="_blank" rel="noopener">Termos de Uso</NuxtLink> e a <NuxtLink to="/privacidade" target="_blank" rel="noopener">Política de Privacidade</NuxtLink>.</span>
+      </label>
+
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
       <button class="btn primary block" :disabled="loading">
@@ -159,6 +170,7 @@ onMounted(async () => {
         <template v-if="mode === 'login'">Ainda não tem conta? <a href="#" @click.prevent="mode = 'cadastro'">Criar grátis</a></template>
         <template v-else>Já tem conta? <a href="#" @click.prevent="mode = 'login'">Entrar</a></template>
       </p>
+      <p class="auth-legal-links"><NuxtLink to="/termos" target="_blank" rel="noopener">Termos de Uso</NuxtLink> · <NuxtLink to="/privacidade" target="_blank" rel="noopener">Privacidade</NuxtLink></p>
     </form>
     </div>
   </main>

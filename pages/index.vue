@@ -110,6 +110,6 @@ useHead({
       </section>
       <section class="landing-cta wrap"><div><span class="section-kicker">SEU RESTAURANTE, MAIS PERTO</span><h2>Seu próximo pedido começa aqui<span>.</span></h2><p>Monte seu cardápio e compartilhe com seus clientes.</p></div><NuxtLink class="btn big" to="/entrar?modo=cadastro">Começar gratuitamente <AppIcon name="arrow-up-right" /></NuxtLink></section>
     </main>
-    <footer class="foot wrap"><NuxtLink class="brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink><p>Feito para quem coloca amor à mesa.</p><small>© {{ new Date().getFullYear() }} Cardapie</small></footer>
+    <footer class="foot wrap"><NuxtLink class="brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink><p>Feito para quem coloca amor à mesa.</p><nav class="footer-legal" aria-label="Informações legais"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></nav><small>© {{ new Date().getFullYear() }} Cardapie</small></footer>
   </div>
 </template>

@@ -3,6 +3,7 @@ import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { LEGAL_VERSION } from '../utils/legal.ts'
 
 // ---------- mocks do Nitro e do Firebase ----------
 const mem = new Map<string, any>()
@@ -159,13 +160,26 @@ test('sessão Firebase e cadastro criam restaurante', async () => {
   assert.equal(e.setCookies.cs_firebase_session.opts.httpOnly, true)
   ownerCookie = cookie
   assert.equal((await routes.me(ev({ cookies: ownerCookie }))).needsRestaurant, true)
-  assert.deepEqual(await routes.register(ev({ cookies: ownerCookie, body: { name: 'Pizzaria do Zé' } })), { ok: true })
+  await rejects(routes.register(ev({ cookies: ownerCookie, body: { name: 'Pizzaria do Zé' } })), 400)
+  await rejects(routes.register(ev({ cookies: ownerCookie, body: { name: 'Pizzaria do Zé', acceptedTerms: true, legalVersion: 'antiga' } })), 400)
+  await rejects(routes.register(ev({ cookies: ownerCookie, body: { name: 'Pizzaria do Zé', acceptedTerms: false, legalVersion: LEGAL_VERSION } })), 400)
+  assert.equal(mem.has('users/owner'), false)
+  assert.deepEqual(await routes.register(ev({ cookies: ownerCookie, body: { name: 'Pizzaria do Zé', acceptedTerms: true, legalVersion: LEGAL_VERSION } })), { ok: true })
+  assert.equal(mem.get('users/owner').legalAcceptance.version, LEGAL_VERSION)
+  assert.equal(typeof mem.get('users/owner').legalAcceptance.acceptedAt, 'number')
   const me = await routes.me(ev({ cookies: ownerCookie }))
   assert.equal(me.user.email, 'dono@exemplo.com')
   const r = await routes.getRestaurant(ev({ cookies: ownerCookie }))
   slugA = r.slug
   assert.equal(slugA, 'pizzaria-do-ze')
   assert.equal(r.plan, 'free')
+})
+
+test('contas existentes sem registro de aceite mantêm acesso', async () => {
+  mem.set('users/legacy', { id: 'legacy', email: 'legacy@exemplo.com', restaurantId: 'legacy-restaurant', createdAt: 1 })
+  const { cookie, needsRestaurant } = await login('legacy', 'legacy@exemplo.com')
+  assert.equal(needsRestaurant, false)
+  assert.equal((await routes.me(ev({ cookies: cookie }))).user.email, 'legacy@exemplo.com')
 })
 
 test('relatório exige Pro e considera somente pedidos do restaurante no período', async () => {
@@ -195,16 +209,16 @@ test('cadastro: nome obrigatório, operação idempotente e slug único/reservad
   await rejects(routes.register(ev({ body: { name: 'A' } })), 401)
   await rejects(routes.register(ev({ cookies: ownerCookie, body: { name: '' } })), 400)
   const ownerBefore = await routes.getRestaurant(ev({ cookies: ownerCookie }))
-  await routes.register(ev({ cookies: ownerCookie, body: { name: 'Outro' } }))
+  await routes.register(ev({ cookies: ownerCookie, body: { name: 'Outro', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
   assert.equal((await routes.getRestaurant(ev({ cookies: ownerCookie }))).id, ownerBefore.id)
 
   const second = await login('second', 'outro@exemplo.com')
-  await routes.register(ev({ cookies: second.cookie, body: { name: 'Pizzaria do Zé' } }))
+  await routes.register(ev({ cookies: second.cookie, body: { name: 'Pizzaria do Zé', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
   const r2 = await routes.getRestaurant(ev({ cookies: second.cookie }))
   assert.equal(r2.slug, 'pizzaria-do-ze-2')
 
   const third = await login('third', 'painel@exemplo.com')
-  await routes.register(ev({ cookies: third.cookie, body: { name: 'Painel' } }))
+  await routes.register(ev({ cookies: third.cookie, body: { name: 'Painel', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
   const r3 = await routes.getRestaurant(ev({ cookies: third.cookie }))
   assert.equal(r3.slug, 'painel-2') // 'painel' é reservado
 })
@@ -221,8 +235,8 @@ test('cadastros simultâneos reservam links diferentes', async () => {
   const first = await login('concurrent-a', 'a@exemplo.com')
   const second = await login('concurrent-b', 'b@exemplo.com')
   await Promise.all([
-    routes.register(ev({ cookies: first.cookie, body: { name: 'Novo Restaurante' } })),
-    routes.register(ev({ cookies: second.cookie, body: { name: 'Novo Restaurante' } })),
+    routes.register(ev({ cookies: first.cookie, body: { name: 'Novo Restaurante', acceptedTerms: true, legalVersion: LEGAL_VERSION } })),
+    routes.register(ev({ cookies: second.cookie, body: { name: 'Novo Restaurante', acceptedTerms: true, legalVersion: LEGAL_VERSION } })),
   ])
   const a = await routes.getRestaurant(ev({ cookies: first.cookie }))
   const b = await routes.getRestaurant(ev({ cookies: second.cookie }))

@@ -11,6 +11,10 @@ Para operações do servidor com Firebase Admin, configure Application Default C
 
 Os cardápios públicos usam a cor padrão do Cardapie. Cores personalizadas salvas anteriormente são preservadas nos dados do restaurante, mas não são aplicadas ao cardápio.
 
+## Termos e privacidade
+
+Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novos restaurantes exige aceite e registra a versão e a data no servidor; contas existentes não são bloqueadas. Antes de alterar os documentos, preserve a versão anterior e atualize `LEGAL_VERSION` em `utils/legal.ts` e a data exibida nas páginas. Os textos devem ser revisados por profissional jurídico.
+
 ## Status dos pedidos
 
 Novos pedidos exigem um telefone para contato. No painel, após salvar a situação, o restaurante pode abrir uma mensagem pronta no WhatsApp e enviá-la manualmente. Pedidos antigos sem telefone válido continuam disponíveis, mas não permitem esse contato.

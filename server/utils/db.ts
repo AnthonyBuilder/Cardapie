@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto'
 import { DEFAULT_BRAND_COLOR, isReservedSlug, newId, slugify, type Restaurant } from '../../utils/menu'
 import { createOrder, OrderConflict, type Order, type OrderStatus, type PaymentStatus } from '../../utils/orders'
 
-export interface User { id: string; email: string; restaurantId: string; createdAt: number }
+export interface User {
+  id: string
+  email: string
+  restaurantId: string
+  createdAt: number
+  legalAcceptance?: { version: string; acceptedAt: number }
+}
 export interface StoredImage { contentType: string; data: string }
 
 export async function getUserById(id: string): Promise<User | null> {
@@ -22,7 +28,7 @@ export async function getRestaurantBySlug(slug: string): Promise<Restaurant | nu
   return doc.exists ? getRestaurantById(doc.get('restaurantId') as string) : null
 }
 
-export async function createRestaurantForUser(id: string, email: string, name: string): Promise<User> {
+export async function createRestaurantForUser(id: string, email: string, name: string, legalVersion: string): Promise<User> {
   const db = getAdminFirestore()
   const userRef = db.collection('users').doc(id)
   const restaurantId = newId() + newId()
@@ -39,7 +45,8 @@ export async function createRestaurantForUser(id: string, email: string, name: s
       if (userDoc.exists) return userDoc.data() as User
       const slugDoc = await tx.get(slugRef)
       if (slugDoc.exists) return null
-      const user: User = { id, email, restaurantId, createdAt: Date.now() }
+      const now = Date.now()
+      const user: User = { id, email, restaurantId, createdAt: now, legalAcceptance: { version: legalVersion, acceptedAt: now } }
       const restaurant: Restaurant = {
         id: restaurantId, ownerId: id, plan: 'free', slug, name,
         description: '', whatsapp: '', address: '', hours: '', deliveryFee: 0, minimumOrder: 0, pixKey: '',

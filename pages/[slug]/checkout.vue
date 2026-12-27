@@ -188,6 +188,7 @@ async function submit() {
         </p>
         <div v-if="customer.mode === 'entrega'" class="checkout-total"><span>Entrega</span><strong>{{ formatBrl(restaurant.deliveryFee) }}</strong></div>
         <div class="checkout-total"><span>Total</span><strong>{{ formatBrl(checkoutTotal) }}</strong></div>
+        <p class="checkout-legal">Consulte os <NuxtLink to="/termos" target="_blank" rel="noopener">Termos de Uso</NuxtLink> e a <NuxtLink to="/privacidade" target="_blank" rel="noopener">Política de Privacidade</NuxtLink>.</p>
         <button class="btn primary block" :disabled="sending" @click="submit">{{ sending ? 'Gerando pagamento…' : 'Enviar pedido' }}</button>
       </aside>
     </section>
