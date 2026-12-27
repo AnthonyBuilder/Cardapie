@@ -41,7 +41,7 @@ export interface Restaurant {
   products: Product[]
   updatedAt: number
 }
-export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt'> & { pixAutomatic: boolean }
+export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt'>
 
 export interface CartItem { productId: string; qty: number; note: string }
 export interface Customer {

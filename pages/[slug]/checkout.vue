@@ -38,32 +38,6 @@ const checkoutTotal = computed(() =>
   subtotal.value + (customer.mode === 'entrega' ? restaurant.value!.deliveryFee : 0),
 )
 
-let paymentPoll: ReturnType<typeof setInterval> | null = null
-
-function stopPaymentPolling() {
-  if (paymentPoll) clearInterval(paymentPoll)
-  paymentPoll = null
-}
-
-async function pollPaymentStatus() {
-  if (!receipt.value?.mercadoPagoPaymentId) return
-  try {
-    const updated = await $fetch<OrderReceipt>(
-      `/api/public/${encodeURIComponent(slug)}/orders/${receipt.value.id}/payment`,
-    )
-    receipt.value = updated
-    try { sessionStorage.setItem(receiptKey, JSON.stringify(updated)) } catch { /* ignora */ }
-  } catch { /* tenta novamente */ }
-}
-
-watch(receipt, (value) => {
-  stopPaymentPolling()
-  if (value?.paymentMethod === 'pix' && value.paymentStatus !== 'pago') {
-    void pollPaymentStatus()
-    paymentPoll = setInterval(() => { void pollPaymentStatus() }, 5000)
-  }
-})
-
 onMounted(() => {
   try {
     const savedCustomer = JSON.parse(localStorage.getItem('cardapio-customer') || '{}')
@@ -79,12 +53,10 @@ onMounted(() => {
   } catch { /* ignora */ }
 })
 
-onBeforeUnmount(stopPaymentPolling)
-
 async function copyPix() {
   if (!receipt.value) return
   try {
-    await navigator.clipboard.writeText(receipt.value.pixQrCode || receipt.value.pixKey)
+    await navigator.clipboard.writeText(receipt.value.pixKey)
   } catch { /* permite selecionar manualmente */ }
 }
 
@@ -104,9 +76,6 @@ async function submit() {
   if (!normalizePhone(customer.phone)) return (error.value = 'Telefone inválido. Use DDD + número.')
   if (customer.mode === 'entrega' && !customer.address.trim()) return (error.value = 'Informe o endereço de entrega.')
   if (customer.mode === 'mesa' && !customer.table.trim()) return (error.value = 'Informe o número da mesa.')
-  if (paymentMethod.value === 'pix' && (!customer.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email))) {
-    return (error.value = 'Informe um e-mail válido para gerar o Pix.')
-  }
   if (restaurant.value!.minimumOrder > 0 && subtotal.value < restaurant.value!.minimumOrder) {
     return (error.value = `Pedido mínimo de ${formatBrl(restaurant.value!.minimumOrder)}.`)
   }
@@ -155,20 +124,9 @@ async function submit() {
 
       <div v-if="receipt.paymentMethod === 'pix'" class="pix-box">
         <strong>Pagamento via Pix</strong>
-        <template v-if="receipt.pixQrCode">
-          <p>Escaneie o QR Code ou copie o código para pagar no seu banco.</p>
-          <img v-if="receipt.pixQrCodeBase64" :src="`data:image/png;base64,${receipt.pixQrCodeBase64}`" alt="QR Code Pix" class="pix-qr">
-          <label>Código Pix <input :value="receipt.pixQrCode" readonly @focus="($event.target as HTMLInputElement).select()"></label>
-          <button type="button" class="btn small" @click="copyPix">Copiar código Pix</button>
-          <p class="pix-payment-status" :class="{ approved: receipt.paymentStatus === 'pago' }" role="status">
-            {{ receipt.paymentStatus === 'pago' ? 'Pagamento confirmado pelo Mercado Pago.' : 'Aguardando confirmação do pagamento…' }}
-          </p>
-        </template>
-        <template v-else>
-          <p>Copie a chave e confirme o pagamento manualmente com o restaurante.</p>
-          <label>Chave Pix <input :value="receipt.pixKey" readonly @focus="($event.target as HTMLInputElement).select()"></label>
-          <button type="button" class="btn small" @click="copyPix">Copiar chave Pix</button>
-        </template>
+        <p>Copie a chave e confirme o pagamento manualmente com o restaurante.</p>
+        <label>Chave Pix <input :value="receipt.pixKey" readonly @focus="($event.target as HTMLInputElement).select()"></label>
+        <button type="button" class="btn small" @click="copyPix">Copiar chave Pix</button>
       </div>
 
       <a v-if="receipt.whatsapp" class="btn whatsapp block" :href="buildWhatsAppUrl(receipt.whatsapp, orderWhatsAppMessage(receipt))" target="_blank" rel="noopener">
@@ -186,7 +144,6 @@ async function submit() {
           <h2>Dados do cliente</h2>
           <label>Seu nome <input v-model="customer.name" autocomplete="name" maxlength="60"></label>
           <label>Telefone com WhatsApp <input v-model="customer.phone" type="tel" autocomplete="tel" maxlength="25" placeholder="DDD + número"></label>
-          <label v-if="paymentMethod === 'pix'">E-mail para o Pix <input v-model="customer.email" type="email" autocomplete="email" maxlength="120" placeholder="voce@exemplo.com"></label>
         </div>
 
         <div class="checkout-card">
@@ -204,9 +161,9 @@ async function submit() {
         <fieldset class="payment-methods checkout-card">
           <legend>Forma de pagamento</legend>
           <label><input v-model="paymentMethod" type="radio" value="combinar"> Pagar no local / combinar com o restaurante</label>
-          <label v-if="restaurant.pixAutomatic || restaurant.pixKey">
+          <label v-if="restaurant.pixKey">
             <input v-model="paymentMethod" type="radio" value="pix">
-            {{ restaurant.pixAutomatic ? 'Pix com Mercado Pago' : 'Pix com confirmação manual' }}
+            Pix com confirmação manual
           </label>
         </fieldset>
 

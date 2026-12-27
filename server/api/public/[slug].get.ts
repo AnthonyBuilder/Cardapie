@@ -6,7 +6,5 @@ export default defineEventHandler(async (event) => {
   if (!restaurant) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
   // CDN guarda por 30 s: alívio de carga sem demorar para refletir edições
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const config = useRuntimeConfig()
-  const hasAccessToken = !!(config.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN || process.env.NUXT_MERCADO_PAGO_ACCESS_TOKEN)
-  return { ...toPublicView(restaurant), pixAutomatic: hasAccessToken }
+  return toPublicView(restaurant)
 })

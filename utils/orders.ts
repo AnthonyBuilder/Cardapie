@@ -40,9 +40,6 @@ export interface Order {
   paymentStatus: PaymentStatus
   status: OrderStatus
   pixKey: string
-  pixQrCode: string
-  pixQrCodeBase64: string
-  mercadoPagoPaymentId: string
   whatsapp: string
   createdAt: number
   requestFingerprint: string
@@ -112,8 +109,7 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
     id: data.id, restaurantId: restaurant.id, restaurantName: restaurant.name,
     customer: { name, phone, email: email || undefined, mode: c.mode, address: c.mode === 'entrega' ? address : '', table: c.mode === 'mesa' ? table : '', notes },
     items, subtotal, deliveryFee, total, paymentMethod: data.paymentMethod, paymentStatus: 'pendente',
-    status: 'novo', pixKey: data.paymentMethod === 'pix' ? restaurant.pixKey : '',
-    pixQrCode: '', pixQrCodeBase64: '', mercadoPagoPaymentId: '',
+    status: 'novo',     pixKey: data.paymentMethod === 'pix' ? restaurant.pixKey : '',
     whatsapp: restaurant.whatsapp, createdAt: Date.now(), requestFingerprint: fingerprint,
   }
 }

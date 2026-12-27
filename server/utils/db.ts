@@ -121,9 +121,6 @@ export async function listRestaurantOrders(restaurantId: string, cursor: string)
 export async function updateRestaurantOrder(restaurantId: string, id: string, changes: {
   status?: OrderStatus
   paymentStatus?: PaymentStatus
-  pixQrCode?: string
-  pixQrCodeBase64?: string
-  mercadoPagoPaymentId?: string
 }): Promise<Order> {
   const db = getAdminFirestore()
   const ref = db.collection('restaurants').doc(restaurantId).collection('orders').doc(id)
