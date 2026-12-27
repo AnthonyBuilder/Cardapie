@@ -199,10 +199,6 @@ function closeReceipt() {
   sheet.value = false
 }
 
-function openCheckout() {
-  void navigateTo(`/${slug}/checkout`)
-}
-
 function createOrderId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID().replace(/-/g, '')
   const bytes = new Uint8Array(16)
@@ -289,8 +285,8 @@ onBeforeUnmount(stopPaymentPolling)
       <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardapie</NuxtLink></footer>
     </main>
 
-    <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" @click="receipt ? (sheet = true) : openCheckout()">
-      <span><span v-if="!receipt" class="cart-count">{{ count }}</span> {{ receipt ? 'Ver confirmação' : 'Ir para o checkout' }}</span>
+    <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" type="button" @click="sheet = true">
+      <span><span v-if="!receipt" class="cart-count">{{ count }}</span> {{ receipt ? 'Ver confirmação' : 'Continuar com meu pedido' }}</span>
       <strong>{{ formatBrl(receipt ? receipt.total : pending ? pending.expectedTotal : total) }}</strong>
     </button>
 
