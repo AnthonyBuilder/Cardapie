@@ -370,16 +370,21 @@ textarea { resize: vertical; }
 .order-breakdown { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: flex-end; margin-top: 12px; color: var(--muted); font-size: .78rem; }
 .order-notes { display: grid; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 10px; background: #fff8e9; color: #745621; font-size: .85rem; overflow-wrap: anywhere; }
 .order-notes strong { font-size: .75rem; }
+.order-operation { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #faf7f6; }
+.order-operation-heading h4 { margin: 0 0 3px; font-size: .92rem; }
+.order-operation-heading p, .order-saving { margin: 0; color: var(--muted); font-size: .78rem; }
 .order-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .order-actions label { margin: 0; }
-.order-contact { display: grid; justify-items: start; gap: 6px; }
+.order-command-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; }
+.order-contact, .order-finalize { display: grid; justify-items: start; gap: 6px; }
+.order-contact small, .order-finalize small { max-width: 290px; font-size: .75rem; }
 .orders-tabs { display: flex; gap: 8px; padding: 5px; border: 1px solid #eee0de; border-radius: 12px; background: #f8edeb; }
 .orders-tabs button { flex: 1; min-height: 42px; border: 0; border-radius: 9px; background: transparent; color: #98787a; font-size: .82rem; font-weight: 750; cursor: pointer; }
 .orders-tabs button span { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 5px; border-radius: 99px; background: #fff; font-size: .72rem; }
 .orders-tabs button.on { background: #fff; color: #b13d48; box-shadow: 0 2px 8px #9a3e4712; }
 .order-history-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; background: #f5f7f2; color: #67766a; font-size: .78rem; }
 .order-history-status strong { color: #53675a; }
-.finalize-order { justify-self: start; }
+.finalize-order { border-color: #dfbabc; color: #a83b45; }
 .account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .account-plan { display: grid; gap: 14px; border-top: 4px solid #c9aaa7; }
 .account-plan.pro { border-top-color: #74a783; background: linear-gradient(145deg, #fff, #f7fbf7); }
@@ -462,6 +467,9 @@ textarea { resize: vertical; }
   .tabs { overflow-x: auto; }
   .tabs button { flex: 1 0 auto; padding-inline: 12px; }
   .order-actions { grid-template-columns: 1fr; }
+  .order-command-row { flex-direction: column; }
+  .order-contact, .order-finalize { width: 100%; }
+  .order-contact .btn, .order-finalize .btn { width: 100%; }
 }
 
 /* Motion */

@@ -7,6 +7,7 @@ const cursor = ref<string | null>(null)
 const loading = ref(false)
 const updating = ref('')
 const error = ref('')
+const errorOrderId = ref('')
 const loaded = ref(false)
 const view = ref<'ativos' | 'historico'>('ativos')
 
@@ -17,6 +18,7 @@ async function load(more = false) {
   if (loading.value || updating.value) return
   loading.value = true
   error.value = ''
+  errorOrderId.value = ''
   try {
     const data = await $fetch<{ orders: OrderReceipt[]; nextCursor: string | null }>('/api/orders', {
       query: more && cursor.value ? { cursor: cursor.value } : {},
@@ -44,9 +46,6 @@ async function changeOrder(order: OrderReceipt, field: 'status' | 'paymentStatus
     ? { status: value as OrderStatus }
     : { paymentStatus: value as PaymentStatus })
   if (!updated) select.value = field === 'status' ? order.status : order.paymentStatus
-  if (field === 'status' && (value === 'concluido' || value === 'cancelado')) {
-    select.value = value
-  }
 }
 
 async function finalizeOrder(order: OrderReceipt) {
@@ -57,12 +56,14 @@ async function finalizeOrder(order: OrderReceipt) {
 async function updateOrder(order: OrderReceipt, body: { status: OrderStatus } | { paymentStatus: PaymentStatus }) {
   updating.value = order.id
   error.value = ''
+  errorOrderId.value = ''
   try {
     const updated = await $fetch<OrderReceipt>(`/api/orders/${order.id}`, { method: 'PATCH', body })
     const index = orders.value.findIndex((item) => item.id === order.id)
     if (index >= 0) orders.value[index] = updated
     return true
   } catch (e: unknown) {
+    errorOrderId.value = order.id
     const data = typeof e === 'object' && e && 'data' in e ? e.data : null
     error.value = typeof data === 'object' && data && 'statusMessage' in data && typeof data.statusMessage === 'string'
       ? data.statusMessage : 'Não foi possível atualizar o pedido.'
@@ -131,34 +132,48 @@ watch(() => props.refresh, () => { void load() })
         </div>
       </section>
       <p v-if="order.customer.notes" class="order-notes"><strong>Observações do cliente</strong><span>{{ order.customer.notes }}</span></p>
-      <div v-if="view === 'ativos'" class="order-actions">
-        <label>Situação do pedido
-          <select :value="order.status" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">
-            <option v-for="(label, value) in ORDER_STATUSES" :key="value" :value="value">{{ label }}</option>
-          </select>
-        </label>
-        <label>Pagamento
-          <select :value="order.paymentStatus" :disabled="!!updating || loading" @change="changeOrder(order, 'paymentStatus', $event)">
-            <option value="pendente">Pendente</option>
-            <option value="pago">Confirmado manualmente</option>
-          </select>
-        </label>
-      </div>
+      <section v-if="view === 'ativos'" class="order-operation">
+        <div class="order-operation-heading">
+          <h4>Atualizar pedido</h4>
+          <p>As alterações são salvas ao selecionar.</p>
+        </div>
+        <div class="order-actions">
+          <label>Situação do pedido
+            <select :value="order.status" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">
+              <option v-for="(label, value) in ORDER_STATUSES" :key="value" :value="value">{{ label }}</option>
+            </select>
+          </label>
+          <label>Pagamento
+            <select :value="order.paymentStatus" :disabled="!!updating || loading" @change="changeOrder(order, 'paymentStatus', $event)">
+              <option value="pendente">Pendente</option>
+              <option value="pago">Confirmado manualmente</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="updating === order.id" class="muted order-saving" role="status">Salvando alterações…</p>
+        <p v-if="error && errorOrderId === order.id" class="error">{{ error }}</p>
+        <small v-if="order.paymentMethod === 'pix'" class="muted">Confira o recebimento no banco. O Pix não é confirmado automaticamente.</small>
+      </section>
       <div v-else class="order-history-status">
         <strong>{{ order.status === 'concluido' ? 'Pedido concluído' : 'Pedido cancelado' }}</strong>
         <span>{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
       </div>
-      <button v-if="view === 'ativos'" class="btn primary small finalize-order" :disabled="!!updating || loading" @click="finalizeOrder(order)">
-        {{ updating === order.id ? 'Finalizando…' : 'Finalizar pedido' }}
-      </button>
-      <div v-if="!loading && !updating" class="order-contact">
-        <a v-if="orderStatusWhatsAppUrl(order)" class="btn whatsapp small" :href="orderStatusWhatsAppUrl(order) || undefined" target="_blank" rel="noopener" :aria-label="`Avisar cliente sobre o pedido ${order.id.slice(0, 8).toUpperCase()} pelo WhatsApp`">
-          <AppIcon name="message" /> Avisar cliente pelo WhatsApp
-        </a>
-        <small v-if="orderStatusWhatsAppUrl(order)" class="muted">O WhatsApp abrirá com a mensagem pronta para você enviar.</small>
-        <small v-else class="muted">Este pedido não possui telefone válido para contato pelo WhatsApp.</small>
+      <div class="order-command-row">
+        <div v-if="!loading && !updating" class="order-contact">
+          <a v-if="orderStatusWhatsAppUrl(order)" class="btn whatsapp" :href="orderStatusWhatsAppUrl(order) || undefined" target="_blank" rel="noopener" :aria-label="`Avisar cliente sobre o pedido ${order.id.slice(0, 8).toUpperCase()} pelo WhatsApp`">
+            <AppIcon name="message" /> Avisar cliente pelo WhatsApp
+          </a>
+          <small v-if="orderStatusWhatsAppUrl(order)" class="muted">Abre uma mensagem pronta para você enviar.</small>
+          <small v-else class="muted">Este pedido não possui telefone válido para contato pelo WhatsApp.</small>
+        </div>
+        <div v-if="view === 'ativos'" class="order-finalize">
+          <button class="btn finalize-order" :disabled="!!updating || loading" @click="finalizeOrder(order)">
+            {{ updating === order.id ? 'Salvando…' : 'Finalizar pedido' }}
+          </button>
+          <small class="muted">Move o pedido para o histórico.</small>
+        </div>
       </div>
-      <small v-if="order.paymentMethod === 'pix'" class="muted">Confira o recebimento no banco. O Pix não é confirmado automaticamente.</small>
+      <small v-if="view === 'historico' && order.paymentMethod === 'pix'" class="muted">Confira o recebimento no banco. O Pix não é confirmado automaticamente.</small>
     </article>
     <button v-if="cursor" class="btn" :disabled="loading || !!updating" @click="load(true)">{{ loading ? 'Carregando…' : 'Carregar mais pedidos' }}</button>
   </main>
