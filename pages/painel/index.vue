@@ -29,6 +29,7 @@ async function load() {
     const session = await $fetch<{ user: { email: string } | null }>('/api/auth/me')
     accountEmail.value = session.user?.email || ''
     const data = await $fetch<Restaurant>('/api/restaurant')
+    data.plan = data.plan === 'pro' ? 'pro' : 'free'
     data.deliveryFee = typeof data.deliveryFee === 'number' ? data.deliveryFee : 0
     data.minimumOrder = typeof data.minimumOrder === 'number' ? data.minimumOrder : 0
     data.pixKey = typeof data.pixKey === 'string' ? data.pixKey : ''
@@ -153,7 +154,7 @@ onMounted(() => {
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost" :href="`/${r.slug}`" target="_blank" rel="noopener">Ver cardápio <AppIcon name="external" /></a>
-      <button v-if="r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : 'Assinar Pro · R$ 25,90/mês' }}</button>
+      <button v-if="r && r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : 'Assinar Pro · R$ 25,90/mês' }}</button>
       <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
       <button class="btn ghost" @click="logout"><AppIcon name="logout" /> Sair</button>
     </header>

@@ -12,7 +12,9 @@ export async function getUserById(id: string): Promise<User | null> {
 
 export async function getRestaurantById(id: string): Promise<Restaurant | null> {
   const doc = await getAdminFirestore().collection('restaurants').doc(id).get()
-  return doc.exists ? doc.data() as Restaurant : null
+  if (!doc.exists) return null
+  const restaurant = doc.data() as Restaurant
+  return { ...restaurant, plan: restaurant.plan === 'pro' ? 'pro' : 'free' }
 }
 
 export async function getRestaurantBySlug(slug: string): Promise<Restaurant | null> {
