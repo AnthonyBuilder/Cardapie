@@ -175,8 +175,6 @@ function createOrderId() {
   else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
   return [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('')
 }
-
-onBeforeUnmount(stopPaymentPolling)
 </script>
 
 <template>
