@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const benefits = ['Seu link exclusivo', 'Pedidos no WhatsApp', 'Sem comissão por pedido', 'Feito para celular']
+
 useHead({
   title: 'Cardápio Digital para restaurantes — crie o seu em minutos',
   meta: [{ name: 'description', content: 'Monte o cardápio do seu restaurante, compartilhe o link ou o QR Code e receba os pedidos no WhatsApp. Sem comissão por pedido.' }],
@@ -51,7 +53,15 @@ useHead({
         </div>
       </section>
 
-      <div class="benefit-strip"><div class="wrap"><span><b>✳</b> Seu link exclusivo</span><span><b>✳</b> Pedidos no WhatsApp</span><span><b>✳</b> Sem comissão por pedido</span><span><b>✳</b> Feito para celular</span></div></div>
+      <div class="benefit-strip">
+        <div class="benefit-viewport" tabindex="0" role="region" aria-label="Benefícios do Cardápio Digital">
+          <div class="benefit-track">
+            <div v-for="copy in 2" :key="copy" class="benefit-list" :aria-hidden="copy === 2 ? 'true' : undefined">
+              <span v-for="benefit in benefits" :key="benefit"><b aria-hidden="true">✳</b> {{ benefit }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <section id="como-funciona" class="features-section wrap">
         <div class="section-heading"><div><span class="section-kicker">MAIS SABOR, MENOS COMPLICAÇÃO</span><h2>Tudo o que seu restaurante<br>precisa para <em>acontecer.</em></h2></div><p>Do primeiro clique ao próximo pedido, a gente deixa tudo mais simples para você.</p></div>

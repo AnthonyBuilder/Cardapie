@@ -29,7 +29,10 @@ const sections = computed(() =>
     .map((c) => ({ ...c, products: r.value!.products.filter((p) => p.categoryId === c.id && matches(p)) }))
     .filter((s) => s.products.length > 0),
 )
-const scrollTo = (id: string) => document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+const scrollTo = (id: string) => document.getElementById(`cat-${id}`)?.scrollIntoView({
+  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  block: 'start',
+})
 
 // ---------- carrinho ----------
 const byId = computed(() => new Map(r.value!.products.map((p) => [p.id, p])))
