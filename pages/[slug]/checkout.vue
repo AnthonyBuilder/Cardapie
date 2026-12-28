@@ -14,6 +14,7 @@ useHead({
 })
 
 const { items, clear, removeSubmitted } = useCart(slug)
+const { rememberOrder } = useOrderHistory(slug)
 const byId = computed(() => new Map(restaurant.value!.products.map((product) => [product.id, product])))
 const lines = computed(() => {
   const result: { item: CartItem; product: Product }[] = []
@@ -30,6 +31,7 @@ const customer = reactive({
 })
 const paymentMethod = ref<PaymentMethod>('combinar')
 const error = ref('')
+const historyWarning = ref('')
 const sending = ref(false)
 const receipt = ref<OrderReceipt | null>(null)
 const pendingKey = `cardapio-pending:${slug}`
@@ -102,6 +104,7 @@ async function submit() {
       body: request,
     })
     receipt.value = result
+    if (!rememberOrder(result)) historyWarning.value = 'O pedido foi recebido, mas não foi possível salvá-lo no histórico deste navegador.'
     removeSubmitted(request.items)
     sessionStorage.removeItem(pendingKey)
     try { sessionStorage.setItem(receiptKey, JSON.stringify(result)) } catch { /* continua */ }
@@ -127,6 +130,7 @@ async function submit() {
       <span class="section-kicker">PEDIDO CONFIRMADO</span>
       <h1>Pedido #{{ receipt.id.slice(0, 8).toUpperCase() }}</h1>
       <p>Envio concluído para <strong>{{ receipt.restaurantName }}</strong>.</p>
+      <p v-if="historyWarning" class="notice" role="status">{{ historyWarning }}</p>
       <NuxtLink class="btn block" :to="trackingPath">Acompanhar pedido</NuxtLink>
 
       <div v-if="receipt.paymentMethod === 'pix'" class="pix-box">

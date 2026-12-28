@@ -6,6 +6,8 @@ import {
   type Restaurant,
 } from '../utils/menu.ts'
 import { useCart } from '../composables/useCart.ts'
+import { useOrderHistory } from '../composables/useOrderHistory.ts'
+import { historyEntryFromReceipt, parseOrderHistory, prepareRepeatOrder } from '../utils/orderHistory.ts'
 import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
 import { summarizeOrders } from '../utils/reports.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
@@ -215,6 +217,88 @@ test('carrinho em memória é preservado entre páginas quando o armazenamento f
     menuCart.removeSubmitted([{ productId: 'produto', qty: 1, note: '' }])
     assert.equal(detailCart.qtyOf('produto'), 1)
     assert.equal(detailCart.qtyOf('outro'), 1)
+  } finally {
+    for (const [name, descriptor] of original) {
+      if (descriptor) Object.defineProperty(g, name, descriptor)
+      else delete g[name]
+    }
+  }
+})
+
+test('histórico guarda apenas dados necessários e prepara repetição com cardápio atual', () => {
+  const product = { id: 'prod0001', categoryId: 'cat00001', name: 'Combo', description: '', price: 2000, image: '', available: true, extras: [{ id: 'extra001', name: 'Queijo', price: 300 }, { id: 'extra002', name: 'Molho', price: 100 }] }
+  const other = { ...product, id: 'prod0002', name: 'Outro', extras: [] }
+  const restaurant = { ...base(), plan: 'pro' as const, products: [product, other] }
+  const request = {
+    id: 'a'.repeat(32), paymentMethod: 'combinar',
+    customer: { name: 'Cliente privado', phone: '34999990000', mode: 'retirada', address: '', table: '', notes: 'Observação privada' },
+    items: [
+      { productId: product.id, qty: 2, note: 'Sem cebola', extraIds: ['extra001', 'extra002'], expectedPrice: 2000, expectedExtras: product.extras.map(({ id, price }) => ({ id, price })) },
+      { productId: other.id, qty: 1, note: '', extraIds: [], expectedPrice: 2000 },
+    ],
+    expectedTotal: 6800,
+  }
+  const entry = historyEntryFromReceipt(orderReceipt(createOrder(request, restaurant, 'fingerprint')))
+  const saved = JSON.stringify(entry)
+  assert.doesNotMatch(saved, /Cliente privado|34999990000|Observação privada|Sem cebola/)
+  assert.deepEqual(parseOrderHistory(JSON.stringify([entry])), [entry])
+  const extraFields = [{ ...entry, customer: 'Nome privado', items: [{ ...entry.items[0], note: 'Observação privada' }, ...entry.items.slice(1)] }]
+  assert.deepEqual(parseOrderHistory(JSON.stringify(extraFields)), [entry])
+  assert.throws(() => parseOrderHistory('inválido'))
+  assert.throws(() => parseOrderHistory(JSON.stringify([{ ...entry, items: [{ ...entry.items[0], qty: 100 }] }])))
+
+  const updated = { ...product, name: 'Combo novo', price: 2500, extras: [{ ...product.extras[0], name: 'Queijo especial' }] }
+  const prepared = prepareRepeatOrder(entry, [updated])
+  assert.deepEqual(prepared.items, [{ productId: product.id, qty: 2, note: '', extraIds: ['extra001'] }])
+  assert.deepEqual(prepared.unavailableProducts, ['Outro'])
+  assert.deepEqual(prepared.unavailableExtras, ['Combo: Molho'])
+  assert.deepEqual(prepared.changedPrices, ['Combo novo'])
+  assert.deepEqual(prepared.changedNames, ['Combo → Combo novo', 'Queijo → Queijo especial'])
+  assert.deepEqual(prepareRepeatOrder(entry, []).items, [])
+})
+
+test('histórico é limitado, isolado por restaurante e informa falhas de armazenamento', () => {
+  const g = globalThis as any
+  const names = ['ref', 'onMounted', 'localStorage']
+  const original = new Map(names.map((name) => [name, Object.getOwnPropertyDescriptor(g, name)]))
+  const store = new Map<string, string>()
+  const mounted: (() => void)[] = []
+  let blocked = false
+  try {
+    g.ref = (value: unknown) => ({ value })
+    g.onMounted = (fn: () => void) => mounted.push(fn)
+    Object.defineProperty(g, 'localStorage', { configurable: true, value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { if (blocked) throw new Error('indisponível'); store.set(key, value) },
+      removeItem: (key: string) => { store.delete(key) },
+    } })
+    const history = useOrderHistory('primeiro')
+    mounted.shift()!()
+    const receipt = orderReceipt(createOrder({
+      id: 'a'.repeat(32), paymentMethod: 'combinar',
+      customer: { name: 'Ana', phone: '34999990000', mode: 'retirada', address: '', table: '', notes: '' },
+      items: [{ productId: 'prod0001', qty: 1, note: '', expectedPrice: 100 }], expectedTotal: 100,
+    }, { ...base(), products: [{ id: 'prod0001', categoryId: 'cat00001', name: 'Item', description: '', price: 100, image: '', available: true }] }, 'fingerprint'))
+    assert.equal(history.rememberOrder(receipt), true)
+    assert.equal(history.rememberOrder(receipt), true)
+    assert.equal(history.entries.value.length, 1)
+    for (let n = 0; n < 21; n++) assert.equal(history.rememberOrder({ ...receipt, id: n.toString(16).padStart(32, '0') }), true)
+    assert.equal(history.entries.value.length, 20)
+    const other = useOrderHistory('segundo')
+    mounted.shift()!()
+    assert.equal(other.entries.value.length, 0)
+    const firstId = history.entries.value[0].id
+    assert.equal(history.removeOrder(firstId), true)
+    assert.equal(history.entries.value.some((entry) => entry.id === firstId), false)
+    store.set('cardapio-history:primeiro', 'inválido')
+    assert.equal(history.rememberOrder(receipt), false)
+    assert.equal(store.get('cardapio-history:primeiro'), 'inválido')
+    assert.ok(history.historyError.value)
+    assert.equal(history.clearHistory(), true)
+    blocked = true
+    assert.equal(history.rememberOrder(receipt), false)
+    assert.ok(history.historyError.value)
+    assert.equal(history.entries.value.length, 0)
   } finally {
     for (const [name, descriptor] of original) {
       if (descriptor) Object.defineProperty(g, name, descriptor)

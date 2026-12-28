@@ -27,7 +27,7 @@ O plano grátis permite cadastrar até 10 produtos. Se uma conta voltar ao plano
 
 ## Termos e privacidade
 
-Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novos restaurantes exige aceite e registra a versão e a data no servidor; contas existentes não são bloqueadas. A versão anterior (`2026-12-27`) está preservada no histórico Git. Antes de alterar os documentos, preserve a versão anterior e atualize `LEGAL_VERSION` em `utils/legal.ts` e a data exibida nas páginas. Os textos devem ser revisados por profissional jurídico.
+Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novos restaurantes exige aceite e registra a versão e a data no servidor; contas existentes não são bloqueadas. As versões anteriores estão preservadas no histórico Git. Antes de alterar os documentos, preserve a versão anterior e atualize `LEGAL_VERSION` em `utils/legal.ts` e a data exibida nas páginas. Os textos devem ser revisados por profissional jurídico.
 
 ## Status dos pedidos
 
@@ -36,6 +36,8 @@ Novos pedidos exigem um telefone para contato. No painel, após salvar a situaç
 As situações usam nomes adequados à modalidade: pedidos prontos podem estar prontos para retirada, entrega ou serviço à mesa. Para entregas, “Saiu para entrega” é uma etapa separada e deve ser selecionada manualmente; pedidos antigos marcados como prontos não são considerados despachados.
 
 Após enviar um pedido, o cliente pode abrir e salvar o link de acompanhamento, que também é incluído na mensagem do pedido para o WhatsApp. A página consulta a situação a cada 30 segundos enquanto estiver aberta; qualquer pessoa com o link pode ver a situação, nomes, quantidades e fotos dos itens, sem dados pessoais ou observações. Novos pedidos guardam a foto do momento da compra; pedidos antigos usam a foto atual do produto, quando disponível. Se o restaurante alterar o link do cardápio, o endereço antigo de acompanhamento deixará de funcionar.
+
+O histórico guarda neste navegador os últimos 20 pedidos confirmados por restaurante, sem contato, endereço ou observações. Ele não sincroniza entre dispositivos, não recupera pedidos antigos automaticamente e pode ser apagado no cardápio ou nas configurações do navegador. Ao repetir, o cliente confirma a substituição de um carrinho existente, recebe avisos sobre itens, adicionais ou preços alterados e revisa o pedido antes de enviá-lo. Se o link do restaurante mudar, o histórico salvo no endereço anterior não é transferido.
 
 ## Avisos do cardápio
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { cartItemPrice, matchesProductSearch, type CartItem, type Product } from '../../utils/menu'
+import { cartItemPrice, matchesProductSearch, type CartItem, type Product, type PublicRestaurant } from '../../utils/menu'
+import { prepareRepeatOrder, type OrderHistoryEntry } from '../../utils/orderHistory'
 import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
 
 const route = useRoute()
@@ -17,6 +18,7 @@ useHead({
 })
 
 const { items, qtyOf, add, dec, clear, removeSubmitted } = useCart(slug)
+const { entries: history, historyError, loadHistory, rememberOrder, removeOrder, clearHistory } = useOrderHistory(slug)
 const closing = useClosingNotice(() => r.value)
 
 // ---------- lista ----------
@@ -67,6 +69,9 @@ const checkoutNotice = ref('')
 const pendingKey = `cardapio-pending:${slug}`
 const receiptKey = `cardapio-receipt:${slug}`
 const origin = ref('')
+const historyOpen = ref(false)
+const historyNotice = ref('')
+const repeatingId = ref('')
 const trackingPath = computed(() => receipt.value ? orderTrackingPath(slug, receipt.value.id) : '')
 onMounted(() => {
   origin.value = window.location.origin
@@ -112,6 +117,9 @@ async function retryOrder() {
       sessionStorage.removeItem(pendingKey)
     } catch {
       checkoutNotice.value = 'Não foi possível guardar a confirmação neste navegador. Anote os dados antes de recarregar e confirme com o restaurante antes de reenviar.'
+    }
+    if (!rememberOrder(result)) {
+      checkoutNotice.value = `${checkoutNotice.value ? `${checkoutNotice.value} ` : ''}O pedido foi recebido, mas não foi possível salvá-lo no histórico deste navegador.`
     }
   } catch (e: unknown) {
     const data = typeof e === 'object' && e && 'data' in e ? e.data : null
@@ -180,6 +188,69 @@ function closeReceipt() {
   sheet.value = false
 }
 
+function toggleHistory() {
+  historyOpen.value = !historyOpen.value
+  historyNotice.value = ''
+  if (historyOpen.value) loadHistory()
+}
+
+function deleteHistoryOrder(id: string) {
+  if (!confirm('Remover este pedido do histórico deste navegador? O pedido no restaurante não será alterado.')) return
+  historyNotice.value = removeOrder(id) ? 'Pedido removido do histórico deste navegador.' : ''
+}
+
+function deleteAllHistory() {
+  if (!confirm('Limpar o histórico deste restaurante neste navegador? Os pedidos no restaurante não serão alterados.')) return
+  historyNotice.value = clearHistory() ? 'Histórico deste navegador limpo.' : ''
+}
+
+async function repeatOrder(entry: OrderHistoryEntry) {
+  if (repeatingId.value) return
+  historyNotice.value = ''
+  if (pending.value || receipt.value || sending.value) {
+    historyNotice.value = 'Conclua ou confirme o pedido em andamento antes de pedir novamente.'
+    return
+  }
+  repeatingId.value = entry.id
+  let current: PublicRestaurant
+  try {
+    current = await $fetch<PublicRestaurant>(`/api/public/${encodeURIComponent(slug)}`)
+    if (!current || !Array.isArray(current.products)) throw new Error('Cardápio inválido.')
+  } catch {
+    historyNotice.value = 'Não foi possível consultar o cardápio atual. Tente novamente; seu carrinho não foi alterado.'
+    repeatingId.value = ''
+    return
+  }
+  try {
+    if (pending.value || receipt.value || sending.value) {
+      historyNotice.value = 'Conclua ou confirme o pedido em andamento antes de pedir novamente.'
+      return
+    }
+    const prepared = prepareRepeatOrder(entry, current.products)
+    if (!prepared.items.length) {
+      historyNotice.value = 'Nenhum produto deste pedido está disponível no cardápio atual. Seu carrinho não foi alterado.'
+      return
+    }
+    const changes: string[] = []
+    if (items.value.length) changes.push('Seu carrinho atual será substituído.')
+    if (customer.notes) changes.push('A observação atual do pedido será apagada.')
+    if (prepared.unavailableProducts.length) changes.push(`Produtos indisponíveis serão removidos: ${prepared.unavailableProducts.join(', ')}.`)
+    if (prepared.unavailableExtras.length) changes.push(`Adicionais indisponíveis serão removidos: ${prepared.unavailableExtras.join(', ')}.`)
+    if (prepared.changedNames.length) changes.push(`Nomes alterados: ${prepared.changedNames.join(', ')}.`)
+    if (prepared.changedPrices.length) changes.push(`Preços alterados: ${prepared.changedPrices.join(', ')}.`)
+    if (changes.length && !confirm(`${changes.join('\n')}\n\nDeseja continuar e revisar o carrinho?`)) return
+    r.value = current
+    items.value = prepared.items
+    customer.notes = ''
+    formError.value = ''
+    historyOpen.value = false
+    checkoutNotice.value = 'Itens carregados com os preços atuais. As observações anteriores não foram copiadas; revise o pedido antes de enviar.'
+    sheet.value = true
+  } finally {
+    repeatingId.value = ''
+  }
+}
+
 function createOrderId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID().replace(/-/g, '')
   const bytes = new Uint8Array(16)
@@ -219,6 +290,35 @@ function createOrderId() {
     </header>
 
     <main class="menu-body">
+      <section class="customer-history" aria-label="Histórico de pedidos">
+        <button type="button" class="customer-history-toggle" :aria-expanded="historyOpen" aria-controls="customer-history-content" @click="toggleHistory">
+          <span class="customer-history-icon"><AppIcon name="clock" /></span>
+          <span class="customer-history-title"><strong>Meus pedidos</strong><small>Veja pedidos anteriores e peça novamente</small></span>
+          <span class="customer-history-toggle-label">{{ historyOpen ? 'Fechar' : 'Ver histórico' }} <AppIcon name="chevron" :class="{ expanded: historyOpen }" /></span>
+        </button>
+        <div v-if="historyOpen" id="customer-history-content" class="customer-history-content">
+          <p>Os últimos 20 pedidos confirmados neste restaurante ficam somente neste navegador. Quem usa este dispositivo pode vê-los; limpar os dados do navegador apaga o histórico.</p>
+          <p v-if="historyError" class="error" role="alert">{{ historyError }}</p>
+          <p v-if="historyNotice" class="notice" role="status">{{ historyNotice }}</p>
+          <p v-if="!history.length && !historyError" class="customer-history-empty">Ainda não há pedidos salvos. Novos pedidos confirmados aparecerão aqui.</p>
+          <ol v-if="history.length" class="customer-history-list">
+            <li v-for="entry in history" :key="entry.id" class="customer-history-order">
+              <div class="customer-history-order-head">
+                <div><strong>Pedido #{{ entry.id.slice(0, 8).toUpperCase() }}</strong><time :datetime="new Date(entry.createdAt).toISOString()">{{ new Date(entry.createdAt).toLocaleString('pt-BR') }}</time></div>
+                <span>Total anterior <strong>{{ formatBrl(entry.total) }}</strong></span>
+              </div>
+              <ul><li v-for="item in entry.items" :key="item.productId">{{ item.qty }}× {{ item.name }}<small v-if="item.extras.length">Adicionais: {{ item.extras.map((extra) => extra.name).join(', ') }}</small></li></ul>
+              <div class="customer-history-actions">
+                <button type="button" class="btn small primary" :disabled="!!repeatingId" @click="repeatOrder(entry)">{{ repeatingId === entry.id ? 'Consultando cardápio…' : 'Pedir novamente' }}</button>
+                <NuxtLink class="btn small" :to="orderTrackingPath(slug, entry.id)">Acompanhar</NuxtLink>
+                <button type="button" class="btn small ghost" :disabled="!!repeatingId" :aria-label="`Remover pedido ${entry.id.slice(0, 8).toUpperCase()} do histórico`" @click="deleteHistoryOrder(entry.id)">Remover</button>
+              </div>
+            </li>
+          </ol>
+          <p v-if="history.length" class="customer-history-tip">Ao repetir, confira os preços, a disponibilidade e as observações antes de enviar. Dados de contato e observações não são guardados no histórico.</p>
+          <button v-if="history.length || historyError" type="button" class="btn small ghost" :disabled="!!repeatingId" @click="deleteAllHistory">Limpar histórico</button>
+        </div>
+      </section>
       <div class="menu-intro">
         <div><span class="menu-section-kicker">ESCOLHA SEUS FAVORITOS</span><h2>O que vai pedir hoje<span>.</span></h2><p>Explore nosso cardápio e encontre algo para você.</p></div>
         <div class="menu-search">
