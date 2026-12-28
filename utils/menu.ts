@@ -7,7 +7,7 @@ export const RESERVED_SLUGS = [
 ]
 
 export const PLAN_LIMITS = {
-  free: { products: 7 },
+  free: { products: 10 },
   pro: { products: 40 },
 } as const
 export const DEFAULT_BRAND_COLOR = '#b93e48'

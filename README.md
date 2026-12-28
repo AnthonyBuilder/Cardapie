@@ -23,6 +23,8 @@ Após criar um restaurante, o painel apresenta um guia opcional para preencher o
 
 Na aba Cardápio, os produtos aparecem em listas por categoria. Clique em um produto para editar e use **Salvar alterações** no topo para guardar as mudanças.
 
+O plano grátis permite cadastrar até 10 produtos. Se uma conta voltar ao plano grátis com mais produtos, eles permanecem salvos, mas apenas até 10 disponíveis aparecem no cardápio; para salvar alterações, é preciso reduzir a quantidade ou voltar ao Pro.
+
 ## Termos e privacidade
 
 Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novos restaurantes exige aceite e registra a versão e a data no servidor; contas existentes não são bloqueadas. A versão anterior (`2026-12-27`) está preservada no histórico Git. Antes de alterar os documentos, preserve a versão anterior e atualize `LEGAL_VERSION` em `utils/legal.ts` e a data exibida nas páginas. Os textos devem ser revisados por profissional jurídico.

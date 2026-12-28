@@ -85,11 +85,15 @@ test('sanitize: erros de validação', () => {
 })
 
 test('sanitize: limite de produtos do plano grátis', () => {
-  const products = Array.from({ length: 8 }, (_, n) => ({ categoryId: 'cat1abcd', name: 'P' + n, price: 100 }))
+  const products = Array.from({ length: 10 }, (_, n) => ({ categoryId: 'cat1abcd', name: 'P' + n, price: 100 }))
   const input = { name: 'A', categories: [{ id: 'cat1abcd', name: 'C' }], products }
-  assert.throws(() => sanitizeRestaurantInput(input, base()), /até 7 produtos/)
-  assert.doesNotThrow(() => sanitizeRestaurantInput(input, { ...base(), plan: 'pro' }))
+  assert.equal(sanitizeRestaurantInput(input, base()).products.length, 10)
+  const overLimit = { ...input, products: [...products, { categoryId: 'cat1abcd', name: 'P10', price: 100 }] }
+  assert.throws(() => sanitizeRestaurantInput(overLimit, base()), /até 10 produtos/)
+  assert.equal(sanitizeRestaurantInput(overLimit, { ...base(), plan: 'pro' }).products.length, 11)
 
+  const proLimit = { ...input, products: Array.from({ length: 40 }, (_, n) => ({ categoryId: 'cat1abcd', name: 'P' + n, price: 100 })) }
+  assert.equal(sanitizeRestaurantInput(proLimit, { ...base(), plan: 'pro' }).products.length, 40)
   const proInput = { ...input, products: Array.from({ length: 41 }, (_, n) => ({ categoryId: 'cat1abcd', name: 'P' + n, price: 100 })) }
   assert.throws(() => sanitizeRestaurantInput(proInput, { ...base(), plan: 'pro' }), /até 40 produtos/)
 })
@@ -116,21 +120,30 @@ test('cardápios usam a cor padrão sem alterar a cor salva', () => {
 })
 
 test('produtos além do limite gratuito ficam salvos e ocultos na visão pública', () => {
-  const products = Array.from({ length: 10 }, (_, n) => ({
+  const products = Array.from({ length: 12 }, (_, n) => ({
     id: `p${n}abcdef`, categoryId: 'c1', name: `Produto ${n}`, description: '',
     price: 100, image: '', available: true,
   }))
   const free = toPublicView({ ...base(), plan: 'free', products })
-  assert.equal(free.products.length, 7)
+  assert.equal(free.products.length, 10)
+  assert.equal(free.products[9].id, products[9].id)
+  assert.equal(free.products.some((product) => product.id === products[10].id), false)
+  assert.equal(products.length, 12)
 
   const pro = toPublicView({ ...base(), plan: 'pro', products })
-  assert.equal(pro.products.length, 10)
+  assert.equal(pro.products.length, 12)
+
+  const freeWithUnavailable = toPublicView({ ...base(), plan: 'free', products: [
+    { ...products[0], available: false }, ...products.slice(1),
+  ] })
+  assert.equal(freeWithUnavailable.products.length, 10)
+  assert.equal(freeWithUnavailable.products[9].id, products[10].id)
 
   const unavailable = toPublicView({ ...base(), plan: 'pro', products: [
     ...products,
     { id: 'p11abcde', categoryId: 'c1', name: 'Indisponível', description: '', price: 100, image: '', available: false },
   ] })
-  assert.equal(unavailable.products.length, 10)
+  assert.equal(unavailable.products.length, 12)
   assert.equal(unavailable.products.some((product) => product.name === 'Indisponível'), false)
 })
 

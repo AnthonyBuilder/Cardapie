@@ -273,7 +273,7 @@ onMounted(() => {
       <!-- CARDÁPIO -->
       <main v-if="tab === 'cardapio'" ref="setupSection" class="panel-body setup-section menu-editor" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Organize seus produtos por categoria. Toque em um produto para editar seus detalhes.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
-        <p v-if="r.plan === 'free' && r.products.length > 7" class="notice">O plano atual libera 7 produtos no cardápio público. Os outros {{ r.products.length - 7 }} produtos continuam salvos e voltarão a aparecer após o pagamento do Plano Pro.</p>
+        <p v-if="r.plan === 'free' && r.products.length > limit" class="notice">Você tem {{ r.products.length }} produtos cadastrados. O plano gratuito permite até {{ limit }}; reduza a quantidade para salvar alterações ou assine o Pro. Até {{ limit }} produtos disponíveis aparecem no cardápio público.</p>
 
         <p v-if="!r.categories.length" class="prod-empty">Comece criando uma categoria, como Lanches ou Bebidas. Depois, adicione seus produtos.</p>
         <section v-for="(c, ci) in r.categories" :key="c.id" class="card cat-card">
@@ -467,8 +467,8 @@ onMounted(() => {
               </div>
               <span class="account-status">{{ r.plan === 'pro' ? 'Ativo' : 'Limitado' }}</span>
             </div>
-            <p v-if="r.plan === 'pro'">Seu plano inclui até 40 produtos e todas as configurações do painel.</p>
-            <p v-else>Seu plano inclui até 7 produtos no cardápio público.</p>
+            <p v-if="r.plan === 'pro'">Seu plano inclui até {{ limit }} produtos e todas as configurações do painel.</p>
+            <p v-else>Seu plano inclui até {{ limit }} produtos no cardápio público.</p>
             <div class="account-plan-price">
               <strong>{{ r.plan === 'pro' ? 'Pro ativo' : 'R$ 0,00' }}</strong>
               <span>{{ r.plan === 'pro' ? 'Consulte o valor contratado no Mercado Pago.' : '/ enquanto gratuito' }}</span>
@@ -486,12 +486,13 @@ onMounted(() => {
               <strong>{{ r.products.length }}</strong>
               <span>de {{ limit }} disponíveis</span>
             </div>
-            <div class="account-progress" role="progressbar" :aria-valuenow="r.products.length" :aria-valuemin="0" :aria-valuemax="limit">
+            <div class="account-progress" role="progressbar" :aria-valuenow="Math.min(r.products.length, limit)" :aria-valuemin="0" :aria-valuemax="limit" :aria-valuetext="`${r.products.length} produtos cadastrados; limite de ${limit}`">
               <span :style="{ width: `${Math.min(100, (r.products.length / limit) * 100)}%` }" />
             </div>
-            <p v-if="r.plan === 'free' && r.products.length > 7" class="muted">
-              {{ r.products.length - 7 }} produto(s) estão salvo(s) no painel e oculto(s) do público até a renovação.
+            <p v-if="r.plan === 'free' && r.products.length > limit" class="muted">
+              Você tem {{ r.products.length }} produtos cadastrados. Reduza para {{ limit }} para salvar alterações ou assine o Pro.
             </p>
+            <p v-else-if="r.products.length >= limit" class="muted">Você atingiu o limite de produtos do seu plano.</p>
             <p v-else class="muted">
               {{ r.plan === 'pro' ? 'Todos os produtos disponíveis podem aparecer no cardápio.' : 'Você ainda pode cadastrar mais produtos no plano atual.' }}
             </p>
