@@ -137,6 +137,9 @@ before(async () => {
   routes.alerts = await load('server/api/orders/alerts.get.ts')
   routes.report = await load('server/api/orders/report.get.ts')
   routes.patchOrder = await load('server/api/orders/[id].patch.ts')
+  routes.billingPix = await load('server/api/billing/pix.post.ts')
+  routes.billingCheckout = await load('server/api/billing/checkout.post.ts')
+  routes.billingStatus = await load('server/api/billing/status.get.ts')
 })
 
 const rejects = async (p: Promise<unknown>, status: number) => {
@@ -153,6 +156,40 @@ async function login(uid: string, email: string) {
 
 let ownerCookie: Record<string, string>
 let slugA = ''
+
+test('novas cobranças Pro usam R$ 29,90 no Pix e na assinatura', async () => {
+  const { cookie } = await login('billing-owner', 'billing@exemplo.com')
+  await routes.register(ev({ cookies: cookie, body: { name: 'Cobrança', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
+  const restaurant = await routes.getRestaurant(ev({ cookies: cookie }))
+  const requests: { path: string; body: any }[] = []
+  const previousFetch = g.mercadoPagoFetch
+  g.mercadoPagoFetch = async (path: string, options?: { body: unknown }) => {
+    requests.push({ path, body: options?.body })
+    if (path === '/v1/payments') {
+      return { id: 123, transaction_amount: 29.90, point_of_interaction: { transaction_data: { qr_code: 'pix' } } }
+    }
+    if (path === '/v1/payments/123') {
+      return { status: 'pending', transaction_amount: 25.90, external_reference: `billing:${restaurant.id}` }
+    }
+    if (path === '/v1/payments/456') {
+      return { status: 'pending', transaction_amount: 10, external_reference: 'billing:other-restaurant' }
+    }
+    return { id: 'subscription', init_point: 'https://example.com/checkout' }
+  }
+  try {
+    const pix = await routes.billingPix(ev({ cookies: cookie }))
+    await routes.billingCheckout(ev({ cookies: cookie }))
+    assert.equal(requests[0].body.transaction_amount, 29.90)
+    assert.equal(requests[1].body.auto_recurring.transaction_amount, 29.90)
+    assert.equal(pix.amountCents, 2990)
+    const status = await routes.billingStatus(ev({ cookies: cookie, query: { paymentId: '123' } }))
+    assert.equal(status.amountCents, 2590)
+    const otherStatus = await routes.billingStatus(ev({ cookies: cookie, query: { paymentId: '456' } }))
+    assert.equal(otherStatus.amountCents, null)
+  } finally {
+    g.mercadoPagoFetch = previousFetch
+  }
+})
 
 test('sessão Firebase e cadastro criam restaurante', async () => {
   const { e, cookie, needsRestaurant } = await login('owner', 'dono@exemplo.com')

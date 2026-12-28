@@ -1,10 +1,12 @@
+import { PRO_PRICE_CENTS } from '../../../utils/plans'
+
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const origin = getRequestURL(event, { xForwardedHost: true, xForwardedProto: true }).origin
   const payment = await mercadoPagoFetch('/v1/payments', {
     method: 'POST',
     body: {
-      transaction_amount: 25.90,
+      transaction_amount: PRO_PRICE_CENTS / 100,
       description: 'Plano Pro mensal - Cardapie',
       payment_method_id: 'pix',
       notification_url: `${origin}/api/mercadopago/webhook`,
@@ -16,6 +18,7 @@ export default defineEventHandler(async (event) => {
   }) as {
     id?: number
     status?: string
+    transaction_amount?: number
     point_of_interaction?: {
       transaction_data?: { qr_code?: string; qr_code_base64?: string }
     }
@@ -30,6 +33,9 @@ export default defineEventHandler(async (event) => {
   return {
     paymentId: String(payment.id),
     status: payment.status || 'pending',
+    amountCents: typeof payment.transaction_amount === 'number' && Number.isFinite(payment.transaction_amount)
+      ? Math.round(payment.transaction_amount * 100)
+      : null,
     qrCode: transaction.qr_code,
     qrCodeBase64: transaction.qr_code_base64 || '',
   }

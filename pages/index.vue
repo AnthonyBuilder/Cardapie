@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { formatBrl } from '../utils/menu'
+import { PRO_PRICE_CENTS } from '../utils/plans'
+
 const benefits = [
   { label: 'Seu link exclusivo', icon: 'link' },
   { label: 'Pedidos no painel', icon: 'orders' },
@@ -97,7 +100,7 @@ useHead({
         <div class="pricing-intro"><span class="section-kicker">FEITO PARA CRESCER COM VOCÊ</span><h2>Um bom começo<br>é <em>de graça.</em></h2><p>Comece hoje, apresente seus sabores e faça seu negócio chegar mais longe.</p><span class="pricing-flower" aria-hidden="true"><AppIcon name="sparkle" /></span></div>
         <div class="plans">
           <article class="plan-card"><div class="plan-top"><span>PARA COMEÇAR</span><span class="plan-tag">DISPONÍVEL</span></div><h3>Grátis</h3><p class="plan-price">R$ 0 <small>/ para começar</small></p><p>O essencial para colocar seu cardápio no mundo.</p><ul><li><AppIcon name="check" /> Até 7 produtos</li><li><AppIcon name="check" /> Painel de pedidos e Pix manual</li><li><AppIcon name="check" /> Link, QR Code e acompanhamento</li></ul><NuxtLink class="btn primary block" to="/entrar?modo=cadastro">Criar cardápio grátis <AppIcon name="arrow-up-right" /></NuxtLink></article>
-          <article class="plan-card plan-pro"><div class="plan-top"><span>PARA IR ALÉM</span><span class="plan-tag">PARA NEGÓCIOS</span></div><h3>Pro</h3><p class="plan-price">R$ 25,90 <small>/ por mês</small></p><p>Mais possibilidades para o seu restaurante crescer.</p><ul><li><AppIcon name="check" /> Até 40 produtos</li><li><AppIcon name="check" /> Alertas de pedidos no painel</li><li><AppIcon name="check" /> Adicionais para produtos</li><li><AppIcon name="check" /> Relatório dos últimos 30 dias</li><li><AppIcon name="check" /> Tudo do plano Grátis</li></ul><NuxtLink class="btn block" to="/entrar?modo=cadastro">Conhecer o plano Pro <AppIcon name="arrow-up-right" /></NuxtLink></article>
+          <article class="plan-card plan-pro"><div class="plan-top"><span>PARA IR ALÉM</span><span class="plan-tag">PARA NEGÓCIOS</span></div><h3>Pro</h3><p class="plan-price">{{ formatBrl(PRO_PRICE_CENTS) }} <small>/ por mês</small></p><p>Mais possibilidades para o seu restaurante crescer.</p><ul><li><AppIcon name="check" /> Até 40 produtos</li><li><AppIcon name="check" /> Alertas de pedidos no painel</li><li><AppIcon name="check" /> Adicionais para produtos</li><li><AppIcon name="check" /> Relatório dos últimos 30 dias</li><li><AppIcon name="check" /> Tudo do plano Grátis</li></ul><NuxtLink class="btn block" to="/entrar?modo=cadastro">Conhecer o plano Pro <AppIcon name="arrow-up-right" /></NuxtLink></article>
         </div>
       </section>
       <section class="landing-faq wrap">

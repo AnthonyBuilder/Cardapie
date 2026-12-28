@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
+import { formatBrl, PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
 import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
+import { PRO_PRICE_CENTS } from '../../utils/plans'
 import { useClosingNotice } from '~/composables/useClosingNotice'
 
 useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
@@ -180,8 +181,7 @@ const qrCanvas = ref<HTMLCanvasElement | null>(null)
 watch([tab, publicUrl], async () => {
   if (tab.value !== 'divulgar' || !publicUrl.value) return
   await nextTick()
-  const qrPackageName = 'qrcode'
-  const mod: any = await import(/* @vite-ignore */ qrPackageName)
+  const mod: any = await import('qrcode')
   const QR = mod.default || mod
   if (qrCanvas.value) await QR.toCanvas(qrCanvas.value, publicUrl.value, { width: 260, margin: 2 })
 })
@@ -209,7 +209,7 @@ onMounted(() => {
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost panel-secondary" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="menu" /><AppIcon class="panel-external-icon" name="external" /></a>
-      <button v-if="r && r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : 'Assinar Pro · R$ 25,90/mês' }}</button>
+      <button v-if="r && r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : `Assinar Pro · ${formatBrl(PRO_PRICE_CENTS)}/mês` }}</button>
       <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
       <button class="btn ghost panel-secondary" aria-label="Sair" title="Sair" @click="logout"><AppIcon name="logout" /> <span>Sair</span></button>
     </header>
@@ -436,8 +436,8 @@ onMounted(() => {
             <p v-if="r.plan === 'pro'">Seu plano inclui até 40 produtos e todas as configurações do painel.</p>
             <p v-else>Seu plano inclui até 7 produtos no cardápio público.</p>
             <div class="account-plan-price">
-              <strong>{{ r.plan === 'pro' ? 'R$ 25,90' : 'R$ 0,00' }}</strong>
-              <span>{{ r.plan === 'pro' ? '/ por mês' : '/ enquanto gratuito' }}</span>
+              <strong>{{ r.plan === 'pro' ? 'Pro ativo' : 'R$ 0,00' }}</strong>
+              <span>{{ r.plan === 'pro' ? 'Consulte o valor contratado no Mercado Pago.' : '/ enquanto gratuito' }}</span>
             </div>
             <button v-if="r.plan === 'free'" class="btn primary block" :disabled="startingCheckout" @click="startProCheckout">
               {{ startingCheckout ? 'Abrindo checkout…' : 'Assinar Plano Pro' }}

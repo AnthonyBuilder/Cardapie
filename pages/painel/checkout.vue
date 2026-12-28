@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import type { Restaurant } from '../../utils/menu'
+import { formatBrl, type Restaurant } from '../../utils/menu'
+import { PRO_PRICE_CENTS } from '../../utils/plans'
 
 useHead({ title: 'Checkout Pro — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const restaurant = ref<Restaurant | null>(null)
-const payment = ref<{ paymentId: string; status: string; qrCode: string; qrCodeBase64: string } | null>(null)
+const payment = ref<{ paymentId: string; status: string; qrCode: string; qrCodeBase64: string; amountCents?: number | null } | null>(null)
 const error = ref('')
 const loading = ref(true)
 const creating = ref(false)
 const copied = ref(false)
 const paymentStorageKey = 'cardapio-plan-pix'
+const paymentPriceCents = ref<number | null>(null)
 let poll: ReturnType<typeof setInterval> | null = null
 
 async function loadRestaurant() {
@@ -27,11 +29,12 @@ async function loadRestaurant() {
 async function refreshStatus() {
   if (!payment.value) return
   try {
-    const status = await $fetch<{ plan: 'free' | 'pro'; paymentStatus: string }>('/api/billing/status', {
+    const status = await $fetch<{ plan: 'free' | 'pro'; paymentStatus: string; amountCents: number | null }>('/api/billing/status', {
       query: { paymentId: payment.value.paymentId },
     })
     if (restaurant.value) restaurant.value.plan = status.plan
     payment.value.status = status.paymentStatus || payment.value.status
+    paymentPriceCents.value = status.amountCents ?? null
     if (status.plan === 'pro') {
       try { sessionStorage.removeItem(paymentStorageKey) } catch { /* continua */ }
       stopPolling()
@@ -49,6 +52,7 @@ async function createPix() {
   error.value = ''
   try {
     payment.value = await $fetch('/api/billing/pix', { method: 'POST' })
+    paymentPriceCents.value = payment.value?.amountCents ?? null
     try { sessionStorage.setItem(paymentStorageKey, JSON.stringify(payment.value)) } catch { /* continua */ }
     await refreshStatus()
     stopPolling()
@@ -80,7 +84,11 @@ onMounted(async () => {
   if (restaurant.value?.plan === 'free') {
     try {
       const saved = sessionStorage.getItem(paymentStorageKey)
-      if (saved) payment.value = JSON.parse(saved)
+      if (saved) {
+        const savedPayment = JSON.parse(saved)
+        payment.value = savedPayment
+        paymentPriceCents.value = savedPayment.amountCents ?? null
+      }
     } catch { /* gera uma nova cobrança */ }
     if (payment.value) {
       await refreshStatus()
@@ -142,7 +150,8 @@ onBeforeUnmount(() => {
             <span>Plano escolhido</span>
             <h2>Cardapie Pro</h2>
           </div>
-          <strong>R$ 25,90<small>/mês</small></strong>
+          <strong v-if="!payment || paymentPriceCents !== null">{{ formatBrl(paymentPriceCents ?? PRO_PRICE_CENTS) }}<small>/mês</small></strong>
+          <strong v-else>Confira o valor no Pix</strong>
         </div>
 
         <ul class="plan-benefits">

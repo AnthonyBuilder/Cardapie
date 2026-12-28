@@ -1,3 +1,5 @@
+import { PRO_PRICE_CENTS } from '../../../utils/plans'
+
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const origin = getRequestURL(event, { xForwardedHost: true, xForwardedProto: true }).origin
@@ -12,7 +14,7 @@ export default defineEventHandler(async (event) => {
       auto_recurring: {
         frequency: 1,
         frequency_type: 'months',
-        transaction_amount: 25.90,
+        transaction_amount: PRO_PRICE_CENTS / 100,
         currency_id: 'BRL',
       },
     },
