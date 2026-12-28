@@ -942,3 +942,32 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):
   .legal-page { width: min(100% - 28px, 860px); }
   .legal-header { flex-wrap: wrap; }
 }
+
+.tabs { scrollbar-width: thin; scrollbar-color: #d7bfbc transparent; }
+.tabs button { justify-content: flex-start; min-width: 0; padding: 10px; text-align: left; }
+.tabs .panel-nav-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: none; margin: 0; border-radius: 10px; background: #fff8f6; }
+.tabs .panel-nav-icon .app-icon { width: 18px; height: 18px; }
+.tabs .panel-nav-label { display: grid; min-width: 0; gap: 3px; margin: 0; font-size: .82rem; line-height: 1.15; }
+.tabs .panel-nav-label small { color: #806f71; font-size: .66rem; font-weight: 500; }
+.tabs button.on .panel-nav-icon { background: #f9eae8; }
+.panel-body .restaurant-section, .panel-body .share-card, .panel-body .account-usage,
+.panel-body .account-info, .panel-body .account-shortcuts, .orders-panel .order-card,
+.orders-panel .orders-empty { border-color: #f0e2e0; background: #fffaf9; }
+.orders-panel .order-card { box-shadow: 0 5px 18px #5931330d; }
+.orders-panel .order-operation, .orders-panel .order-customer-details { background: #fff; }
+.orders-empty { display: grid; justify-items: center; gap: 8px; }
+.orders-empty p { margin: 0; }
+.orders-empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: #f9eeec; color: #b94a51; }
+.orders-empty-icon .app-icon { width: 22px; height: 22px; }
+.menu-refresh .category { min-width: 0; margin-top: 20px; padding: 20px; border: 1px solid #f0e2e0; border-radius: 18px; background: #fffaf9; }
+.menu-refresh .category-heading { margin: 0 0 15px; }
+@media (max-width: 900px) {
+  .tabs .panel-nav-label small { display: none; }
+  .tabs button { justify-content: center; }
+}
+@media (max-width: 600px) {
+  .tabs button { gap: 6px; padding: 8px 10px; }
+  .tabs .panel-nav-icon { width: 30px; height: 30px; }
+  .tabs .panel-nav-label { font-size: .76rem; }
+  .menu-refresh .category { padding: 14px; border-radius: 15px; }
+}

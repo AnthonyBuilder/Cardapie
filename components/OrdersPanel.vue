@@ -90,8 +90,8 @@ watch(() => props.refresh, () => { void load() })
     </nav>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="!loaded && loading" class="muted">Carregando pedidos…</p>
-    <div v-else-if="loaded && view === 'ativos' && activeOrders.length === 0" class="card orders-empty"><strong>Nenhum pedido ativo.</strong><p>Novos pedidos enviados pelos clientes aparecerão aqui.</p></div>
-    <div v-else-if="loaded && view === 'historico' && historyOrders.length === 0" class="card orders-empty"><strong>Histórico vazio.</strong><p>Pedidos concluídos ou cancelados aparecerão aqui.</p></div>
+    <div v-else-if="loaded && view === 'ativos' && activeOrders.length === 0" class="card orders-empty"><span class="orders-empty-icon"><AppIcon name="orders" /></span><strong>Nenhum pedido ativo.</strong><p>Novos pedidos enviados pelos clientes aparecerão aqui.</p></div>
+    <div v-else-if="loaded && view === 'historico' && historyOrders.length === 0" class="card orders-empty"><span class="orders-empty-icon"><AppIcon name="orders" /></span><strong>Histórico vazio.</strong><p>Pedidos concluídos ou cancelados aparecerão aqui.</p></div>
     <article v-for="order in view === 'ativos' ? activeOrders : historyOrders" :key="order.id" class="card order-card">
       <header class="order-card-header">
         <div class="order-heading">

@@ -263,11 +263,11 @@ onMounted(() => {
       </section>
       <p v-if="closing" class="notice closing-notice" role="status"><AppIcon name="clock" /><span>Fechamento previsto para <strong>{{ closing.time }}</strong>, em até {{ closing.minutes }} {{ closing.minutes === 1 ? 'minuto' : 'minutos' }}. O status não muda automaticamente.</span></p>
       <nav class="tabs" aria-label="Seções do painel">
-        <button :class="{ on: tab === 'cardapio' }" :aria-current="tab === 'cardapio' ? 'page' : undefined" @click="tab = 'cardapio'"><AppIcon name="menu" /> Cardápio</button>
-        <button :class="{ on: tab === 'pedidos' }" :aria-current="tab === 'pedidos' ? 'page' : undefined" @click="tab = 'pedidos'"><AppIcon name="orders" /> Pedidos</button>
-        <button :class="{ on: tab === 'restaurante' }" :aria-current="tab === 'restaurante' ? 'page' : undefined" @click="tab = 'restaurante'"><AppIcon name="store" /> Restaurante</button>
-        <button :class="{ on: tab === 'divulgar' }" :aria-current="tab === 'divulgar' ? 'page' : undefined" @click="tab = 'divulgar'"><AppIcon name="share" /> Divulgar</button>
-        <button :class="{ on: tab === 'conta' }" :aria-current="tab === 'conta' ? 'page' : undefined" @click="tab = 'conta'"><AppIcon name="user" /> Conta</button>
+        <button :class="{ on: tab === 'cardapio' }" :aria-current="tab === 'cardapio' ? 'page' : undefined" @click="tab = 'cardapio'"><span class="panel-nav-icon"><AppIcon name="menu" /></span><span class="panel-nav-label">Cardápio<small>Produtos e categorias</small></span></button>
+        <button :class="{ on: tab === 'pedidos' }" :aria-current="tab === 'pedidos' ? 'page' : undefined" @click="tab = 'pedidos'"><span class="panel-nav-icon"><AppIcon name="orders" /></span><span class="panel-nav-label">Pedidos<small>Acompanhar vendas</small></span></button>
+        <button :class="{ on: tab === 'restaurante' }" :aria-current="tab === 'restaurante' ? 'page' : undefined" @click="tab = 'restaurante'"><span class="panel-nav-icon"><AppIcon name="store" /></span><span class="panel-nav-label">Restaurante<small>Dados e horários</small></span></button>
+        <button :class="{ on: tab === 'divulgar' }" :aria-current="tab === 'divulgar' ? 'page' : undefined" @click="tab = 'divulgar'"><span class="panel-nav-icon"><AppIcon name="share" /></span><span class="panel-nav-label">Divulgar<small>Link e QR Code</small></span></button>
+        <button :class="{ on: tab === 'conta' }" :aria-current="tab === 'conta' ? 'page' : undefined" @click="tab = 'conta'"><span class="panel-nav-icon"><AppIcon name="user" /></span><span class="panel-nav-label">Conta<small>Seu plano e acesso</small></span></button>
       </nav>
 
       <!-- CARDÁPIO -->

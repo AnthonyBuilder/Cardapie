@@ -232,15 +232,15 @@ function createOrderId() {
       <p v-if="query.trim()" class="menu-search-result" role="status">{{ searchCount }} {{ searchCount === 1 ? 'produto encontrado' : 'produtos encontrados' }}</p>
       <nav v-if="!query && r.categories.length > 1" class="menu-categories" aria-label="Categorias do cardápio">
         <span>EXPLORAR</span>
-        <button v-for="s in sections" :key="s.id" class="chip" @click="scrollTo(s.id)">{{ s.name }}</button>
+        <button v-for="s in sections" :key="s.id" class="chip" :aria-label="`Ir para a categoria ${s.name}`" @click="scrollTo(s.id)">{{ s.name }}</button>
       </nav>
       <p v-if="!r.open" class="notice">Estamos fechados agora. Você pode montar o pedido e enviá-lo, e respondemos quando abrirmos.</p>
       <p v-else-if="closing" class="notice closing-notice" role="status"><AppIcon name="clock" /><span>Fechamento previsto para <strong>{{ closing.time }}</strong>, em até {{ closing.minutes }} {{ closing.minutes === 1 ? 'minuto' : 'minutos' }}.</span></p>
       <p v-if="r.products.length === 0" class="menu-empty">O cardápio ainda está sendo montado.</p>
       <p v-else-if="sections.length === 0" class="menu-empty">Nenhum item encontrado para “{{ query }}”.</p>
 
-      <section v-for="s in sections" :id="`cat-${s.id}`" :key="s.id" class="category">
-        <div class="category-heading"><div><span class="menu-section-kicker">PARA EXPLORAR</span><h2>{{ s.name }}</h2></div><span>{{ s.products.length }} {{ s.products.length === 1 ? 'item' : 'itens' }}</span></div>
+      <section v-for="s in sections" :id="`cat-${s.id}`" :key="s.id" class="category" :aria-labelledby="`category-heading-${s.id}`">
+        <div class="category-heading"><div><span class="menu-section-kicker">CATEGORIA</span><h2 :id="`category-heading-${s.id}`">{{ s.name }}</h2></div><span>{{ s.products.length }} {{ s.products.length === 1 ? 'item' : 'itens' }}</span></div>
         <div class="menu-items">
           <article v-for="p in s.products" :key="p.id" class="product" :class="{ out: !p.available }">
             <NuxtLink class="menu-product-image" :to="`/produto/${r.slug}/${p.id}`" :aria-label="`Ver detalhes de ${p.name}`">
