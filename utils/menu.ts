@@ -48,6 +48,11 @@ export interface Restaurant {
 }
 export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt'>
 
+export function matchesProductSearch(product: Pick<Product, 'name' | 'description'>, query: string): boolean {
+  const search = query.trim().toLowerCase()
+  return !search || product.name.toLowerCase().includes(search) || product.description.toLowerCase().includes(search)
+}
+
 export interface CartItem { productId: string; qty: number; note: string; extraIds?: string[] }
 export interface Customer {
   name: string

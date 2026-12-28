@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatBrl, PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
+import { formatBrl, matchesProductSearch, PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
 import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
 import { PRO_PRICE_CENTS } from '../../utils/plans'
 import { useClosingNotice } from '~/composables/useClosingNotice'
@@ -16,6 +16,8 @@ const notice = ref('')
 const error = ref('')
 const startingCheckout = ref(false)
 const openId = ref('') // produto expandido
+const productQuery = ref('')
+const selectedCategory = ref('')
 const uploading = ref(false)
 const accountEmail = ref('')
 const ordersRefresh = ref(0)
@@ -120,9 +122,15 @@ async function startProCheckout() {
 
 // ---------- categorias e produtos ----------
 const productsOf = (categoryId: string) => r.value!.products.filter((p) => p.categoryId === categoryId)
+const filteredProductsOf = (categoryId: string) => productsOf(categoryId).filter((p) =>
+  p.id === openId.value || matchesProductSearch(p, productQuery.value),
+)
 
 function addCategory() {
-  r.value!.categories.push({ id: newId(), name: 'Nova categoria' })
+  const category = { id: newId(), name: 'Nova categoria' }
+  r.value!.categories.push(category)
+  selectedCategory.value = category.id
+  productQuery.value = ''
 }
 function moveCategory(index: number, dir: -1 | 1) {
   const list = r.value!.categories
@@ -133,6 +141,8 @@ function moveCategory(index: number, dir: -1 | 1) {
 function removeCategory(id: string) {
   const n = productsOf(id).length
   if (!confirm(n ? `Excluir a categoria e seus ${n} produto(s)?` : 'Excluir esta categoria?')) return
+  if (selectedCategory.value === id) selectedCategory.value = ''
+  if (productsOf(id).some((p) => p.id === openId.value)) openId.value = ''
   r.value!.categories = r.value!.categories.filter((c) => c.id !== id)
   r.value!.products = r.value!.products.filter((p) => p.categoryId !== id)
 }
@@ -143,11 +153,16 @@ function addProduct(categoryId: string) {
   }
   const p: Product = { id: newId(), categoryId, name: 'Novo item', description: '', price: 0, image: '', available: true }
   r.value!.products.push(p)
+  productQuery.value = ''
   openId.value = p.id
+}
+function changeProductCategory(categoryId: string) {
+  if (selectedCategory.value) selectedCategory.value = categoryId
 }
 function removeProduct(id: string) {
   if (!confirm('Excluir este produto?')) return
   r.value!.products = r.value!.products.filter((p) => p.id !== id)
+  if (openId.value === id) openId.value = ''
 }
 function addExtra(product: Product) {
   product.extras ||= []
@@ -251,11 +266,24 @@ onMounted(() => {
       </nav>
 
       <!-- CARDÁPIO -->
-      <main v-if="tab === 'cardapio'" ref="setupSection" class="panel-body setup-section" tabindex="-1">
+      <main v-if="tab === 'cardapio'" ref="setupSection" class="panel-body setup-section menu-editor" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Organize seus produtos por categoria e salve as alterações no topo da página.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
         <p v-if="r.plan === 'free' && r.products.length > 7" class="notice">O plano atual libera 7 produtos no cardápio público. Os outros {{ r.products.length - 7 }} produtos continuam salvos e voltarão a aparecer após o pagamento do Plano Pro.</p>
 
-        <section v-for="(c, ci) in r.categories" :key="c.id" class="card cat-card">
+        <div class="editor-toolbar">
+          <label for="editor-search">Encontre um produto</label>
+          <div class="search-wrap editor-search">
+            <AppIcon name="search" />
+            <input id="editor-search" v-model="productQuery" type="search" placeholder="Buscar por nome ou descrição…" autocomplete="off">
+          </div>
+          <nav v-if="r.categories.length" class="editor-categories" aria-label="Filtrar produtos por categoria">
+            <button type="button" :class="{ active: !selectedCategory }" :aria-pressed="!selectedCategory" @click="selectedCategory = ''">Todas <span>{{ r.products.length }}</span></button>
+            <button v-for="category in r.categories" :key="category.id" type="button" :class="{ active: selectedCategory === category.id }" :aria-pressed="selectedCategory === category.id" @click="selectedCategory = category.id">{{ category.name || 'Sem nome' }} <span>{{ productsOf(category.id).length }}</span></button>
+          </nav>
+        </div>
+
+        <p v-if="!r.categories.length" class="prod-empty">Comece criando uma categoria para organizar seus produtos.</p>
+        <section v-for="(c, ci) in r.categories" v-show="!selectedCategory || selectedCategory === c.id" :key="c.id" class="card cat-card">
           <div class="cat-head">
             <input v-model="c.name" class="cat-name" maxlength="40" aria-label="Nome da categoria">
             <button class="icon" title="Subir" aria-label="Subir categoria" :disabled="ci === 0" @click="moveCategory(ci, -1)"><AppIcon name="up" /></button>
@@ -264,10 +292,12 @@ onMounted(() => {
           </div>
 
           <p v-if="!productsOf(c.id).length" class="prod-empty">Esta categoria ainda não tem produtos. Adicione o primeiro abaixo.</p>
-          <div v-for="p in productsOf(c.id)" :key="p.id" class="prod">
+          <p v-else-if="!filteredProductsOf(c.id).length" class="prod-empty">Nenhum produto encontrado nesta categoria.</p>
+          <div class="editor-products">
+          <div v-for="p in filteredProductsOf(c.id)" :key="p.id" :class="['prod', { 'is-open': openId === p.id }]">
             <button type="button" class="prod-row" :aria-expanded="openId === p.id" @click="openId = openId === p.id ? '' : p.id">
               <img v-if="p.image" :src="p.image" class="mini" alt="">
-              <div v-else class="mini empty"><AppIcon name="image" /></div>
+              <span v-else class="mini empty"><AppIcon name="image" /></span>
               <span class="grow prod-summary">
                 <strong>{{ p.name || 'Produto sem nome' }}</strong>
                 <span class="prod-summary-meta"><b>{{ formatBrl(p.price) }}</b><span :class="['prod-availability', { unavailable: !p.available }]">{{ p.available ? 'Disponível' : 'Indisponível' }}</span></span>
@@ -289,7 +319,7 @@ onMounted(() => {
                   <input :value="priceToInput(p.price)" inputmode="decimal" @change="p.price = parsePrice(($event.target as HTMLInputElement).value)">
                 </label>
                 <label>Categoria
-                  <select v-model="p.categoryId">
+                  <select v-model="p.categoryId" @change="changeProductCategory(p.categoryId)">
                     <option v-for="cc in r.categories" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
                   </select>
                 </label>
@@ -329,6 +359,7 @@ onMounted(() => {
                 <button type="button" class="btn small danger" @click="removeProduct(p.id)"><AppIcon name="trash" /> Excluir produto</button>
               </div>
             </div>
+          </div>
           </div>
 
           <button class="btn small" @click="addProduct(c.id)"><AppIcon name="plus" /> Adicionar produto</button>

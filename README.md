@@ -21,6 +21,8 @@ Os cardápios públicos usam a cor padrão do Cardapie. Cores personalizadas sal
 
 Após criar um restaurante, o painel apresenta um guia opcional para preencher os dados do restaurante e cadastrar produtos. O guia pode ser fechado e reaberto no painel; as alterações precisam ser salvas no botão no topo.
 
+Na aba Cardápio, use a busca e os filtros de categoria para encontrar produtos e clique em um card para editar. O produto aberto permanece visível durante a busca.
+
 ## Termos e privacidade
 
 Os documentos estão nas páginas `/termos` e `/privacidade`. O cadastro de novos restaurantes exige aceite e registra a versão e a data no servidor; contas existentes não são bloqueadas. A versão anterior (`2026-12-27`) está preservada no histórico Git. Antes de alterar os documentos, preserve a versão anterior e atualize `LEGAL_VERSION` em `utils/legal.ts` e a data exibida nas páginas. Os textos devem ser revisados por profissional jurídico.

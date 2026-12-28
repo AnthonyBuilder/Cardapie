@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cartItemPrice, type CartItem, type Product } from '../../utils/menu'
+import { cartItemPrice, matchesProductSearch, type CartItem, type Product } from '../../utils/menu'
 import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
 
 const route = useRoute()
@@ -26,10 +26,7 @@ function clearSearch() {
   query.value = ''
   void nextTick(() => searchInput.value?.focus())
 }
-const matches = (p: Product) => {
-  const q = query.value.trim().toLowerCase()
-  return !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
-}
+const matches = (p: Product) => matchesProductSearch(p, query.value)
 const sections = computed(() =>
   r.value!.categories
     .map((c) => ({ ...c, products: r.value!.products.filter((p) => p.categoryId === c.id && matches(p)) }))

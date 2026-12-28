@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  slugify, normalizePhone, formatBrl, parsePrice, priceToInput, sanitizeRestaurantInput, toPublicView,
+  slugify, normalizePhone, formatBrl, matchesProductSearch, parsePrice, priceToInput, sanitizeRestaurantInput, toPublicView,
   buildOrderMessage, buildWhatsAppUrl, cartTotal, ValidationError, cleanImage,
   type Restaurant,
 } from '../utils/menu.ts'
@@ -36,6 +36,14 @@ test('preços', () => {
   assert.equal(parsePrice('-5'), 500) // sinal é ignorado, nunca negativo
   assert.equal(priceToInput(1250), '12,50')
   assert.equal(formatBrl(4800), 'R$ 48,00')
+})
+
+test('busca de produtos considera nome e descrição sem diferenciar maiúsculas', () => {
+  const product = { name: 'Pizza da Casa', description: 'Molho de tomate' }
+  assert.equal(matchesProductSearch(product, '  PIZZA '), true)
+  assert.equal(matchesProductSearch(product, 'TOMATE'), true)
+  assert.equal(matchesProductSearch(product, 'hambúrguer'), false)
+  assert.equal(matchesProductSearch(product, '   '), true)
 })
 
 test('sanitize: normaliza e descarta o que é inválido', () => {
