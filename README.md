@@ -21,7 +21,7 @@ Os cardápios públicos usam a cor padrão do Cardapie. Cores personalizadas sal
 
 Após criar um restaurante, o painel apresenta um guia opcional para preencher os dados do restaurante e cadastrar produtos. O guia pode ser fechado e reaberto no painel; as alterações precisam ser salvas no botão no topo.
 
-Na aba Cardápio, use a busca e os filtros de categoria para encontrar produtos e clique em um card para editar. O produto aberto permanece visível durante a busca.
+Na aba Cardápio, os produtos aparecem em listas por categoria. Clique em um produto para editar e use **Salvar alterações** no topo para guardar as mudanças.
 
 ## Termos e privacidade
 
