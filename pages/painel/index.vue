@@ -3,6 +3,7 @@ import { formatBrl, PLAN_LIMITS, type Restaurant, type Product } from '../../uti
 import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
 import { PRO_PRICE_CENTS } from '../../utils/plans'
 import { PAYMENT_OPTIONS, availablePaymentMethods } from '../../utils/payments'
+import { isOpenFoodFactsImage } from '../../utils/openFoodFacts'
 import { useClosingNotice } from '~/composables/useClosingNotice'
 
 useHead({ title: 'Painel — Cardápie', meta: [{ name: 'robots', content: 'noindex' }] })
@@ -29,6 +30,7 @@ const guideOpenButton = ref<HTMLButtonElement | null>(null)
 const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.value)
 const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
 const limit = computed(() => PLAN_LIMITS[r.value?.plan || 'free'].products)
+const photoCreditImage = computed(() => r.value?.products.find((product) => isOpenFoodFactsImage(product.image))?.image)
 
 async function openGuide() {
   showGuide.value = true
@@ -301,6 +303,7 @@ onMounted(() => {
       <!-- CARDÁPIO -->
       <main v-if="tab === 'cardapio'" ref="setupSection" class="panel-body setup-section menu-editor" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Organize seus produtos por categoria. Toque em um produto para editar seus detalhes.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
+        <PhotoCredit :image="photoCreditImage" label="Fotos de produtos" />
         <p v-if="r.plan === 'free' && r.products.length > limit" class="notice">Você tem {{ r.products.length }} produtos cadastrados. O plano gratuito permite até {{ limit }}; reduza a quantidade para salvar alterações ou assine o Pro. Até {{ limit }} produtos disponíveis aparecem no cardápio público.</p>
 
         <p v-if="!r.categories.length" class="prod-empty">Comece criando uma categoria, como Lanches ou Bebidas. Depois, adicione seus produtos.</p>
@@ -335,8 +338,6 @@ onMounted(() => {
               <span class="prod-edit-hint">{{ openId === p.id ? 'Fechar' : 'Editar' }}</span>
               <AppIcon name="chevron" :class="{ expanded: openId === p.id }" />
             </button>
-            <PhotoCredit :image="p.image" class="prod-credit" />
-
             <div :inert="openId !== p.id" :aria-hidden="openId !== p.id">
               <Transition name="disclosure">
                 <div v-if="openId === p.id" class="disclosure-panel">

@@ -460,7 +460,6 @@ textarea { resize: vertical; }
 .cat-add-product p { margin: 0; color: #806f71; font-size: .78rem; }
 .menu-editor .prod { min-width: 0; border-color: #ebd6d1; background: #fffaf9; }
 .menu-editor .prod.is-open { border-color: #d9aaa3; box-shadow: 0 5px 18px #5931330d; }
-.menu-editor .prod-credit { padding: 5px 14px; background: #fff8f5; }
 .menu-editor .prod-row { background: linear-gradient(110deg, #f8eae6, #fff8f4); scroll-margin-top: 120px; }
 .menu-editor .prod-row:hover, .menu-editor .prod.is-open .prod-row { background: linear-gradient(110deg, #f3ded9, #fff3ef); }
 .menu-editor .prod-edit-hint { padding: 5px 9px; border-radius: 8px; background: #f3d9d4; color: #8e3b46; }
