@@ -104,7 +104,7 @@ watch(() => props.refresh, () => { void load() })
         <div class="order-total"><span>Total do pedido</span><strong>{{ formatBrl(order.total) }}</strong></div>
       </header>
       <div class="order-meta">
-        <span class="order-status" :class="`status-${order.status}`">{{ orderStatusLabel(order.status, order.customer.mode) }}</span>
+        <OrderStatusBadge :status="order.status" :mode="order.customer.mode" />
         <span>{{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
         <span :class="{ 'payment-paid': order.paymentStatus === 'pago' }">{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
       </div>

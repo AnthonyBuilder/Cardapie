@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatBrl } from '../utils/menu'
-import { orderStatusLabel, type OrderReceipt } from '../utils/orders'
+import type { OrderReceipt } from '../utils/orders'
 
 const expanded = ref(false)
 const orders = ref<OrderReceipt[]>([])
@@ -74,7 +74,7 @@ function toggle() {
                     <strong class="history-total">{{ formatBrl(order.total) }}</strong>
                   </div>
                   <div class="history-status">
-                    <span>{{ orderStatusLabel(order.status, order.customer.mode) }}</span>
+                    <OrderStatusBadge :status="order.status" :mode="order.customer.mode" />
                     <span>{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
                   </div>
                   <p class="history-customer"><strong>Cliente:</strong> {{ order.customer.name }}</p>
