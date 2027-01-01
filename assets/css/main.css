@@ -806,13 +806,16 @@ textarea { resize: vertical; }
 .orders-empty { text-align: center; padding: 40px 24px; }
 .orders-empty p { margin: 7px 0 0; color: var(--muted); }
 .order-card { display: grid; gap: 16px; }
-.order-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.order-card-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .order-heading { min-width: 0; }
 .order-card-header h3 { margin: 7px 0 2px; font-size: 1.2rem; overflow-wrap: anywhere; }
 .order-card-header time { color: var(--muted); font-size: .78rem; }
-.order-total { display: grid; justify-items: end; gap: 2px; flex: none; text-align: right; }
-.order-total span { color: var(--muted); font-size: .72rem; }
-.order-total strong { color: #aa3843; font-size: 1.2rem; white-space: nowrap; }
+.order-total { display: grid; justify-items: end; gap: 4px; min-width: 154px; max-width: 100%; padding: 11px 16px; border: 1px solid #efccca; border-radius: 12px; background: #fff1ef; text-align: right; }
+.order-total span { color: #815c5e; font-size: .72rem; font-weight: 700; }
+.order-total strong { color: #a92335; font-size: 1.55rem; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .order-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; width: 100%; text-align: left; }
+}
 .order-meta { display: flex; flex-wrap: wrap; gap: 7px; }
 .order-meta span { padding: 5px 9px; border-radius: 8px; background: #f7f2f1; color: #766667; font-size: .75rem; font-weight: 700; }
 .order-meta .order-mode { display: inline-flex; align-items: center; gap: 5px; }
