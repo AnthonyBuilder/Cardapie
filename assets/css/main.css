@@ -757,7 +757,11 @@ textarea { resize: vertical; }
 .order-total strong { color: #aa3843; font-size: 1.2rem; white-space: nowrap; }
 .order-meta { display: flex; flex-wrap: wrap; gap: 7px; }
 .order-meta span { padding: 5px 9px; border-radius: 8px; background: #f7f2f1; color: #766667; font-size: .75rem; font-weight: 700; }
-.order-meta .payment-paid { background: #e9f5ed; color: #26734e; }
+.order-meta .order-mode { display: inline-flex; align-items: center; gap: 5px; }
+.order-mode .app-icon { width: 14px; height: 14px; flex: none; }
+.order-meta .mode-entrega { background: #f0ecfa; color: #59458d; }
+.order-meta .mode-retirada { background: #e3f4f2; color: #176168; }
+.order-meta .mode-mesa { background: #e7f2fa; color: #285d84; }
 .order-customer-details { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 14px; border-radius: 12px; background: #faf7f6; }
 .order-customer-details p { display: grid; gap: 2px; margin: 0; min-width: 0; font-size: .86rem; overflow-wrap: anywhere; }
 .order-customer-details strong { color: var(--muted); font-size: .72rem; }

@@ -1,5 +1,12 @@
 <script setup lang="ts">
+import type { Customer } from '../utils/menu'
 import { ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
+
+const modeIcons = {
+  entrega: 'pin',
+  retirada: 'store',
+  mesa: 'utensils',
+} as const satisfies Record<Customer['mode'], string>
 
 const props = defineProps<{ refresh: number; pro: boolean }>()
 const orders = ref<OrderReceipt[]>([])
@@ -105,8 +112,8 @@ watch(() => props.refresh, () => { void load() })
       </header>
       <div class="order-meta">
         <OrderStatusBadge :status="order.status" :mode="order.customer.mode" />
-        <span>{{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
-        <span :class="{ 'payment-paid': order.paymentStatus === 'pago' }">{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
+        <span class="order-mode" :class="`mode-${order.customer.mode}`"><AppIcon :name="modeIcons[order.customer.mode]" /> {{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
+        <PaymentStatusBadge :status="order.paymentStatus" />
       </div>
       <div class="order-customer-details">
         <p v-if="order.customer.mode === 'entrega'"><strong>Endereço de entrega</strong><span>{{ order.customer.address }}</span></p>

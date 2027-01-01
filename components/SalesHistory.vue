@@ -75,7 +75,7 @@ function toggle() {
                   </div>
                   <div class="history-status">
                     <OrderStatusBadge :status="order.status" :mode="order.customer.mode" />
-                    <span>{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
+                    <PaymentStatusBadge :status="order.paymentStatus" />
                   </div>
                   <p class="history-customer"><strong>Cliente:</strong> {{ order.customer.name }}</p>
                   <ul class="history-items">
