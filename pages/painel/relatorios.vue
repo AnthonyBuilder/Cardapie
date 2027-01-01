@@ -49,7 +49,7 @@ onMounted(() => { void loadRestaurant() })
       <div v-else-if="restaurant?.plan !== 'pro'" class="card">
         <h2>Disponível no plano Pro</h2>
         <p>Assine o Pro para consultar relatórios e registrar despesas.</p>
-        <NuxtLink to="/painel/checkout" class="btn primary">Conhecer o Pro</NuxtLink>
+        <NuxtLink to="/painel/pro" class="btn primary">Conhecer o Pro</NuxtLink>
       </div>
       <template v-else>
         <OrdersReport />

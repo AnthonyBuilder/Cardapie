@@ -1,4 +1,4 @@
-import { ValidationError } from './menu'
+import { buildWhatsAppUrl, formatBrl, ValidationError } from './menu'
 
 export interface Coupon {
   code: string
@@ -19,4 +19,9 @@ export function validateCouponAmount(value: unknown): number {
     throw new ValidationError('Informe um valor válido para o cupom.')
   }
   return value
+}
+
+export function couponWhatsAppUrl(coupon: Pick<Coupon, 'code' | 'amount'>): string {
+  const text = `Você ganhou um cupom de ${formatBrl(coupon.amount)} de desconto para sua próxima compra!\n\nCódigo: ${coupon.code}\n\nInforme o código no carrinho. O cupom é válido para uma utilização.`
+  return buildWhatsAppUrl('', text)
 }

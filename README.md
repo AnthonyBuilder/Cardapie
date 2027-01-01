@@ -35,9 +35,11 @@ Na aba Cardápio, os produtos aparecem em listas por categoria. Clique em um pro
 
 No plano Pro, na edição de um produto, é possível ler o código de barras com a câmera ou digitá-lo e consultar o Open Food Facts. A consulta envia o código ao serviço externo; os dados encontrados são sugestões colaborativas e devem ser revisados antes de aplicá-los e salvar. A câmera exige permissão e HTTPS (ou localhost). Nome, marca e quantidade dependem do catálogo; preço e foto não são importados. O catálogo não contém todos os produtos e o cadastro manual continua disponível nos dois planos. Dados do Open Food Facts estão sujeitos à [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 
+No painel, **Conheça o plano Pro** apresenta os recursos e o valor antes de encaminhar ao checkout Pix.
+
 O plano grátis permite cadastrar até 10 produtos. Se uma conta voltar ao plano grátis com mais produtos, eles permanecem salvos, mas apenas até 10 disponíveis aparecem no cardápio; para salvar alterações, é preciso reduzir a quantidade ou voltar ao Pro.
 
-Em Cardápio, restaurantes dos dois planos podem criar cupons de valor fixo, copiar o código e enviá-lo ao cliente. Cada código pode ser usado uma vez e não tem validade automática. O desconto é limitado ao total do pedido, incluindo entrega; o pedido mínimo continua considerando o subtotal antes do desconto. A consulta no carrinho não reserva o cupom: o uso é confirmado ao enviar o pedido. Um pedido cancelado libera o cupom; se ele já tiver sido usado novamente, o pedido cancelado não poderá ser reativado. Pedidos com total zero devem usar pagamento a combinar.
+Em Restaurante, estabelecimentos dos dois planos podem criar cupons de valor fixo, copiar o código ou compartilhar cupons disponíveis pelo WhatsApp. Cada código pode ser usado uma vez e não tem validade automática. O desconto é limitado ao total do pedido, incluindo entrega; o pedido mínimo continua considerando o subtotal antes do desconto. A consulta no carrinho não reserva o cupom: o uso é confirmado ao enviar o pedido. Um pedido cancelado libera o cupom; se ele já tiver sido usado novamente, o pedido cancelado não poderá ser reativado. Pedidos com total zero devem usar pagamento a combinar.
 
 ## Termos e privacidade
 

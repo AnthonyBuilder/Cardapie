@@ -12,6 +12,7 @@ import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORD
 import { summarizeOrders, summarizeOrderStatuses, summarizePayments, summarizeFinanceChart } from '../utils/reports.ts'
 import type { Expense } from '../utils/management.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
+import { couponWhatsAppUrl } from '../utils/coupons.ts'
 
 const base = (): Restaurant => ({
   id: 'r1', ownerId: 'u1', plan: 'free', slug: 'pizzaria-do-ze', name: 'Pizzaria do Zé', description: '',
@@ -39,6 +40,15 @@ test('preços', () => {
   assert.equal(parsePrice('-5'), 500) // sinal é ignorado, nunca negativo
   assert.equal(priceToInput(1250), '12,50')
   assert.equal(formatBrl(4800), 'R$ 48,00')
+})
+
+test('compartilhamento de cupom prepara mensagem de uso único no WhatsApp', () => {
+  const url = new URL(couponWhatsAppUrl({ code: 'ABCDEF0123456789', amount: 1250 }))
+  assert.equal(url.origin, 'https://wa.me')
+  assert.equal(url.pathname, '/')
+  assert.match(url.searchParams.get('text') || '', /R\$\s*12,50/)
+  assert.match(url.searchParams.get('text') || '', /ABCDEF0123456789/)
+  assert.match(url.searchParams.get('text') || '', /uma utilização/)
 })
 
 test('busca de produtos considera nome e descrição sem diferenciar maiúsculas', () => {

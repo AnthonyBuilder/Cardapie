@@ -14,7 +14,6 @@ const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar' | 'conta'>(r
 const saving = ref(false)
 const notice = ref('')
 const error = ref('')
-const startingCheckout = ref(false)
 const openId = ref('') // produto expandido
 const uploading = ref(false)
 const accountEmail = ref('')
@@ -113,9 +112,9 @@ async function logout() {
   }
 }
 
-async function startProCheckout() {
+async function openProPage() {
   error.value = ''
-  await navigateTo('/painel/checkout')
+  await navigateTo('/painel/pro')
 }
 
 // ---------- categorias e produtos ----------
@@ -245,15 +244,21 @@ onMounted(() => {
 
 <template>
   <div class="panel-page">
-    <header :class="['panel-top', { 'panel-top-with-pro': r?.plan === 'free' }]">
+    <header class="panel-top">
       <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost panel-secondary panel-top-menu" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="menu" /><AppIcon class="panel-external-icon" name="external" /></a>
-      <button v-if="r && r.plan === 'free'" class="btn primary panel-top-pro" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : `Assinar Pro · ${formatBrl(PRO_PRICE_CENTS)}/mês` }}</button>
-      <button class="btn primary panel-top-save" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
+      <button v-if="r && r.plan === 'free'" class="btn primary panel-top-pro" :disabled="saving" @click="openProPage">Conhecer Pro · {{ formatBrl(PRO_PRICE_CENTS) }}/mês</button>
+      <button class="btn primary panel-top-save" :disabled="!dirty || saving" :aria-label="saving ? 'Salvando alterações' : dirty ? 'Salvar alterações' : 'Tudo salvo'" @click="save"><span class="panel-save-desktop">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</span><span class="panel-save-mobile">{{ saving ? 'Salvando…' : dirty ? 'Salvar' : 'Tudo salvo' }}</span></button>
       <button class="btn ghost panel-secondary panel-top-logout" aria-label="Sair" title="Sair" @click="logout"><AppIcon name="logout" /> <span>Sair</span></button>
     </header>
+
+    <button v-if="r && r.plan === 'free'" type="button" class="panel-mobile-pro" :disabled="saving" @click="openProPage">
+      <span class="panel-mobile-pro-icon"><AppIcon name="sparkle" /></span>
+      <span class="panel-mobile-pro-copy"><strong>Conheça o plano Pro</strong><small>Mais recursos para seu restaurante · {{ formatBrl(PRO_PRICE_CENTS) }}/mês</small></span>
+      <AppIcon name="arrow-right" />
+    </button>
 
     <p v-if="!r && !error" class="muted center pad">Carregando…</p>
     <p v-if="error" class="error pad" role="alert">{{ error }}</p>
@@ -341,7 +346,7 @@ onMounted(() => {
                 <div>
                   <strong>Preencha pelo código de barras <span class="resource-tag">PRO</span></strong>
                   <p>Leia ou digite o código e consulte dados do produto para preencher o cadastro.</p>
-                  <NuxtLink to="/painel/checkout" class="btn small">Conhecer o Pro <AppIcon name="arrow-right" /></NuxtLink>
+                  <NuxtLink to="/painel/pro" class="btn small">Conhecer o Pro <AppIcon name="arrow-right" /></NuxtLink>
                 </div>
               </div>
               <div class="prod-fields">
@@ -412,7 +417,6 @@ onMounted(() => {
         </section>
 
         <button class="btn" @click="addCategory"><AppIcon name="plus" /> Nova categoria</button>
-        <CouponManager />
         <section v-if="r.archivedProducts?.length" class="card">
           <h3>Produtos arquivados</h3>
           <p class="muted">Produtos arquivados não aparecem no cardápio. O estoque continua sendo ajustado em cancelamentos.</p>
@@ -428,6 +432,8 @@ onMounted(() => {
       <!-- RESTAURANTE -->
       <main v-else-if="tab === 'restaurante'" ref="setupSection" class="panel-body setup-section" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">TUDO SOBRE VOCÊ</span><h2>Seu restaurante</h2><p>Organize as informações que seus clientes precisam conhecer.</p></div></div>
+
+        <CouponManager />
 
         <section class="card restaurant-section">
           <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="store" /></span><div><h3>Identidade do restaurante</h3><p>Apresente seu negócio no cardápio.</p></div></div>
@@ -525,9 +531,7 @@ onMounted(() => {
               <strong>{{ r.plan === 'pro' ? 'Pro ativo' : 'R$ 0,00' }}</strong>
               <span>{{ r.plan === 'pro' ? 'Consulte o valor contratado no Mercado Pago.' : '/ enquanto gratuito' }}</span>
             </div>
-            <button v-if="r.plan === 'free'" class="btn primary block" :disabled="startingCheckout" @click="startProCheckout">
-              {{ startingCheckout ? 'Abrindo checkout…' : 'Assinar Plano Pro' }}
-            </button>
+            <button v-if="r.plan === 'free'" class="btn primary block" @click="openProPage">Conhecer o plano Pro</button>
             <NuxtLink v-else to="/painel/checkout" class="btn block">Ver ou atualizar plano</NuxtLink>
           </article>
 
