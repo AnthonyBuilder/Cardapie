@@ -344,8 +344,10 @@ function createOrderId() {
       </div>
       <p v-if="query.trim()" class="menu-search-result" role="status">{{ searchCount }} {{ searchCount === 1 ? 'produto encontrado' : 'produtos encontrados' }}</p>
       <nav v-if="!query && r.categories.length > 1" class="menu-categories" aria-label="Categorias do cardápio">
-        <span>EXPLORAR</span>
-        <button v-for="s in sections" :key="s.id" class="chip" :aria-label="`Ir para a categoria ${s.name}`" @click="scrollTo(s.id)">{{ s.name }}</button>
+        <div class="menu-categories-heading"><strong>Categorias</strong><span>Toque para explorar</span></div>
+        <div class="menu-category-list">
+          <button v-for="s in sections" :key="s.id" class="chip" :aria-label="`Ir para a categoria ${s.name}`" @click="scrollTo(s.id)">{{ s.name }} <AppIcon name="arrow-right" /></button>
+        </div>
       </nav>
       <p v-if="!r.open" class="notice">Estamos fechados agora. Você pode montar o pedido e enviá-lo, e respondemos quando abrirmos.</p>
       <p v-else-if="closing" class="notice closing-notice" role="status"><AppIcon name="clock" /><span>Fechamento previsto para <strong>{{ closing.time }}</strong>, em até {{ closing.minutes }} {{ closing.minutes === 1 ? 'minuto' : 'minutos' }}.</span></p>
