@@ -13,6 +13,10 @@ interface Report {
   legacyPayments: number
   expenseTotal: number
   expenses: Expense[]
+  financeChart: {
+    weekly: { key: string; label: string; revenue: number; expenses: number }[]
+    monthly: { key: string; label: string; revenue: number; expenses: number }[]
+  }
   orderStatuses: { status: string; label: string; count: number }[]
   orderPayments: { method: 'pix' | 'combinar'; status: 'pendente' | 'pago'; count: number; total: number }[]
 }
@@ -26,6 +30,13 @@ const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
 const expanded = ref(true)
+const chartGranularity = ref<'weekly' | 'monthly'>('monthly')
+const chartPoints = computed(() => report.value?.financeChart?.[chartGranularity.value] ?? [])
+const chartMax = computed(() => {
+  const values = chartPoints.value.flatMap((point) => [point.revenue, point.expenses])
+  return Math.max(1, ...values)
+})
+const chartHeight = (value: number) => `${Math.max(value ? 8 : 2, Math.round(value / chartMax.value * 100))}%`
 const message = (e: unknown, fallback: string) => {
   const data = typeof e === 'object' && e && 'data' in e ? e.data : null
   return typeof data === 'object' && data && 'statusMessage' in data && typeof data.statusMessage === 'string'
@@ -145,6 +156,33 @@ onMounted(() => { void loadReport() })
           </div>
           <p v-if="report.legacyPayments" class="report-explanation report-legacy"><AppIcon name="clock" /> <span>{{ report.legacyPayments }} pagamento(s) antigo(s) sem data de confirmação usam a data do pedido como aproximação.</span></p>
         </section>
+        <section class="report-section report-chart-section" aria-labelledby="report-chart-title">
+          <div class="report-section-heading report-chart-heading">
+            <div><h3 id="report-chart-title">Gráfico financeiro</h3><p>Recebimentos confirmados e despesas por período</p></div>
+            <div class="chart-switch" aria-label="Agrupamento do gráfico">
+              <button type="button" :class="{ active: chartGranularity === 'weekly' }" :aria-pressed="chartGranularity === 'weekly'" @click="chartGranularity = 'weekly'">Semanal</button>
+              <button type="button" :class="{ active: chartGranularity === 'monthly' }" :aria-pressed="chartGranularity === 'monthly'" @click="chartGranularity = 'monthly'">Mensal</button>
+            </div>
+          </div>
+          <div class="finance-chart">
+            <div class="chart-legend" aria-hidden="true">
+              <span><i class="legend-revenue"></i>Recebimentos</span>
+              <span><i class="legend-expense"></i>Despesas</span>
+            </div>
+            <div v-if="!chartPoints.length" class="report-empty">Nenhum período disponível para o gráfico.</div>
+            <div v-else class="chart-scroll" role="img" :aria-label="`Gráfico ${chartGranularity === 'weekly' ? 'semanal' : 'mensal'} de recebimentos e despesas`">
+              <div class="chart-bars" :style="{ '--chart-count': chartPoints.length }">
+                <div v-for="point in chartPoints" :key="point.key" class="chart-column">
+                  <div class="chart-values">
+                    <span class="chart-bar revenue" :style="{ height: chartHeight(point.revenue) }" :title="`Recebimentos: ${formatBrl(point.revenue)}`"></span>
+                    <span class="chart-bar expense" :style="{ height: chartHeight(point.expenses) }" :title="`Despesas: ${formatBrl(point.expenses)}`"></span>
+                  </div>
+                  <span class="chart-label">{{ point.label }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
         <div class="report-details-grid">
           <section class="report-detail-card" aria-labelledby="report-payments-title">
             <div class="report-detail-heading">
@@ -243,6 +281,24 @@ onMounted(() => { void loadReport() })
 .report-explanation { margin: 0; color: #806f71; font-size: .76rem; line-height: 1.5; }
 .report-legacy { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 9px; background: #fbf6ef; color: #735e43; }
 .report-legacy .app-icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.report-chart-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chart-switch { display: inline-flex; padding: 3px; border: 1px solid #eadbd9; border-radius: 9px; background: #fff; }
+.chart-switch button { padding: 7px 10px; border: 0; border-radius: 7px; background: transparent; color: #806f71; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.chart-switch button.active { background: #b94a51; color: #fff; }
+.finance-chart { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid #f0e6e5; border-radius: 14px; background: #fff; }
+.chart-legend { display: flex; justify-content: flex-end; gap: 14px; color: #806f71; font-size: .68rem; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 9px; height: 9px; border-radius: 3px; }
+.legend-revenue { background: #3f8a64; }
+.legend-expense { background: #c96b70; }
+.chart-scroll { min-width: 0; overflow-x: auto; }
+.chart-bars { display: grid; grid-template-columns: repeat(var(--chart-count), minmax(38px, 1fr)); align-items: end; gap: 8px; min-width: max(100%, calc(var(--chart-count) * 38px)); height: 190px; padding-top: 8px; }
+.chart-column { display: grid; grid-template-rows: 150px 24px; align-items: end; gap: 6px; min-width: 0; text-align: center; }
+.chart-values { display: flex; align-items: end; justify-content: center; gap: 4px; height: 150px; border-bottom: 1px solid #eadfdd; }
+.chart-bar { display: block; width: min(16px, 38%); min-height: 2px; border-radius: 5px 5px 0 0; transition: height .18s ease; }
+.chart-bar.revenue { background: #3f8a64; }
+.chart-bar.expense { background: #c96b70; }
+.chart-label { color: #806f71; font-size: .62rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .report-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .report-detail-card { min-width: 0; padding: 18px; border: 1px solid #f0e6e5; border-radius: 14px; background: #fff; }
 .report-detail-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 15px; }

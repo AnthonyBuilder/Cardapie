@@ -10,6 +10,10 @@ export interface Expense {
   occurredAt: number
 }
 
+export function brazilDateKey(time: number): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(time)
+}
+
 export function brazilDayStart(value: unknown): number {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new ValidationError('Informe uma data válida.')
   const date = new Date(`${value}T03:00:00.000Z`)

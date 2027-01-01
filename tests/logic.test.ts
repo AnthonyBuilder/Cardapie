@@ -10,6 +10,8 @@ import { useOrderHistory } from '../composables/useOrderHistory.ts'
 import { historyEntryFromReceipt, parseOrderHistory, prepareRepeatOrder } from '../utils/orderHistory.ts'
 import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
 import { summarizeOrders, summarizeOrderStatuses } from '../utils/reports.ts'
+import { summarizeFinanceChart } from '../utils/reports.ts'
+import type { Expense } from '../utils/management.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
 
 const base = (): Restaurant => ({
@@ -398,5 +400,27 @@ test('situações do relatório incluem cancelados e categorias sem pedidos', ()
     ['novo', 2], ['preparo', 0], ['pronto', 0], ['saiu_entrega', 0], ['concluido', 0], ['cancelado', 1],
   ])
   assert.ok(summarizeOrderStatuses([]).every(({ count }) => count === 0))
+})
+
+test('gráfico financeiro agrega recebimentos e despesas por semana e mês', () => {
+  const since = new Date('2027-01-01T03:00:00.000Z').getTime()
+  const until = new Date('2027-02-28T02:59:59.000Z').getTime()
+  const orders = [
+    { status: 'concluido', total: 1500, paymentStatus: 'pago', createdAt: new Date('2027-01-04T15:00:00.000Z').getTime(), paidAt: new Date('2027-01-04T15:00:00.000Z').getTime() },
+    { status: 'cancelado', total: 9000, paymentStatus: 'pago', createdAt: new Date('2027-01-10T15:00:00.000Z').getTime(), paidAt: new Date('2027-01-10T15:00:00.000Z').getTime() },
+  ]
+  const expenses: Expense[] = [
+    { id: 'e1', description: 'Energia', amount: 400, date: '2027-01-05', occurredAt: new Date('2027-01-05T03:00:00.000Z').getTime() },
+    { id: 'e2', description: 'Fornecedor', amount: 800, date: '2027-02-10', occurredAt: new Date('2027-02-10T03:00:00.000Z').getTime() },
+  ]
+  const weekly = summarizeFinanceChart(orders, expenses, since, until, 'weekly')
+  const january = weekly.find((point) => point.key === '2027-01-04')
+  assert.equal(january?.revenue, 1500)
+  assert.equal(january?.expenses, 400)
+  const monthly = summarizeFinanceChart(orders, expenses, since, until, 'monthly')
+  assert.deepEqual(monthly.map(({ label, revenue, expenses: expenseTotal }) => ({ label, revenue, expenses: expenseTotal })), [
+    { label: 'jan.', revenue: 1500, expenses: 400 },
+    { label: 'fev.', revenue: 0, expenses: 800 },
+  ])
 })
 

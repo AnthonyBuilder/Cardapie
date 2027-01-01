@@ -1,4 +1,5 @@
 import { ORDER_STATUSES, type Order } from './orders'
+import { brazilDateKey, type Expense } from './management'
 
 export function summarizeOrderStatuses(orders: Pick<Order, 'status'>[]) {
   return Object.entries(ORDER_STATUSES).map(([status, label]) => ({
@@ -44,4 +45,57 @@ export function summarizeOrderPayments(orders: Pick<Order, 'status' | 'total' | 
       return { method, status, count: selected.length, total: selected.reduce((sum, order) => sum + order.total, 0) }
     }),
   )
+}
+
+export function summarizeFinanceChart(
+  paymentOrders: Pick<Order, 'status' | 'total' | 'paymentStatus' | 'paidAt' | 'createdAt'>[],
+  expenses: Expense[],
+  since: number,
+  until: number,
+  granularity: 'weekly' | 'monthly',
+) {
+  const parseKey = (key: string) => new Date(`${key}T12:00:00.000Z`)
+  const bucketKey = (time: number) => {
+    const dateKey = brazilDateKey(time)
+    if (granularity === 'monthly') return dateKey.slice(0, 7)
+    const date = parseKey(dateKey)
+    date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
+    return date.toISOString().slice(0, 10)
+  }
+
+  const points = new Map<string, { revenue: number; expenses: number }>()
+  for (const order of paymentOrders) {
+    if (order.status === 'cancelado' || order.paymentStatus !== 'pago') continue
+    const date = order.paidAt ?? order.createdAt
+    if (date < since || date > until) continue
+    const key = bucketKey(date)
+    const point = points.get(key) ?? { revenue: 0, expenses: 0 }
+    point.revenue += order.total
+    points.set(key, point)
+  }
+  for (const expense of expenses) {
+    const key = granularity === 'monthly' ? expense.date.slice(0, 7) : bucketKey(expense.occurredAt)
+    const point = points.get(key) ?? { revenue: 0, expenses: 0 }
+    point.expenses += expense.amount
+    points.set(key, point)
+  }
+
+  const startKey = brazilDateKey(since)
+  const endKey = brazilDateKey(until)
+  const start = parseKey(granularity === 'monthly' ? `${startKey.slice(0, 7)}-01` : startKey)
+  if (granularity === 'weekly') start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7))
+  const end = parseKey(granularity === 'monthly' ? `${endKey.slice(0, 7)}-01` : endKey)
+  const result: { key: string; label: string; revenue: number; expenses: number }[] = []
+
+  for (let cursor = new Date(start); cursor <= end;) {
+    const key = granularity === 'monthly' ? cursor.toISOString().slice(0, 7) : cursor.toISOString().slice(0, 10)
+    const point = points.get(key) ?? { revenue: 0, expenses: 0 }
+    const label = granularity === 'monthly'
+      ? new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' }).format(cursor)
+      : `${String(cursor.getUTCDate()).padStart(2, '0')}/${String(cursor.getUTCMonth() + 1).padStart(2, '0')}`
+    result.push({ key, label, ...point })
+    if (granularity === 'monthly') cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1, 12))
+    else cursor = new Date(cursor.getTime() + 7 * 86_400_000)
+  }
+  return result
 }
