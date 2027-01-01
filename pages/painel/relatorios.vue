@@ -51,7 +51,10 @@ onMounted(() => { void loadRestaurant() })
         <p>Assine o Pro para consultar relatórios e registrar despesas.</p>
         <NuxtLink to="/painel/checkout" class="btn primary">Conhecer o Pro</NuxtLink>
       </div>
-      <OrdersReport v-else />
+      <template v-else>
+        <OrdersReport />
+        <SalesHistory />
+      </template>
     </main>
   </div>
 </template>
