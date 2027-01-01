@@ -33,6 +33,8 @@ Após criar um restaurante, o painel apresenta um guia opcional para preencher o
 
 Na aba Cardápio, os produtos aparecem em listas por categoria. Clique em um produto para editar e use **Salvar alterações** no topo para guardar as mudanças.
 
+Na edição de um produto, é possível ler o código de barras com a câmera ou digitá-lo e consultar o Open Food Facts. A consulta envia o código ao serviço externo; os dados encontrados são sugestões colaborativas e devem ser revisados antes de aplicá-los e salvar. A câmera exige permissão e HTTPS (ou localhost). Nome, marca e quantidade dependem do catálogo; preço e foto não são importados. O catálogo não contém todos os produtos e o cadastro manual continua disponível. Dados do Open Food Facts estão sujeitos à [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+
 O plano grátis permite cadastrar até 10 produtos. Se uma conta voltar ao plano grátis com mais produtos, eles permanecem salvos, mas apenas até 10 disponíveis aparecem no cardápio; para salvar alterações, é preciso reduzir a quantidade ou voltar ao Pro.
 
 ## Termos e privacidade

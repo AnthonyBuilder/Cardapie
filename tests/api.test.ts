@@ -142,6 +142,7 @@ before(async () => {
   routes.billingStatus = await load('server/api/billing/status.get.ts')
   routes.expenseCreate = await load('server/api/expenses/index.post.ts')
   routes.expenseDelete = await load('server/api/expenses/[id].delete.ts')
+  routes.barcode = await load('server/api/products/barcode.post.ts')
 })
 
 const rejects = async (p: Promise<unknown>, status: number) => {
@@ -219,6 +220,35 @@ test('contas existentes sem registro de aceite mantêm acesso', async () => {
   const { cookie, needsRestaurant } = await login('legacy', 'legacy@exemplo.com')
   assert.equal(needsRestaurant, false)
   assert.equal((await routes.me(ev({ cookies: cookie }))).user.email, 'legacy@exemplo.com')
+})
+
+test('consulta de código de barras exige sessão e trata resultados e falhas do catálogo', async () => {
+  const originalFetch = globalThis.fetch
+  let requests = 0
+  try {
+    globalThis.fetch = async (input, init) => {
+      requests++
+      assert.match(String(input), /\/3274080005003\.json/)
+      assert.match(String((init?.headers as Record<string, string>)['User-Agent']), /^Cardapie\//)
+      return Response.json({ status: 'success', product: { product_name_pt: 'Água', product_name: 'Water', brands: 'Marca', quantity: '1,5 L' } })
+    }
+    await rejects(routes.barcode(ev({ body: { code: '3274080005003' } })), 401)
+    await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '327/408' } })), 400)
+    assert.equal(requests, 0)
+    const event = ev({ cookies: ownerCookie, body: { code: '3274080005003' } })
+    assert.deepEqual(await routes.barcode(event), { name: 'Água', description: 'Marca: Marca · Quantidade: 1,5 L' })
+    assert.equal(event.headers['Cache-Control'], 'no-store')
+    globalThis.fetch = async () => new Response(null, { status: 404 })
+    await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 404)
+    globalThis.fetch = async () => Response.json({ status: 'success', product: { brands: 'Marca' } })
+    await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 404)
+    globalThis.fetch = async () => new Response(null, { status: 503 })
+    await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 503)
+    globalThis.fetch = async () => { throw new Error('Rede indisponível') }
+    await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 502)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
 })
 
 test('relatório exige Pro e considera somente pedidos do restaurante no período', async () => {

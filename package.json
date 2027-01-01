@@ -10,6 +10,7 @@
     "test": "node --test --experimental-strip-types --import ./tests/bootstrap.mjs tests/logic.test.ts tests/api.test.ts"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
     "firebase": "^11.10.0",
     "firebase-admin": "^13.4.0",
     "nuxt": "^3.21.0",
