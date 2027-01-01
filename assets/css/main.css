@@ -1036,3 +1036,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):
   .panel-page .tabs .panel-nav-label { display: block; font-size: clamp(.57rem, 2.8vw, .68rem); overflow-wrap: anywhere; }
   .menu-refresh .category { padding: 14px; border-radius: 15px; }
 }
+@media (max-width: 420px) {
+  .panel-page .tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .panel-page .tabs button { grid-column: span 2; }
+  .panel-page .tabs button:nth-child(n + 4) { grid-column: span 3; }
+  .panel-page .tabs .panel-nav-label { font-size: .72rem; }
+}
