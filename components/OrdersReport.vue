@@ -80,7 +80,7 @@ onMounted(() => { void loadReport() })
 </script>
 
 <template>
-  <section class="card report-card">
+  <section class="card report-card management-card" :class="{ 'is-expanded': expanded }">
     <button type="button" class="report-toggle" :aria-expanded="expanded" aria-controls="orders-report-details" @click="expanded = !expanded">
       <span class="report-heading-wrap">
         <span class="report-heading-icon"><AppIcon name="chart" /></span>
@@ -207,7 +207,7 @@ onMounted(() => { void loadReport() })
 
 <style scoped>
 .report-card { padding: 0; overflow: hidden; }
-.report-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 22px 24px; border: 0; background: linear-gradient(110deg, #fff, #fff8f6); color: var(--fg); text-align: left; cursor: pointer; }
+.report-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 22px 24px; border: 0; background: transparent; color: var(--fg); text-align: left; cursor: pointer; }
 .report-heading-wrap { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .report-heading-icon, .report-detail-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #fae9e7; color: #b94a51; }
 .report-heading-icon .app-icon { width: 22px; height: 22px; }

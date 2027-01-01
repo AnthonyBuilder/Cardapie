@@ -38,7 +38,7 @@ function toggle() {
 </script>
 
 <template>
-  <section class="card sales-history">
+  <section class="card sales-history management-card" :class="{ 'is-expanded': expanded }">
     <button type="button" class="history-toggle" :aria-expanded="expanded" aria-controls="sales-history-details" @click="toggle">
       <span class="history-heading-wrap">
         <span class="history-icon"><AppIcon name="orders" /></span>
@@ -99,7 +99,7 @@ function toggle() {
 
 <style scoped>
 .sales-history { padding: 0; overflow: hidden; }
-.history-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 22px 24px; border: 0; background: linear-gradient(110deg, #fff, #fff8f6); color: var(--fg); text-align: left; cursor: pointer; }
+.history-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 22px 24px; border: 0; background: transparent; color: var(--fg); text-align: left; cursor: pointer; }
 .history-heading-wrap { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .history-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #fae9e7; color: #b94a51; }
 .history-icon .app-icon { width: 22px; height: 22px; }

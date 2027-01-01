@@ -202,7 +202,17 @@ textarea { resize: vertical; }
 .disclosure-enter-active, .disclosure-leave-active { overflow: hidden; transition: grid-template-rows .24s ease, opacity .2s ease; }
 .disclosure-enter-from, .disclosure-leave-to { grid-template-rows: 0fr; opacity: 0; }
 .disclosure-enter-active > .disclosure-inner, .disclosure-leave-active > .disclosure-inner, .faq-answer > div { min-height: 0; overflow: hidden; }
+.management-card {
+  background-color: #fff;
+  background-image: radial-gradient(ellipse at center, rgba(248, 216, 210, .55), transparent 70%), linear-gradient(to bottom, #fff9f8, #fff 240px);
+  background-size: 80% 260px, 100% 100%;
+  background-position: 100% 0, 0 0;
+  background-repeat: no-repeat;
+}
+.management-card.is-expanded { background-position: 0 0, 0 0; }
+.management-card > button:focus-visible { outline-offset: -4px; }
 @media (prefers-reduced-motion: no-preference) {
+  .management-card { transition: background-position .5s ease; }
   .faq-list details[open] .faq-answer { animation: disclosure-open .24s ease; }
   @keyframes disclosure-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 }
