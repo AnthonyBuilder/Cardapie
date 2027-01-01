@@ -1,5 +1,6 @@
 import { buildWhatsAppUrl, formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type ProductExtra, type Restaurant } from './menu'
 import { normalizeCouponCode, type Coupon } from './coupons'
+import { availablePaymentMethods, isConfigurablePaymentMethod, paymentMethodLabel, type PaymentMethod } from './payments'
 
 export const ORDER_STATUSES = {
   novo: 'Pedido recebido',
@@ -10,7 +11,6 @@ export const ORDER_STATUSES = {
   cancelado: 'Pedido cancelado',
 } as const
 export type OrderStatus = keyof typeof ORDER_STATUSES
-export type PaymentMethod = 'pix' | 'combinar'
 export type PaymentStatus = 'pendente' | 'pago'
 
 export function orderStatusLabel(status: OrderStatus, mode?: Customer['mode']): string {
@@ -99,7 +99,7 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   const notes = text(c.notes, 160, 'Observação')
   if (c.mode === 'entrega' && !address) throw new ValidationError('Informe o endereço de entrega.')
   if (c.mode === 'mesa' && !table) throw new ValidationError('Informe o número da mesa.')
-  if (data.paymentMethod !== 'pix' && data.paymentMethod !== 'combinar') throw new ValidationError('Escolha uma forma de pagamento.')
+  if (data.paymentMethod !== 'sem_pagamento' && !isConfigurablePaymentMethod(data.paymentMethod)) throw new ValidationError('Escolha uma forma de pagamento.')
   if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > 100) throw new ValidationError('O pedido deve conter de 1 a 100 itens diferentes.')
   const products = new Map(restaurant.products.map((p) => [p.id, p]))
   const seen = new Set<string>()
@@ -136,6 +136,11 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   const discount = couponCode && coupon ? Math.min(coupon.amount, subtotal + deliveryFee) : 0
   const total = subtotal + deliveryFee - discount
   if (data.paymentMethod === 'pix' && total <= 0) throw new ValidationError('O valor do Pix deve ser maior que zero.')
+  if (data.paymentMethod === 'sem_pagamento') {
+    if (total !== 0) throw new ValidationError('Esta opção só está disponível para pedidos sem valor a pagar.')
+  } else if (!availablePaymentMethods(restaurant).includes(data.paymentMethod)) {
+    throw new OrderConflict('A forma de pagamento escolhida não está disponível. Atualize o cardápio.')
+  }
   if (!Number.isSafeInteger(data.expectedTotal) || data.expectedTotal !== total) {
     throw new OrderConflict('Os valores mudaram. Selecione "Editar pedido" e atualize o cardápio.')
   }
@@ -168,7 +173,7 @@ export function orderWhatsAppMessage(order: OrderReceipt, trackingUrl: string): 
   if (order.deliveryFee) lines.push(`Taxa de entrega: ${formatBrl(order.deliveryFee)}`)
   if (order.discount) lines.push(`Desconto do cupom: -${formatBrl(order.discount)}`)
   lines.push(`*Total: ${formatBrl(order.total)}*`)
-  lines.push(`Pagamento: ${order.paymentMethod === 'pix' ? 'Pix (confirmar com o restaurante)' : 'Combinar com o restaurante'}`)
+  lines.push(`Pagamento: ${paymentMethodLabel(order.paymentMethod)}${order.paymentMethod === 'pix' ? ' (confirmar com o restaurante)' : ''}`)
   if (order.customer.notes) lines.push(`Observações: ${order.customer.notes}`)
   lines.push('', `Acompanhe o pedido: ${trackingUrl}`)
   return lines.join('\n')

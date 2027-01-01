@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { CartItem, PublicRestaurant, Product } from '../../utils/menu'
 import { cartItemPrice, cartTotal, formatBrl, normalizePhone, buildWhatsAppUrl } from '../../utils/menu'
-import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
+import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest } from '../../utils/orders'
+import { availablePaymentMethods, type ConfigurablePaymentMethod } from '../../utils/payments'
 
 const route = useRoute()
 const slug = String(route.params.slug)
@@ -29,7 +30,8 @@ const customer = reactive({
   name: '', phone: '', email: '', mode: 'retirada' as 'retirada' | 'entrega' | 'mesa',
   address: '', table: '', notes: '',
 })
-const paymentMethod = ref<PaymentMethod>('combinar')
+const paymentMethods = computed(() => availablePaymentMethods(restaurant.value!))
+const paymentMethod = ref<ConfigurablePaymentMethod | ''>(paymentMethods.value[0] ?? '')
 const error = ref('')
 const historyWarning = ref('')
 const sending = ref(false)
@@ -100,7 +102,10 @@ async function submit() {
   if (restaurant.value!.minimumOrder > 0 && subtotal.value < restaurant.value!.minimumOrder) {
     return (error.value = `Pedido mínimo de ${formatBrl(restaurant.value!.minimumOrder)}.`)
   }
-  if (paymentMethod.value === 'pix' && checkoutTotal.value <= 0) return (error.value = 'O valor do Pix deve ser maior que zero.')
+  const selectedPayment = checkoutTotal.value === 0 ? 'sem_pagamento' : paymentMethod.value
+  if (!selectedPayment || (selectedPayment !== 'sem_pagamento' && !paymentMethods.value.includes(selectedPayment))) {
+    return (error.value = 'Escolha uma forma de pagamento disponível.')
+  }
 
   const request: OrderRequest = {
     id: createOrderId(),
@@ -110,7 +115,7 @@ async function submit() {
       expectedExtras: (product.extras || []).filter((extra) => item.extraIds?.includes(extra.id)).map(({ id, price }) => ({ id, price })),
     })),
     expectedTotal: checkoutTotal.value,
-    paymentMethod: paymentMethod.value,
+    paymentMethod: selectedPayment,
     ...(coupon.value ? { couponCode: coupon.value.code } : {}),
   }
   pending.value = request
@@ -221,14 +226,9 @@ function discardPending() {
           <label>Observações <input v-model="customer.notes" maxlength="160" placeholder="Troco, alergias…"></label>
         </div>
 
-        <fieldset class="payment-methods checkout-card">
-          <legend>Forma de pagamento</legend>
-          <label><input v-model="paymentMethod" type="radio" value="combinar"> Pagar no local / combinar com o restaurante</label>
-          <label v-if="restaurant.pixKey">
-            <input v-model="paymentMethod" type="radio" value="pix">
-            Pix com confirmação manual
-          </label>
-        </fieldset>
+        <div class="checkout-card">
+          <PaymentMethodPicker v-model="paymentMethod" :methods="paymentMethods" :total="checkoutTotal" />
+        </div>
         <div class="checkout-card">
           <CouponInput v-model:coupon="coupon" :slug="slug" :disabled="sending" @busy="couponLoading = $event" />
         </div>

@@ -9,7 +9,8 @@ import { useCart } from '../composables/useCart.ts'
 import { useOrderHistory } from '../composables/useOrderHistory.ts'
 import { historyEntryFromReceipt, parseOrderHistory, prepareRepeatOrder } from '../utils/orderHistory.ts'
 import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
-import { summarizeOrders, summarizeOrderStatuses, summarizePayments, summarizeFinanceChart } from '../utils/reports.ts'
+import { summarizeOrders, summarizeOrderStatuses, summarizeOrderPayments, summarizePayments, summarizeFinanceChart } from '../utils/reports.ts'
+import { paymentMethodLabel } from '../utils/payments.ts'
 import type { Expense } from '../utils/management.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
 import { couponWhatsAppUrl } from '../utils/coupons.ts'
@@ -95,6 +96,32 @@ test('sanitize: erros de validação', () => {
   assert.throws(() => sanitizeRestaurantInput({ name: 'A', slug: 'ab' }, base()), /pelo menos 3/)
   assert.throws(() => sanitizeRestaurantInput({ name: 'A', whatsapp: '12' }, base()), /WhatsApp/)
   assert.throws(() => sanitizeRestaurantInput(null, base()), ValidationError)
+})
+
+test('formas de pagamento validam configuração e mantêm compatibilidade com restaurantes antigos', () => {
+  const legacy = base()
+  assert.deepEqual(toPublicView(legacy).paymentMethods, ['combinar'])
+  assert.deepEqual(toPublicView({ ...legacy, pixKey: 'chave' }).paymentMethods, ['combinar', 'pix'])
+  const saved = sanitizeRestaurantInput({ name: legacy.name, paymentMethods: ['credito', 'alelo'] }, legacy)
+  assert.deepEqual(toPublicView(saved).paymentMethods, ['credito', 'alelo'])
+  assert.deepEqual(sanitizeRestaurantInput({ name: legacy.name }, saved).paymentMethods, ['credito', 'alelo'])
+  for (const paymentMethods of [[], ['invalido'], ['pix'], ['credito', 'credito']]) {
+    assert.throws(() => sanitizeRestaurantInput({ name: legacy.name, paymentMethods }, legacy), ValidationError)
+  }
+  assert.throws(() => sanitizeRestaurantInput({ name: legacy.name, paymentMethods: ['pix'], pixKey: '  ' }, legacy), ValidationError)
+})
+
+test('relatório e mensagem identificam a forma de pagamento escolhida', () => {
+  const product = { id: 'prod0001', categoryId: 'cat00001', name: 'Item', description: '', price: 1000, image: '', available: true }
+  const order = createOrder({
+    id: 'a'.repeat(32), paymentMethod: 'credito',
+    customer: { name: 'Ana', phone: '34999990000', mode: 'retirada', address: '', table: '', notes: '' },
+    items: [{ productId: product.id, qty: 1, note: '', expectedPrice: 1000 }], expectedTotal: 1000,
+  }, { ...base(), products: [product], paymentMethods: ['credito'] }, 'fingerprint')
+  assert.equal(paymentMethodLabel(order.paymentMethod), 'Cartão de crédito')
+  assert.match(orderWhatsAppMessage(orderReceipt(order)), /Pagamento: Cartão de crédito/)
+  assert.deepEqual(summarizeOrderPayments([order]).find((item) => item.method === 'credito' && item.status === 'pendente'),
+    { method: 'credito', status: 'pendente', count: 1, total: 1000 })
 })
 
 test('sanitize: limite de produtos do plano grátis', () => {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { cartItemPrice, matchesProductSearch, type CartItem, type Product, type PublicRestaurant } from '../../utils/menu'
 import { prepareRepeatOrder, type OrderHistoryEntry } from '../../utils/orderHistory'
-import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
+import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest } from '../../utils/orders'
+import { availablePaymentMethods, type ConfigurablePaymentMethod } from '../../utils/payments'
 import { SITE_ORIGIN } from '../../utils/site'
 
 const route = useRoute()
@@ -70,7 +71,8 @@ watch(() => lines.value.length, (length) => {
 const sheet = ref(false)
 const customer = reactive({ name: '', phone: '', email: '', mode: 'retirada' as 'retirada' | 'entrega' | 'mesa', address: '', table: '', notes: '' })
 const formError = ref('')
-const paymentMethod = ref<PaymentMethod>('combinar')
+const paymentMethods = computed(() => availablePaymentMethods(r.value!))
+const paymentMethod = ref<ConfigurablePaymentMethod | ''>(paymentMethods.value[0] ?? '')
 const pending = ref<OrderRequest | null>(null)
 const receipt = ref<OrderReceipt | null>(null)
 const sending = ref(false)
@@ -152,7 +154,10 @@ function send() {
     return (formError.value = `Pedido mínimo de ${formatBrl(r.value!.minimumOrder)}.`)
   }
   if (lines.value.length > 100) return (formError.value = 'O pedido permite até 100 itens diferentes.')
-  if (paymentMethod.value === 'pix' && checkoutTotal.value <= 0) return (formError.value = 'O valor do Pix deve ser maior que zero.')
+  const selectedPayment = checkoutTotal.value === 0 ? 'sem_pagamento' : paymentMethod.value
+  if (!selectedPayment || (selectedPayment !== 'sem_pagamento' && !paymentMethods.value.includes(selectedPayment))) {
+    return (formError.value = 'Escolha uma forma de pagamento disponível.')
+  }
   try { localStorage.setItem('cardapio-customer', JSON.stringify({ name: customer.name, address: customer.address })) } catch { /* ignora */ }
   pending.value = {
     id: createOrderId(),
@@ -162,7 +167,7 @@ function send() {
       expectedExtras: (product.extras || []).filter((extra) => item.extraIds?.includes(extra.id)).map(({ id, price }) => ({ id, price })),
     })),
     expectedTotal: checkoutTotal.value,
-    paymentMethod: paymentMethod.value,
+    paymentMethod: selectedPayment,
     ...(coupon.value ? { couponCode: coupon.value.code } : {}),
   }
   try { sessionStorage.setItem(pendingKey, JSON.stringify(pending.value)) } catch {
@@ -494,11 +499,7 @@ function createOrderId() {
             <label>Observações do pedido <span class="checkout-optional">· opcional</span><input v-model="customer.notes" type="text" maxlength="160" placeholder="Troco, alergias…"></label>
           </div>
           <div class="checkout-section">
-            <fieldset class="payment-methods">
-              <legend>Pagamento</legend>
-              <label><input v-model="paymentMethod" type="radio" value="combinar"> Combinar com o restaurante</label>
-              <label v-if="r.pixKey"><input v-model="paymentMethod" type="radio" value="pix"> Pix (confirmar com o restaurante)</label>
-            </fieldset>
+            <PaymentMethodPicker v-model="paymentMethod" :methods="paymentMethods" :total="checkoutTotal" />
           </div>
           <div class="checkout-section">
             <CouponInput v-model:coupon="coupon" :slug="slug" :disabled="sending" @busy="couponLoading = $event" />

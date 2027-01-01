@@ -1,5 +1,6 @@
 // Lógica compartilhada entre servidor e páginas (sem dependências, testável no Node).
 import { emptyClosingTimes, validClosingTimes } from './closing'
+import { availablePaymentMethods, isConfigurablePaymentMethod, type ConfigurablePaymentMethod } from './payments'
 
 export const RESERVED_SLUGS = [
   'api', '_nuxt', 'entrar', 'painel', 'admin', 'app', 'www', 'login', 'cadastro', 'planos',
@@ -40,6 +41,7 @@ export interface Restaurant {
   deliveryFee: number // centavos
   minimumOrder: number // centavos
   pixKey: string
+  paymentMethods?: ConfigurablePaymentMethod[]
   color: string
   logo: string
   open: boolean
@@ -145,6 +147,18 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
   const color = typeof i.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(i.color) ? i.color : current.color
   const closingTimes = i.closingTimes === undefined ? (current.closingTimes ?? emptyClosingTimes()) : i.closingTimes
   if (!validClosingTimes(closingTimes)) throw new ValidationError('Informe horários de fechamento válidos para cada dia.')
+  const pixKey = typeof i.pixKey === 'string' ? str(i.pixKey, 140) : (current.pixKey || '')
+  let paymentMethods = current.paymentMethods
+  if (i.paymentMethods !== undefined) {
+    if (!Array.isArray(i.paymentMethods) || !i.paymentMethods.length ||
+      !i.paymentMethods.every(isConfigurablePaymentMethod) || new Set(i.paymentMethods).size !== i.paymentMethods.length) {
+      throw new ValidationError('Escolha formas de pagamento válidas e sem duplicatas.')
+    }
+    paymentMethods = i.paymentMethods
+  }
+  if (paymentMethods?.includes('pix') && !pixKey) {
+    throw new ValidationError('Informe a chave Pix ou desative o Pix nas formas de pagamento.')
+  }
 
   const categories: Category[] = []
   const catIds = new Set<string>()
@@ -232,7 +246,8 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
     minimumOrder: typeof i.minimumOrder === 'number'
       ? Math.min(Math.max(Math.round(i.minimumOrder), 0), 1_000_000)
       : (typeof current.minimumOrder === 'number' ? current.minimumOrder : 0),
-    pixKey: typeof i.pixKey === 'string' ? str(i.pixKey, 140) : (current.pixKey || ''),
+    pixKey,
+    ...(paymentMethods !== undefined ? { paymentMethods } : {}),
     color,
     logo: cleanImage(i.logo),
     open: i.open !== false,
@@ -254,6 +269,7 @@ export function toPublicView(r: Restaurant): PublicRestaurant {
     deliveryFee: typeof r.deliveryFee === 'number' ? r.deliveryFee : 0,
     minimumOrder: typeof r.minimumOrder === 'number' ? r.minimumOrder : 0,
     pixKey: typeof r.pixKey === 'string' ? r.pixKey : '',
+    paymentMethods: availablePaymentMethods(r),
     color: DEFAULT_BRAND_COLOR, logo: r.logo, open: r.open, categories: r.categories,
     products: visibleProducts.map(({ stock, stockUnlimited, ...product }) => ({
       ...product,

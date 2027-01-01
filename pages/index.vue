@@ -50,11 +50,6 @@ useHead({
             <NuxtLink class="btn primary big" to="/entrar?modo=cadastro">Criar meu cardápio grátis <AppIcon name="arrow-up-right" /></NuxtLink>
             <a class="text-link" href="#como-funciona">Conhecer a plataforma <AppIcon name="down" /></a>
           </div>
-          <a class="barcode-highlight" href="#planos">
-            <span class="barcode-highlight-icon"><AppIcon name="barcode" /></span>
-            <span><strong>Cadastre produtos pelo código de barras <span class="resource-tag">PRO</span></strong><small>Leia com a câmera e consulte dados para preencher o cadastro.</small></span>
-            <AppIcon name="arrow-right" />
-          </a>
           <div class="hero-proof"><span class="proof-icon"><AppIcon name="sparkle" /></span><span><strong>Comece sem complicação</strong><br>Grátis e sem cartão de crédito.</span></div>
         </div>
 

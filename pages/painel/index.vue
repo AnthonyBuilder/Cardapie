@@ -2,6 +2,7 @@
 import { formatBrl, PLAN_LIMITS, type Restaurant, type Product } from '../../utils/menu'
 import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
 import { PRO_PRICE_CENTS } from '../../utils/plans'
+import { PAYMENT_OPTIONS, availablePaymentMethods } from '../../utils/payments'
 import { useClosingNotice } from '~/composables/useClosingNotice'
 
 useHead({ title: 'Painel — Cardápie', meta: [{ name: 'robots', content: 'noindex' }] })
@@ -76,6 +77,7 @@ async function load() {
     data.deliveryFee = typeof data.deliveryFee === 'number' ? data.deliveryFee : 0
     data.minimumOrder = typeof data.minimumOrder === 'number' ? data.minimumOrder : 0
     data.pixKey = typeof data.pixKey === 'string' ? data.pixKey : ''
+    data.paymentMethods ??= availablePaymentMethods(data)
     data.closingTimes ??= emptyClosingTimes()
     r.value = data
     saved.value = JSON.stringify(data)
@@ -496,6 +498,18 @@ onMounted(() => {
               <input :value="priceToInput(r.minimumOrder)" inputmode="decimal" @change="r.minimumOrder = parsePrice(($event.target as HTMLInputElement).value)">
             </label>
           </div>
+          <fieldset class="restaurant-payments">
+            <legend>Formas de pagamento aceitas</legend>
+            <p>Selecione o que seus clientes poderão escolher. Todos os pagamentos são confirmados manualmente.</p>
+            <div class="restaurant-payment-options">
+              <label v-for="option in PAYMENT_OPTIONS" :key="option.id" :class="{ selected: r.paymentMethods?.includes(option.id) }">
+                <input v-model="r.paymentMethods" type="checkbox" :value="option.id">
+                <AppIcon :name="option.icon" />
+                <span>{{ option.label }}</span>
+              </label>
+            </div>
+            <small>Para aceitar Pix, informe uma chave acima. Escolha pelo menos uma opção e salve as alterações.</small>
+          </fieldset>
         </section>
 
         <section class="card restaurant-section">

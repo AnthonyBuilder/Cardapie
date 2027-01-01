@@ -9,12 +9,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 429, statusMessage: 'Muitos pedidos enviados. Tente novamente mais tarde.' })
   }
   const body = await readBody(event)
-  const wantsPix = body && typeof body === 'object' && body.paymentMethod === 'pix'
   const restaurant = await getRestaurantBySlug(slug)
   if (!restaurant) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
-  if (wantsPix && !restaurant.pixKey) {
-    throw createError({ statusCode: 409, statusMessage: 'O Pix não está disponível.' })
-  }
   try {
     const order = await createRestaurantOrder(slug, body)
     setResponseHeader(event, 'Cache-Control', 'no-store')

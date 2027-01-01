@@ -81,7 +81,7 @@ function toggle() {
                   </div>
                   <div class="history-status">
                     <OrderStatusBadge :status="order.status" :mode="order.customer.mode" />
-                    <PaymentStatusBadge :status="order.paymentStatus" />
+                    <PaymentStatusBadge :status="order.paymentStatus" :method="order.paymentMethod" />
                     <span class="history-mode" :class="`mode-${order.customer.mode}`">
                       <AppIcon :name="modeIcons[order.customer.mode]" />
                       {{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}

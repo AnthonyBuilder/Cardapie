@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Expense } from '../utils/management'
+import { paymentMethodLabel, type PaymentMethod } from '../utils/payments'
 
 interface Report {
   since: number
@@ -20,7 +21,7 @@ interface Report {
     monthly: { key: string; label: string; revenue: number; expenses: number }[]
   }
   orderStatuses: { status: string; label: string; count: number }[]
-  orderPayments: { method: 'pix' | 'combinar'; status: 'pendente' | 'pago'; count: number; total: number }[]
+  orderPayments: { method: PaymentMethod; status: 'pendente' | 'pago'; count: number; total: number }[]
 }
 
 const brazilDate = (time: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(time)
@@ -228,8 +229,8 @@ onMounted(() => { void loadReport() })
             <ul class="payment-list">
               <li v-for="payment in report.orderPayments" :key="`${payment.method}-${payment.status}`" class="payment-row">
                 <span class="payment-info">
-                  <strong>{{ payment.method === 'pix' ? 'Pix' : 'A combinar' }}</strong>
-                  <span class="payment-badge" :class="payment.status">{{ payment.status === 'pago' ? 'Pago' : 'Pendente' }}</span>
+                  <strong>{{ paymentMethodLabel(payment.method) }}</strong>
+                  <span v-if="payment.method !== 'sem_pagamento'" class="payment-badge" :class="payment.status">{{ payment.status === 'pago' ? 'Pago' : 'Pendente' }}</span>
                 </span>
                 <span class="payment-value"><strong>{{ formatBrl(payment.total) }}</strong><small>{{ payment.count }} {{ payment.count === 1 ? 'pedido' : 'pedidos' }}</small></span>
               </li>

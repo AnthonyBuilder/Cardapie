@@ -39,7 +39,9 @@ No painel, **Conheça o plano Pro** apresenta os recursos e o valor antes de enc
 
 O plano grátis permite cadastrar até 10 produtos. Se uma conta voltar ao plano grátis com mais produtos, eles permanecem salvos, mas apenas até 10 disponíveis aparecem no cardápio; para salvar alterações, é preciso reduzir a quantidade ou voltar ao Pro.
 
-Em Restaurante, estabelecimentos dos dois planos podem criar cupons de valor fixo, copiar o código ou compartilhar cupons disponíveis pelo WhatsApp. Cada código pode ser usado uma vez e não tem validade automática. O desconto é limitado ao total do pedido, incluindo entrega; o pedido mínimo continua considerando o subtotal antes do desconto. A consulta no carrinho não reserva o cupom: o uso é confirmado ao enviar o pedido. Um pedido cancelado libera o cupom; se ele já tiver sido usado novamente, o pedido cancelado não poderá ser reativado. Pedidos com total zero devem usar pagamento a combinar.
+Em Restaurante, estabelecimentos dos dois planos podem criar cupons de valor fixo, copiar o código ou compartilhar cupons disponíveis pelo WhatsApp. Cada código pode ser usado uma vez e não tem validade automática. O desconto é limitado ao total do pedido, incluindo entrega; o pedido mínimo continua considerando o subtotal antes do desconto. A consulta no carrinho não reserva o cupom: o uso é confirmado ao enviar o pedido. Um pedido cancelado libera o cupom; se ele já tiver sido usado novamente, o pedido cancelado não poderá ser reativado. Pedidos com total zero são identificados como sem pagamento.
+
+Em Restaurante, selecione as formas de pagamento aceitas e salve as alterações. Pix exige uma chave cadastrada; cartões bancários são escolhidos por débito ou crédito, sem bandeira. As opções usam ícones genéricos e não processam pagamentos: o restaurante deve combinar e confirmar o recebimento manualmente. Cardápios antigos mantêm a opção de combinar e, quando há chave, Pix, até serem configurados.
 
 ## Termos e privacidade
 

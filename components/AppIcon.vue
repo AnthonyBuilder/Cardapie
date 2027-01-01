@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineProps<{
-  name: 'menu' | 'store' | 'share' | 'orders' | 'up' | 'down' | 'trash' | 'image' | 'chevron' | 'plus' | 'external' | 'logout' | 'clock' | 'pin' | 'search' | 'close' | 'link' | 'download' | 'message' | 'sparkle' | 'cart' | 'user' | 'bell' | 'chart' | 'check' | 'arrow-left' | 'arrow-right' | 'arrow-up-right' | 'qr' | 'barcode' | 'mobile' | 'utensils' | 'ticket'
+  name: 'menu' | 'store' | 'share' | 'orders' | 'up' | 'down' | 'trash' | 'image' | 'chevron' | 'plus' | 'external' | 'logout' | 'clock' | 'pin' | 'search' | 'close' | 'link' | 'download' | 'message' | 'sparkle' | 'cart' | 'user' | 'bell' | 'chart' | 'check' | 'arrow-left' | 'arrow-right' | 'arrow-up-right' | 'qr' | 'barcode' | 'mobile' | 'utensils' | 'ticket' | 'card' | 'cash'
 }>()
 </script>
 
@@ -36,6 +36,8 @@ defineProps<{
     <template v-else-if="name === 'qr'"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="3" width="6" height="6" rx="1" /><rect x="3" y="15" width="6" height="6" rx="1" /><path d="M15 15h2v2h-2zM21 15v2M15 21h2M21 21h-2" /></template>
     <template v-else-if="name === 'barcode'"><path d="M3 5v14M6 5v14M9 5v14M13 5v14M15 5v14M19 5v14M21 5v14" /></template>
     <template v-else-if="name === 'ticket'"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM12 8v.01M12 12v.01M12 16v.01" /></template>
+    <template v-else-if="name === 'card'"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h4" /></template>
+    <template v-else-if="name === 'cash'"><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9h.01M18 15h.01" /></template>
     <template v-else-if="name === 'mobile'"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M10 5h4M11 18.5h2" /></template>
     <template v-else-if="name === 'utensils'"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2 2-3 5-3 9h3" /></template>
     <template v-else-if="name === 'sparkle'"><path d="m12 2 1.6 6.1L19 5l-3.1 5.4L22 12l-6.1 1.6L19 19l-5.4-3.1L12 22l-1.6-6.1L5 19l3.1-5.4L2 12l6.1-1.6L5 5l5.4 3.1Z" fill="currentColor" stroke="none" /></template>

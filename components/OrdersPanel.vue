@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Customer } from '../utils/menu'
 import { ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
+import { paymentMethodLabel } from '../utils/payments'
 
 const modeIcons = {
   entrega: 'pin',
@@ -113,14 +114,14 @@ watch(() => props.refresh, () => { void load() })
       <div class="order-meta">
         <OrderStatusBadge :status="order.status" :mode="order.customer.mode" />
         <span class="order-mode" :class="`mode-${order.customer.mode}`"><AppIcon :name="modeIcons[order.customer.mode]" /> {{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
-        <PaymentStatusBadge :status="order.paymentStatus" />
+        <PaymentStatusBadge :status="order.paymentStatus" :method="order.paymentMethod" />
       </div>
       <div class="order-customer-details">
         <p v-if="order.customer.mode === 'entrega'"><strong>Endereço de entrega</strong><span>{{ order.customer.address }}</span></p>
         <p v-else-if="order.customer.mode === 'mesa'"><strong>Número da mesa</strong><span>{{ order.customer.table }}</span></p>
         <p v-else><strong>Modalidade</strong><span>Retirada no local</span></p>
         <p v-if="order.customer.phone"><strong>Telefone</strong><a :href="`tel:+${order.customer.phone}`">{{ order.customer.phone }}</a></p>
-        <p><strong>Forma de pagamento</strong><span>{{ order.paymentMethod === 'pix' ? 'Pix manual' : 'Pagamento a combinar' }}</span></p>
+        <p><strong>Forma de pagamento</strong><span>{{ paymentMethodLabel(order.paymentMethod) }}{{ order.paymentMethod === 'pix' ? ' (manual)' : '' }}</span></p>
       </div>
       <section class="order-products">
         <h4>Itens do pedido</h4>
@@ -155,7 +156,7 @@ watch(() => props.refresh, () => { void load() })
               </template>
             </select>
           </label>
-          <label>Pagamento
+          <label v-if="order.paymentMethod !== 'sem_pagamento'">Pagamento
             <select :value="order.paymentStatus" :disabled="!!updating || loading" @change="changeOrder(order, 'paymentStatus', $event)">
               <option value="pendente">Pendente</option>
               <option value="pago">Confirmado manualmente</option>
@@ -168,7 +169,7 @@ watch(() => props.refresh, () => { void load() })
       </section>
       <div v-else class="order-history-status">
         <strong>{{ order.status === 'concluido' ? 'Pedido concluído' : 'Pedido cancelado' }}</strong>
-        <span>{{ order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
+        <span>{{ order.paymentMethod === 'sem_pagamento' ? 'Sem pagamento' : order.paymentStatus === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}</span>
       </div>
       <div class="order-command-row">
         <div v-if="!loading && !updating" class="order-contact">

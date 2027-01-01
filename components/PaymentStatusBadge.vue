@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { PaymentStatus } from '../utils/orders'
+import type { PaymentMethod } from '../utils/payments'
 
-defineProps<{ status: PaymentStatus }>()
+defineProps<{ status: PaymentStatus; method?: PaymentMethod }>()
 </script>
 
 <template>
-  <span class="payment-status-badge" :class="`status-${status}`">
-    <AppIcon :name="status === 'pago' ? 'check' : 'clock'" />
-    {{ status === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}
+  <span class="payment-status-badge" :class="`status-${method === 'sem_pagamento' ? 'pago' : status}`">
+    <AppIcon :name="method === 'sem_pagamento' || status === 'pago' ? 'check' : 'clock'" />
+    {{ method === 'sem_pagamento' ? 'Sem pagamento' : status === 'pago' ? 'Pagamento confirmado' : 'Pagamento pendente' }}
   </span>
 </template>
 

@@ -262,6 +262,38 @@ test('consulta de código de barras exige Pro e trata resultados e falhas do cat
   }
 })
 
+test('formas de pagamento são verificadas na criação sem impedir repetição idempotente', async () => {
+  const { cookie } = await login('payment-owner', 'payment@example.com')
+  await routes.register(ev({ cookies: cookie, body: { name: 'Pagamentos', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
+  const restaurant = await routes.getRestaurant(ev({ cookies: cookie }))
+  const product = { id: 'payment1', categoryId: restaurant.categories[0].id, name: 'Produto', description: '', price: 1000, image: '', available: true }
+  const save = async (changes: object) => {
+    const current = await routes.getRestaurant(ev({ cookies: cookie }))
+    return routes.putRestaurant(ev({ cookies: cookie, body: { ...current, products: [product], ...changes } }))
+  }
+  await save({ pixKey: 'pix@example.com', paymentMethods: ['pix'] })
+  assert.deepEqual((await routes.pub(ev({ params: { slug: restaurant.slug } }))).paymentMethods, ['pix'])
+  const request = (id: string, method: string, total = 1000, couponCode?: string) => ev({ ip: '10.0.10.1', params: { slug: restaurant.slug }, body: {
+    id, customer: { name: 'Ana', phone: '34999990000', mode: 'retirada', address: '', table: '', notes: '' },
+    items: [{ productId: product.id, qty: 1, note: '', expectedPrice: 1000 }], paymentMethod: method, expectedTotal: total,
+    ...(couponCode ? { couponCode } : {}),
+  } })
+  const pixRequest = request('1'.repeat(32), 'pix')
+  const pix = await routes.createOrder(pixRequest)
+  await save({ pixKey: '', paymentMethods: ['credito'] })
+  assert.deepEqual(await routes.createOrder(pixRequest), pix)
+  await rejects(routes.createOrder(request('2'.repeat(32), 'pix')), 409)
+  await rejects(routes.createOrder(request('3'.repeat(32), 'debito')), 409)
+  await rejects(routes.createOrder(request('4'.repeat(32), 'sem_pagamento')), 400)
+  assert.equal((await routes.createOrder(request('5'.repeat(32), 'credito'))).paymentMethod, 'credito')
+  await save({ pixKey: 'pix@example.com', paymentMethods: ['pix'] })
+  const coupon = await routes.couponCreate(ev({ cookies: cookie, body: { amount: 1000 } }))
+  await rejects(routes.createOrder(request('6'.repeat(32), 'combinar', 0, coupon.code)), 409)
+  const free = await routes.createOrder(request('7'.repeat(32), 'sem_pagamento', 0, coupon.code))
+  assert.equal(free.total, 0)
+  assert.equal(free.paymentMethod, 'sem_pagamento')
+})
+
 test('cupons de uso único são aplicados atomicamente e liberados no cancelamento', async () => {
   const { cookie } = await login('coupon-owner', 'coupon@example.com')
   await routes.register(ev({ cookies: cookie, body: { name: 'Cupons', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))

@@ -1,5 +1,6 @@
 import { ORDER_STATUSES, type Order } from './orders'
 import { brazilDateKey, type Expense } from './management'
+import { PAYMENT_OPTIONS, type PaymentMethod } from './payments'
 
 export function summarizeOrderStatuses(orders: Pick<Order, 'status'>[]) {
   return Object.entries(ORDER_STATUSES).map(([status, label]) => ({
@@ -41,9 +42,10 @@ export function summarizePayments(orders: Pick<Order, 'status' | 'total' | 'deli
 }
 
 export function summarizeOrderPayments(orders: Pick<Order, 'status' | 'total' | 'paymentStatus' | 'paymentMethod'>[]) {
-  return (['pix', 'combinar'] as const).flatMap((method) =>
-    (['pendente', 'pago'] as const).map((status) => {
-      const selected = orders.filter((order) => order.status !== 'cancelado' && order.paymentMethod === method && order.paymentStatus === status)
+  const methods: PaymentMethod[] = ['pix', 'combinar', ...PAYMENT_OPTIONS.map((option) => option.id).filter((method) => method !== 'pix' && method !== 'combinar'), 'sem_pagamento']
+  return methods.filter((method) => method === 'pix' || method === 'combinar' || orders.some((order) => order.status !== 'cancelado' && order.paymentMethod === method)).flatMap((method) =>
+    (method === 'sem_pagamento' ? ['pendente'] as const : ['pendente', 'pago'] as const).map((status) => {
+      const selected = orders.filter((order) => order.status !== 'cancelado' && order.paymentMethod === method && (method === 'sem_pagamento' || order.paymentStatus === status))
       return { method, status, count: selected.length, total: selected.reduce((sum, order) => sum + order.total, 0) }
     }),
   )
