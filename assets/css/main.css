@@ -440,13 +440,21 @@ textarea { resize: vertical; }
 .cat-info { flex: 1; min-width: 0; }
 .cat-info label { margin: 0 0 6px; color: #806f71; font-size: .75rem; }
 .cat-info small { display: block; margin-top: 6px; color: #897b7d; font-size: .75rem; }
-.menu-editor .cat-name { min-width: 0; scroll-margin-top: 120px; }
+.menu-editor .cat-info input.cat-name { min-width: 0; border-color: #e9cbc5; background: linear-gradient(110deg, #f8eae6, #fff7f3); box-shadow: inset 3px 0 #d9958e; scroll-margin-top: 120px; }
+.menu-editor .cat-info input.cat-name:focus { border-color: var(--brand); background: #fffaf8; }
 .cat-actions { display: flex; gap: 6px; padding-top: 21px; }
+.menu-editor .cat-actions .icon { border-color: #ebd5d0; background: #faeeeb; color: #825b5e; }
+.menu-editor .cat-actions .icon.danger { color: var(--danger); }
+.menu-editor .cat-actions .icon:not(:disabled):hover { background: #f5dfda; }
 .cat-add-product { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.menu-editor .cat-add-product .btn { border-color: #ebd5d0; background: #faeeeb; color: #8c4149; }
+.menu-editor .cat-add-product .btn:not(:disabled):hover { background: #f5dfda; }
 .cat-add-product p { margin: 0; color: #806f71; font-size: .78rem; }
-.menu-editor .prod { min-width: 0; background: #fff; }
-.menu-editor .prod.is-open { box-shadow: 0 5px 18px #5931330d; }
-.menu-editor .prod-row { scroll-margin-top: 120px; }
+.menu-editor .prod { min-width: 0; border-color: #ebd6d1; background: #fffaf9; }
+.menu-editor .prod.is-open { border-color: #d9aaa3; box-shadow: 0 5px 18px #5931330d; }
+.menu-editor .prod-row { background: linear-gradient(110deg, #f8eae6, #fff8f4); box-shadow: inset 3px 0 #e1aaa1; scroll-margin-top: 120px; }
+.menu-editor .prod-row:hover, .menu-editor .prod.is-open .prod-row { background: linear-gradient(110deg, #f3ded9, #fff3ef); }
+.menu-editor .prod-edit-hint { padding: 5px 9px; border-radius: 8px; background: #f3d9d4; color: #8e3b46; }
 .menu-editor .prod-row:focus-visible { outline-offset: -3px; }
 .menu-editor .prod-summary { min-width: 0; }
 .prod-summary-description { overflow: hidden; color: #806f71; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
