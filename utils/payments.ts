@@ -32,7 +32,8 @@ export function availablePaymentMethods(restaurant: { paymentMethods?: Configura
   return methods.filter((method) => method !== 'pix' || !!restaurant.pixKey)
 }
 
-export function paymentMethodLabel(method: PaymentMethod): string {
+export function paymentMethodLabel(method: PaymentMethod | undefined): string {
+  if (method === undefined) return 'Combinar com o restaurante'
   if (method === 'sem_pagamento') return 'Sem pagamento'
   return PAYMENT_OPTIONS.find((option) => option.id === method)?.label ?? method
 }

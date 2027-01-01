@@ -119,6 +119,7 @@ test('relatório e mensagem identificam a forma de pagamento escolhida', () => {
     items: [{ productId: product.id, qty: 1, note: '', expectedPrice: 1000 }], expectedTotal: 1000,
   }, { ...base(), products: [product], paymentMethods: ['credito'] }, 'fingerprint')
   assert.equal(paymentMethodLabel(order.paymentMethod), 'Cartão de crédito')
+  assert.equal(paymentMethodLabel(undefined), 'Combinar com o restaurante')
   assert.match(orderWhatsAppMessage(orderReceipt(order)), /Pagamento: Cartão de crédito/)
   assert.deepEqual(summarizeOrderPayments([order]).find((item) => item.method === 'credito' && item.status === 'pendente'),
     { method: 'credito', status: 'pendente', count: 1, total: 1000 })
