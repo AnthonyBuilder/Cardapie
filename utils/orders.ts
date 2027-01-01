@@ -1,4 +1,5 @@
 import { buildWhatsAppUrl, formatBrl, normalizePhone, ValidationError, type CartItem, type Customer, type ProductExtra, type Restaurant } from './menu'
+import { normalizeCouponCode, type Coupon } from './coupons'
 
 export const ORDER_STATUSES = {
   novo: 'Pedido recebido',
@@ -27,6 +28,7 @@ export interface OrderRequest {
   items: (CartItem & { expectedPrice: number; expectedExtras?: { id: string; price: number }[] })[]
   expectedTotal: number
   paymentMethod: PaymentMethod
+  couponCode?: string
 }
 
 export interface OrderItem {
@@ -48,6 +50,8 @@ export interface Order {
   subtotal: number
   deliveryFee: number
   total: number
+  couponCode?: string
+  discount?: number
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
   status: OrderStatus
@@ -73,7 +77,7 @@ const text = (value: unknown, max: number, label: string) => {
   return value.trim()
 }
 
-export function createOrder(input: unknown, restaurant: Restaurant, fingerprint: string): Order {
+export function createOrder(input: unknown, restaurant: Restaurant, fingerprint: string, coupon?: Coupon): Order {
   if (!input || typeof input !== 'object') throw new ValidationError('Pedido inválido.')
   const data = input as Record<string, unknown>
   if (typeof data.id !== 'string' || !/^[a-f0-9]{32}$/.test(data.id)) throw new ValidationError('Identificador do pedido inválido.')
@@ -127,7 +131,10 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
   const minimum = restaurant.minimumOrder || 0
   if (subtotal < minimum) throw new OrderConflict(`Pedido mínimo de ${formatBrl(minimum)}.`)
   const deliveryFee = c.mode === 'entrega' ? (restaurant.deliveryFee || 0) : 0
-  const total = subtotal + deliveryFee
+  const couponCode = data.couponCode === undefined ? undefined : normalizeCouponCode(data.couponCode)
+  if (couponCode && (!coupon || coupon.code !== couponCode || coupon.usedBy)) throw new OrderConflict('Cupom inválido ou já utilizado.')
+  const discount = couponCode && coupon ? Math.min(coupon.amount, subtotal + deliveryFee) : 0
+  const total = subtotal + deliveryFee - discount
   if (data.paymentMethod === 'pix' && total <= 0) throw new ValidationError('O valor do Pix deve ser maior que zero.')
   if (!Number.isSafeInteger(data.expectedTotal) || data.expectedTotal !== total) {
     throw new OrderConflict('Os valores mudaram. Selecione "Editar pedido" e atualize o cardápio.')
@@ -136,6 +143,7 @@ export function createOrder(input: unknown, restaurant: Restaurant, fingerprint:
     id: data.id, restaurantId: restaurant.id, restaurantName: restaurant.name,
     customer: { name, phone, ...(email ? { email } : {}), mode: c.mode, address: c.mode === 'entrega' ? address : '', table: c.mode === 'mesa' ? table : '', notes },
     items, subtotal, deliveryFee, total, paymentMethod: data.paymentMethod, paymentStatus: 'pendente',
+    ...(couponCode ? { couponCode, discount } : {}),
     status: 'novo', pixKey: data.paymentMethod === 'pix' ? (restaurant.pixKey ?? '') : '',
     whatsapp: restaurant.whatsapp ?? '', createdAt: Date.now(), requestFingerprint: fingerprint,
   }
@@ -158,6 +166,7 @@ export function orderWhatsAppMessage(order: OrderReceipt, trackingUrl: string): 
     if (item.note) lines.push(`   obs: ${item.note}`)
   }
   if (order.deliveryFee) lines.push(`Taxa de entrega: ${formatBrl(order.deliveryFee)}`)
+  if (order.discount) lines.push(`Desconto do cupom: -${formatBrl(order.discount)}`)
   lines.push(`*Total: ${formatBrl(order.total)}*`)
   lines.push(`Pagamento: ${order.paymentMethod === 'pix' ? 'Pix (confirmar com o restaurante)' : 'Combinar com o restaurante'}`)
   if (order.customer.notes) lines.push(`Observações: ${order.customer.notes}`)

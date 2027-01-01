@@ -3,6 +3,7 @@ import { DEFAULT_BRAND_COLOR, isReservedSlug, newId, slugify, type Restaurant } 
 import { createOrder, OrderConflict, type Order, type OrderStatus, type PaymentStatus } from '../../utils/orders'
 import { emptyClosingTimes } from '../../utils/closing'
 import type { Expense } from '../../utils/management'
+import { normalizeCouponCode, type Coupon } from '../../utils/coupons'
 
 export interface User {
   id: string
@@ -109,7 +110,11 @@ export async function createRestaurantOrder(slug: string, input: unknown): Promi
     }
     if (!restaurantDoc.exists) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
     const restaurant = restaurantDoc.data() as Restaurant
-    const order = createOrder(input, restaurant, fingerprint)
+    const couponCode = 'couponCode' in input && input.couponCode !== undefined ? normalizeCouponCode(input.couponCode) : undefined
+    const couponRef = couponCode ? restaurantRef.collection('coupons').doc(couponCode) : null
+    const couponDoc = couponRef ? await tx.get(couponRef) : null
+    const coupon = couponDoc?.exists ? couponDoc.data() as Coupon : undefined
+    const order = createOrder(input, restaurant, fingerprint, coupon)
     const quantities = new Map(order.items.map((item) => [item.productId, item.qty]))
     const allocations: { productId: string; qty: number }[] = []
     const products = restaurant.products.map((product) => {
@@ -123,6 +128,7 @@ export async function createRestaurantOrder(slug: string, input: unknown): Promi
       order.stockAllocations = allocations
       tx.set(restaurantRef, { ...restaurant, products, updatedAt: Math.max(Date.now(), restaurant.updatedAt + 1) })
     }
+    if (couponRef && coupon) tx.set(couponRef, { ...coupon, usedBy: id })
     tx.create(orderRef, order)
     return order
   })
@@ -185,6 +191,13 @@ export async function updateRestaurantOrder(restaurantId: string, id: string, ch
     }
     const wasCancelled = order.status === 'cancelado'
     const willBeCancelled = changes.status === 'cancelado'
+    const couponRef = changes.status && wasCancelled !== willBeCancelled && order.couponCode
+      ? restaurantRef.collection('coupons').doc(order.couponCode) : null
+    const couponDoc = couponRef ? await tx.get(couponRef) : null
+    const coupon = couponDoc?.exists ? couponDoc.data() as Coupon : undefined
+    if (couponRef && (!coupon || (willBeCancelled ? coupon.usedBy !== order.id : coupon.usedBy !== null))) {
+      throw createError({ statusCode: 409, statusMessage: 'Não foi possível alterar o pedido: o cupom não está disponível.' })
+    }
     if (changes.status && wasCancelled !== willBeCancelled && order.stockAllocations?.length) {
       const restaurantDoc = await tx.get(restaurantRef)
       if (!restaurantDoc.exists) throw createError({ statusCode: 404, statusMessage: 'Restaurante não encontrado.' })
@@ -206,6 +219,7 @@ export async function updateRestaurantOrder(restaurantId: string, id: string, ch
       if (allocations.size) throw createError({ statusCode: 409, statusMessage: 'Produto do estoque não encontrado. Entre em contato com o suporte.' })
       tx.set(restaurantRef, { ...restaurant, products, archivedProducts, updatedAt: Math.max(Date.now(), restaurant.updatedAt + 1) })
     }
+    if (couponRef && coupon) tx.set(couponRef, { ...coupon, usedBy: willBeCancelled ? null : order.id })
     const updated = { ...order, ...changes }
     if (changes.paymentStatus === 'pago' && order.paymentStatus !== 'pago') updated.paidAt = Date.now()
     if (changes.paymentStatus === 'pendente') delete updated.paidAt

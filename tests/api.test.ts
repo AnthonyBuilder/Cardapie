@@ -143,6 +143,9 @@ before(async () => {
   routes.expenseCreate = await load('server/api/expenses/index.post.ts')
   routes.expenseDelete = await load('server/api/expenses/[id].delete.ts')
   routes.barcode = await load('server/api/products/barcode.post.ts')
+  routes.couponCreate = await load('server/api/coupons/index.post.ts')
+  routes.couponList = await load('server/api/coupons/index.get.ts')
+  routes.couponValidate = await load('server/api/public/[slug]/coupons/validate.post.ts')
 })
 
 const rejects = async (p: Promise<unknown>, status: number) => {
@@ -222,8 +225,10 @@ test('contas existentes sem registro de aceite mantêm acesso', async () => {
   assert.equal((await routes.me(ev({ cookies: cookie }))).user.email, 'legacy@exemplo.com')
 })
 
-test('consulta de código de barras exige sessão e trata resultados e falhas do catálogo', async () => {
+test('consulta de código de barras exige Pro e trata resultados e falhas do catálogo', async () => {
   const originalFetch = globalThis.fetch
+  const owner = await routes.getRestaurant(ev({ cookies: ownerCookie }))
+  const path = `restaurants/${owner.id}`
   let requests = 0
   try {
     globalThis.fetch = async (input, init) => {
@@ -233,6 +238,9 @@ test('consulta de código de barras exige sessão e trata resultados e falhas do
       return Response.json({ status: 'success', product: { product_name_pt: 'Água', product_name: 'Water', brands: 'Marca', quantity: '1,5 L' } })
     }
     await rejects(routes.barcode(ev({ body: { code: '3274080005003' } })), 401)
+    await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 403)
+    assert.equal(requests, 0)
+    mem.set(path, { ...owner, plan: 'pro' })
     await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '327/408' } })), 400)
     assert.equal(requests, 0)
     const event = ev({ cookies: ownerCookie, body: { code: '3274080005003' } })
@@ -246,9 +254,64 @@ test('consulta de código de barras exige sessão e trata resultados e falhas do
     await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 503)
     globalThis.fetch = async () => { throw new Error('Rede indisponível') }
     await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 502)
+    mem.set(path, owner)
+    await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 403)
   } finally {
     globalThis.fetch = originalFetch
+    mem.set(path, owner)
   }
+})
+
+test('cupons de uso único são aplicados atomicamente e liberados no cancelamento', async () => {
+  const { cookie } = await login('coupon-owner', 'coupon@example.com')
+  await routes.register(ev({ cookies: cookie, body: { name: 'Cupons', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
+  const restaurant = await routes.getRestaurant(ev({ cookies: cookie }))
+  assert.equal(restaurant.plan, 'free')
+  const product = { id: 'coupon01', categoryId: restaurant.categories[0].id, name: 'Produto', description: '', price: 2000, image: '', available: true, stock: 3 }
+  await routes.putRestaurant(ev({ cookies: cookie, body: { ...restaurant, pixKey: 'pix@example.com', deliveryFee: 500, products: [product] } }))
+  await rejects(routes.couponCreate(ev({ body: { amount: 500 } })), 401)
+  await rejects(routes.couponCreate(ev({ cookies: cookie, body: { amount: 0 } })), 400)
+  const coupon = await routes.couponCreate(ev({ cookies: cookie, body: { amount: 700 } }))
+  assert.match(coupon.code, /^[A-F0-9]{16}$/)
+  assert.equal((await routes.couponList(ev({ cookies: cookie }))).coupons[0].code, coupon.code)
+  const validate = (code: string, slug = restaurant.slug) => routes.couponValidate(ev({ params: { slug }, body: { code } }))
+  assert.deepEqual(await validate(coupon.code.toLowerCase()), { code: coupon.code, amount: 700 })
+  await rejects(validate(coupon.code, slugA), 404)
+  const request = (id: string, total = 1800) => ev({ params: { slug: restaurant.slug }, body: {
+    id, customer: { name: 'Ana', phone: '34999990000', mode: 'entrega', address: 'Rua 1', table: '', notes: '' },
+    items: [{ productId: product.id, qty: 1, note: '', expectedPrice: 2000 }], paymentMethod: 'combinar',
+    couponCode: coupon.code, expectedTotal: total,
+  } })
+  await rejects(routes.createOrder(request('c'.repeat(32), 1)), 409)
+  const attempts = await Promise.allSettled([routes.createOrder(request('a'.repeat(32))), routes.createOrder(request('b'.repeat(32)))])
+  const successes = attempts.filter((item): item is PromiseFulfilledResult<any> => item.status === 'fulfilled')
+  assert.equal(successes.length, 1)
+  const receipt = successes[0].value
+  assert.equal(receipt.total, 1800)
+  assert.equal(receipt.discount, 700)
+  assert.deepEqual(await routes.createOrder(request(receipt.id)), receipt)
+  await rejects(validate(coupon.code), 404)
+  await routes.patchOrder(ev({ cookies: cookie, params: { id: receipt.id }, body: { status: 'cancelado' } }))
+  await routes.patchOrder(ev({ cookies: cookie, params: { id: receipt.id }, body: { status: 'cancelado' } }))
+  assert.equal((await validate(coupon.code)).amount, 700)
+  await routes.patchOrder(ev({ cookies: cookie, params: { id: receipt.id }, body: { status: 'novo' } }))
+  await rejects(validate(coupon.code), 404)
+  await routes.patchOrder(ev({ cookies: cookie, params: { id: receipt.id }, body: { status: 'cancelado' } }))
+  const otherId = receipt.id === 'a'.repeat(32) ? 'b'.repeat(32) : 'a'.repeat(32)
+  await routes.createOrder(request(otherId))
+  await rejects(routes.patchOrder(ev({ cookies: cookie, params: { id: receipt.id }, body: { status: 'novo' } })), 409)
+  assert.equal((await routes.getRestaurant(ev({ cookies: cookie }))).products[0].stock, 2)
+  const updatedRestaurant = await routes.getRestaurant(ev({ cookies: cookie }))
+  await routes.putRestaurant(ev({ cookies: cookie, body: { ...updatedRestaurant, products: [{ ...updatedRestaurant.products[0], stockUnlimited: true }] } }))
+  const largeCoupon = await routes.couponCreate(ev({ cookies: cookie, body: { amount: 3000 } }))
+  const freeOrder = request('d'.repeat(32), 0)
+  freeOrder.body.couponCode = largeCoupon.code
+  await rejects(routes.createOrder(ev({ ...freeOrder, body: { ...freeOrder.body, paymentMethod: 'pix' } })), 400)
+  const freeReceipt = await routes.createOrder(freeOrder)
+  assert.equal(freeReceipt.total, 0)
+  assert.equal(freeReceipt.discount, 2500)
+  await routes.patchOrder(ev({ cookies: cookie, params: { id: freeReceipt.id }, body: { status: 'cancelado' } }))
+  assert.equal((await validate(largeCoupon.code)).amount, 3000)
 })
 
 test('relatório exige Pro e considera somente pedidos do restaurante no período', async () => {

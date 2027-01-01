@@ -1,5 +1,8 @@
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
+  const restaurant = await getRestaurantById(user.restaurantId)
+  if (!restaurant) throw createError({ statusCode: 404, statusMessage: 'Restaurante não encontrado.' })
+  if (restaurant.plan !== 'pro') throw createError({ statusCode: 403, statusMessage: 'Consulta por código de barras disponível no plano Pro.' })
   const body: unknown = await readBody(event)
   const code = body && typeof body === 'object' && 'code' in body ? body.code : undefined
   if (typeof code !== 'string' || !/^(?:\d{8}|\d{12,14})$/.test(code)) {

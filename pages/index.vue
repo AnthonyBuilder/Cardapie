@@ -50,6 +50,11 @@ useHead({
             <NuxtLink class="btn primary big" to="/entrar?modo=cadastro">Criar meu cardápio grátis <AppIcon name="arrow-up-right" /></NuxtLink>
             <a class="text-link" href="#como-funciona">Conhecer a plataforma <AppIcon name="down" /></a>
           </div>
+          <a class="barcode-highlight" href="#planos">
+            <span class="barcode-highlight-icon"><AppIcon name="barcode" /></span>
+            <span><strong>Cadastre produtos pelo código de barras <span class="resource-tag">PRO</span></strong><small>Leia com a câmera e consulte dados para preencher o cadastro.</small></span>
+            <AppIcon name="arrow-right" />
+          </a>
           <div class="hero-proof"><span class="proof-icon"><AppIcon name="sparkle" /></span><span><strong>Comece sem complicação</strong><br>Grátis e sem cartão de crédito.</span></div>
         </div>
 
@@ -97,6 +102,7 @@ useHead({
           <p>Ferramentas para organizar a rotina do restaurante e manter seus clientes informados.</p>
         </div>
         <div class="resource-grid">
+          <article class="resource-card"><span class="resource-icon"><AppIcon name="barcode" /></span><div><h3>Cadastro por código de barras <span class="resource-tag">PRO</span></h3><p>Leia com a câmera ou digite o código e consulte nome, marca e quantidade, quando disponíveis.</p></div></article>
           <article class="resource-card"><span class="resource-icon"><AppIcon name="orders" /></span><div><h3>Pedidos organizados</h3><p>Confira itens, modalidade, pagamento e situação em um só painel.</p></div></article>
           <article class="resource-card"><span class="resource-icon"><AppIcon name="link" /></span><div><h3>Cliente acompanha</h3><p>Após enviar o pedido, seu cliente pode acessar um link para acompanhar o status.</p></div></article>
           <article class="resource-card"><span class="resource-icon"><AppIcon name="qr" /></span><div><h3>Divulgue facilmente</h3><p>Compartilhe seu link ou baixe o QR Code para colocar onde seus clientes estão.</p></div></article>
@@ -110,7 +116,7 @@ useHead({
         <div class="pricing-intro"><span class="section-kicker">FEITO PARA CRESCER COM VOCÊ</span><h2>Um bom começo<br>é <em>de graça.</em></h2><p>Comece hoje, apresente seus sabores e faça seu negócio chegar mais longe.</p><span class="pricing-flower" aria-hidden="true"><AppIcon name="sparkle" /></span></div>
         <div class="plans">
           <article class="plan-card"><div class="plan-top"><span>PARA COMEÇAR</span><span class="plan-tag">DISPONÍVEL</span></div><h3>Grátis</h3><p class="plan-price">R$ 0 <small>/ para começar</small></p><p>O essencial para colocar seu cardápio no mundo.</p><ul><li><AppIcon name="check" /> Até {{ PLAN_LIMITS.free.products }} produtos</li><li><AppIcon name="check" /> Painel de pedidos e Pix manual</li><li><AppIcon name="check" /> Link, QR Code e acompanhamento</li></ul><NuxtLink class="btn primary block" to="/entrar?modo=cadastro">Criar cardápio grátis <AppIcon name="arrow-up-right" /></NuxtLink></article>
-          <article class="plan-card plan-pro"><div class="plan-top"><span>PARA IR ALÉM</span><span class="plan-tag">PARA NEGÓCIOS</span></div><h3>Pro</h3><p class="plan-price">{{ formatBrl(PRO_PRICE_CENTS) }} <small>/ por mês</small></p><p>Mais possibilidades para o seu restaurante crescer.</p><ul><li><AppIcon name="check" /> Até 40 produtos</li><li><AppIcon name="check" /> Alertas de pedidos no painel</li><li><AppIcon name="check" /> Adicionais para produtos</li><li><AppIcon name="check" /> Relatórios e controle de despesas</li><li><AppIcon name="check" /> Tudo do plano Grátis</li></ul><NuxtLink class="btn block" to="/entrar?modo=cadastro">Conhecer o plano Pro <AppIcon name="arrow-up-right" /></NuxtLink></article>
+          <article class="plan-card plan-pro"><div class="plan-top"><span>PARA IR ALÉM</span><span class="plan-tag">PARA NEGÓCIOS</span></div><h3>Pro</h3><p class="plan-price">{{ formatBrl(PRO_PRICE_CENTS) }} <small>/ por mês</small></p><p>Mais possibilidades para o seu restaurante crescer.</p><ul><li><AppIcon name="check" /> Até 40 produtos</li><li><AppIcon name="check" /> Cadastro por código de barras</li><li><AppIcon name="check" /> Alertas de pedidos no painel</li><li><AppIcon name="check" /> Adicionais para produtos</li><li><AppIcon name="check" /> Relatórios e controle de despesas</li><li><AppIcon name="check" /> Tudo do plano Grátis</li></ul><NuxtLink class="btn block" to="/entrar?modo=cadastro">Conhecer o plano Pro <AppIcon name="arrow-up-right" /></NuxtLink></article>
         </div>
       </section>
       <section class="landing-faq wrap">

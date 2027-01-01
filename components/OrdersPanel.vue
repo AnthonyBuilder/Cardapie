@@ -135,9 +135,10 @@ watch(() => props.refresh, () => { void load() })
             <strong class="order-item-price">{{ formatBrl(item.price * item.qty) }}</strong>
           </li>
         </ul>
-        <div v-if="order.deliveryFee" class="order-breakdown">
+        <div v-if="order.deliveryFee || order.discount" class="order-breakdown">
           <span>Subtotal dos itens: {{ formatBrl(order.subtotal) }}</span>
-          <span>Entrega: {{ formatBrl(order.deliveryFee) }}</span>
+          <span v-if="order.deliveryFee">Entrega: {{ formatBrl(order.deliveryFee) }}</span>
+          <span v-if="order.discount">Desconto do cupom: -{{ formatBrl(order.discount) }}</span>
         </div>
       </section>
       <p v-if="order.customer.notes" class="order-notes"><strong>Observações do cliente</strong><span>{{ order.customer.notes }}</span></p>

@@ -87,6 +87,7 @@ function toggle() {
                       {{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}
                     </span>
                   </div>
+                  <p v-if="order.discount" class="history-customer"><strong>Desconto do cupom:</strong> -{{ formatBrl(order.discount) }}</p>
                   <p class="history-customer"><strong>Cliente:</strong> {{ order.customer.name }}</p>
                   <ul class="history-items">
                     <li v-for="item in order.items" :key="item.productId">

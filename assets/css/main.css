@@ -79,6 +79,15 @@ textarea { resize: vertical; }
 .hero h1 em, .section-heading h2 em, .pricing h2 em, .auth-story h2 em { color: #dd815c; font-weight: 400; }
 .hero-copy > p { max-width: 440px; margin-bottom: 30px; color: #738076; font-size: 1.05rem; line-height: 1.8; }
 .hero-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.barcode-highlight { display: flex; align-items: center; gap: 12px; max-width: 460px; margin-top: 26px; padding: 14px; border: 1px solid #efd5d2; border-radius: 14px; background: #fff8f6; color: #493536; text-decoration: none; }
+.barcode-highlight:hover { border-color: #ce9293; }
+.barcode-highlight-icon, .barcode-upgrade-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: #f9e8e5; color: #ad4850; }
+.barcode-highlight-icon .app-icon, .barcode-upgrade-icon .app-icon { width: 22px; height: 22px; }
+.barcode-highlight > span:nth-child(2) { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.barcode-highlight strong { font-size: .82rem; }
+.barcode-highlight small { color: #806f71; font-size: .72rem; line-height: 1.4; }
+.barcode-highlight > .app-icon { width: 17px; height: 17px; flex: none; color: #ad4850; }
+.barcode-highlight + .hero-proof { margin-top: 20px; }
 .text-link { color: #4a5d50; font-size: .8rem; font-weight: 700; text-decoration: none; }
 .hero-proof { display: flex; align-items: center; gap: 11px; margin-top: 46px; color: #8a958a; font-size: .76rem; line-height: 1.5; }
 .hero-proof strong { color: #4d5d50; }
@@ -369,6 +378,9 @@ textarea { resize: vertical; }
 .prod-edit { gap: 18px; padding: 20px; border-color: #f0e2e0; background: #fffaf9; }
 .prod-edit-heading h3 { margin: 0 0 4px; font-size: 1rem; }
 .prod-edit-heading p, .prod-photo p, .prod-extras p, .prod-edit-footer p { margin: 0; color: #806f71; font-size: .8rem; }
+.barcode-upgrade { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid #f0e2e0; border-radius: 12px; background: #fff; }
+.barcode-upgrade strong { font-size: .85rem; }
+.barcode-upgrade p { margin: 5px 0 10px; color: #806f71; font-size: .75rem; line-height: 1.5; }
 .prod-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .prod-fields label, .prod-extra label { min-width: 0; margin: 0; }
 .prod-field-wide { grid-column: 1 / -1; }

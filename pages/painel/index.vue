@@ -335,7 +335,15 @@ onMounted(() => {
                   <div class="disclosure-inner">
             <div class="prod-edit">
               <div class="prod-edit-heading"><div><h3>Detalhes do produto</h3><p>Conte aos clientes o que torna este item especial.</p></div></div>
-              <BarcodeLookup @apply="(data) => { p.name = data.name; if (data.description) p.description = data.description }" />
+              <BarcodeLookup v-if="r.plan === 'pro'" @apply="(data) => { p.name = data.name; if (data.description) p.description = data.description }" />
+              <div v-else class="barcode-upgrade">
+                <span class="barcode-upgrade-icon"><AppIcon name="barcode" /></span>
+                <div>
+                  <strong>Preencha pelo código de barras <span class="resource-tag">PRO</span></strong>
+                  <p>Leia ou digite o código e consulte dados do produto para preencher o cadastro.</p>
+                  <NuxtLink to="/painel/checkout" class="btn small">Conhecer o Pro <AppIcon name="arrow-right" /></NuxtLink>
+                </div>
+              </div>
               <div class="prod-fields">
                 <label class="prod-field-wide">Nome do produto <input :id="`product-name-${p.id}`" v-model="p.name" maxlength="80" placeholder="Ex.: Hambúrguer da casa"></label>
                 <label class="prod-field-wide">Descrição <textarea v-model="p.description" maxlength="300" rows="2" placeholder="Descreva os ingredientes ou detalhes do produto" /></label>
@@ -404,6 +412,7 @@ onMounted(() => {
         </section>
 
         <button class="btn" @click="addCategory"><AppIcon name="plus" /> Nova categoria</button>
+        <CouponManager />
         <section v-if="r.archivedProducts?.length" class="card">
           <h3>Produtos arquivados</h3>
           <p class="muted">Produtos arquivados não aparecem no cardápio. O estoque continua sendo ajustado em cancelamentos.</p>

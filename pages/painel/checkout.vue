@@ -156,6 +156,7 @@ onBeforeUnmount(() => {
 
         <ul class="plan-benefits">
           <li><AppIcon name="check" /> Até 40 produtos no cardápio</li>
+          <li><AppIcon name="check" /> Cadastro por código de barras</li>
           <li><AppIcon name="check" /> Painel completo de pedidos</li>
           <li><AppIcon name="check" /> Alertas sonoros, adicionais e relatório de vendas</li>
           <li><AppIcon name="check" /> Link e QR Code próprios</li>

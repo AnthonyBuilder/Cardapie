@@ -56,9 +56,16 @@ const count = computed(() => lines.value.reduce((s, l) => s + l.item.qty, 0))
 const unavailableExtras = (item: CartItem, product: Product) =>
   (item.extraIds || []).filter((id) => !(product.extras || []).some((extra) => extra.id === id))
 const total = computed(() => cartTotal(r.value!, items.value))
+const coupon = ref<{ code: string; amount: number } | null>(null)
+const couponLoading = ref(false)
+const beforeDiscount = computed(() => total.value + (customer.mode === 'entrega' ? r.value!.deliveryFee : 0))
+const couponDiscount = computed(() => Math.min(coupon.value?.amount ?? 0, beforeDiscount.value))
 const checkoutTotal = computed(() =>
-  total.value + (customer.mode === 'entrega' ? r.value!.deliveryFee : 0),
+  beforeDiscount.value - couponDiscount.value,
 )
+watch(() => lines.value.length, (length) => {
+  if (!length) { coupon.value = null; couponLoading.value = false }
+})
 
 const sheet = ref(false)
 const customer = reactive({ name: '', phone: '', email: '', mode: 'retirada' as 'retirada' | 'entrega' | 'mesa', address: '', table: '', notes: '' })
@@ -135,6 +142,7 @@ async function retryOrder() {
 
 function send() {
   formError.value = ''
+  if (couponLoading.value) return (formError.value = 'Aguarde a consulta do cupom.')
   if (!customer.name.trim()) return (formError.value = 'Informe seu nome.')
   if (!customer.phone.trim()) return (formError.value = 'Informe seu telefone para contato.')
   if (!normalizePhone(customer.phone)) return (formError.value = 'Telefone inválido. Use DDD + número.')
@@ -155,6 +163,7 @@ function send() {
     })),
     expectedTotal: checkoutTotal.value,
     paymentMethod: paymentMethod.value,
+    ...(coupon.value ? { couponCode: coupon.value.code } : {}),
   }
   try { sessionStorage.setItem(pendingKey, JSON.stringify(pending.value)) } catch {
     checkoutNotice.value = 'Este navegador não consegue guardar a tentativa. Não recarregue a página até confirmar o pedido.'
@@ -168,6 +177,7 @@ function discardPending() {
     checkoutNotice.value = 'Não foi possível limpar a tentativa salva. Confirme com o restaurante antes de reenviar.'
   }
   pending.value = null
+  coupon.value = null
   formError.value = ''
 }
 
@@ -187,6 +197,7 @@ function closeReceipt() {
     return
   }
   receipt.value = null
+  coupon.value = null
   sheet.value = false
 }
 
@@ -489,6 +500,9 @@ function createOrderId() {
               <label v-if="r.pixKey"><input v-model="paymentMethod" type="radio" value="pix"> Pix (confirmar com o restaurante)</label>
             </fieldset>
           </div>
+          <div class="checkout-section">
+            <CouponInput v-model:coupon="coupon" :slug="slug" :disabled="sending" @busy="couponLoading = $event" />
+          </div>
 
           <p v-if="formError" class="error" role="alert">{{ formError }}</p>
           <p v-if="r.minimumOrder > 0 && total < r.minimumOrder" class="notice">
@@ -500,11 +514,12 @@ function createOrderId() {
               <span>Entrega</span>
               <strong>{{ formatBrl(r.deliveryFee) }}</strong>
             </div>
+            <div v-if="coupon" class="delivery-line"><span>Desconto do cupom</span><strong>-{{ formatBrl(couponDiscount) }}</strong></div>
             <div class="total"><span>Total</span><strong>{{ formatBrl(checkoutTotal) }}</strong></div>
           </div>
           <p class="checkout-legal">Consulte os <NuxtLink to="/termos" target="_blank" rel="noopener">Termos de Uso</NuxtLink> e a <NuxtLink to="/privacidade" target="_blank" rel="noopener">Política de Privacidade</NuxtLink>.</p>
-          <button type="button" class="btn primary block" :disabled="sending" @click="send">{{ sending ? 'Enviando…' : 'Enviar pedido' }}</button>
-          <button class="btn link" @click="clear(); sheet = false">Limpar pedido</button>
+          <button type="button" class="btn primary block" :disabled="sending || couponLoading" @click="send">{{ sending ? 'Enviando…' : 'Enviar pedido' }}</button>
+          <button class="btn link" @click="clear(); coupon = null; sheet = false">Limpar pedido</button>
         </div>
         </template>
       </section>

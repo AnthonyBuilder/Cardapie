@@ -165,7 +165,7 @@ onMounted(() => { void loadReport() })
           </div>
           <div class="report-metrics report-metrics-finance">
             <div class="report-metric finance-revenue"><span>Pagamentos confirmados</span><strong>{{ formatBrl(report.revenue) }}</strong><small>Data da confirmação</small></div>
-            <div class="report-metric finance-delivery"><span>Taxas de entrega pagas</span><strong>{{ formatBrl(report.deliveryRevenue) }}</strong><small>{{ report.deliveryCount }} {{ report.deliveryCount === 1 ? 'pedido com entrega' : 'pedidos com entrega' }}</small></div>
+            <div class="report-metric finance-delivery"><span>Taxas de entrega em pedidos pagos</span><strong>{{ formatBrl(report.deliveryRevenue) }}</strong><small>Antes dos descontos · {{ report.deliveryCount }} {{ report.deliveryCount === 1 ? 'pedido' : 'pedidos' }}</small></div>
             <div class="report-metric"><span>Despesas registradas</span><strong>{{ formatBrl(report.expenseTotal) }}</strong><small>Data informada</small></div>
             <div class="report-metric finance-balance"><span>Diferença</span><strong>{{ formatBrl(report.revenue - report.expenseTotal) }}</strong><small>Não é lucro contábil</small></div>
           </div>
