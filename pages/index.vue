@@ -111,7 +111,7 @@ useHead({
             <a class="pro-resources-link" href="#planos">Conhecer o plano Pro <AppIcon name="arrow-right" /></a>
           </div>
           <div class="pro-resource-grid">
-            <article class="resource-card"><span class="resource-icon"><AppIcon name="barcode" /></span><div><h4>Cadastro por código de barras</h4><p>Leia com a câmera ou digite o código e consulte nome, marca e quantidade, quando disponíveis.</p></div></article>
+            <article class="resource-card"><span class="resource-icon"><AppIcon name="barcode" /></span><div><h4>Cadastro por código de barras</h4><p>Leia com a câmera ou digite o código e consulte nome, marca, quantidade e foto, quando disponíveis.</p></div></article>
             <article class="resource-card"><span class="resource-icon"><AppIcon name="bell" /></span><div><h4>Alertas no painel</h4><p>Receba avisos de novos pedidos com o painel aberto e ative o som quando desejar.</p></div></article>
             <article class="resource-card"><span class="resource-icon"><AppIcon name="plus" /></span><div><h4>Adicionais para escolher</h4><p>Ofereça complementos opcionais para deixar cada pedido do jeito do cliente.</p></div></article>
             <article class="resource-card"><span class="resource-icon"><AppIcon name="chart" /></span><div><h4>Relatórios e despesas</h4><p>Consulte pedidos por situação, pagamentos, produtos e despesas por período.</p></div></article>

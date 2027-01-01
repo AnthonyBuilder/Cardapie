@@ -42,12 +42,13 @@ useHead({
 
     <main class="product-detail">
       <div class="product-detail-image">
-        <img v-if="product.image" :src="product.image" :alt="product.name">
+        <img v-if="product.image" :src="product.image" :alt="product.name" referrerpolicy="no-referrer">
         <div v-else class="product-image-placeholder"><AppIcon name="image" /><span>Imagem não disponível</span></div>
       </div>
       <div class="product-detail-content">
         <span class="product-detail-category">{{ category?.name || 'CARDÁPIO' }}</span>
         <h1>{{ product.name }}</h1>
+        <PhotoCredit :image="product.image" />
         <p v-if="product.description" class="product-detail-description">{{ product.description }}</p>
         <p v-else class="product-detail-description">Confira este item no cardápio de {{ restaurant.name }}.</p>
         <strong class="product-detail-price">{{ formatBrl(product.price) }}</strong>

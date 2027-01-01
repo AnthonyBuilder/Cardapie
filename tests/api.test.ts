@@ -234,6 +234,7 @@ test('consulta de código de barras exige Pro e trata resultados e falhas do cat
     globalThis.fetch = async (input, init) => {
       requests++
       assert.match(String(input), /\/3274080005003\.json/)
+      assert.match(String(input), /image_front_url,image_url/)
       assert.match(String((init?.headers as Record<string, string>)['User-Agent']), /^Cardapie\//)
       return Response.json({ status: 'success', product: { product_name_pt: 'Água', product_name: 'Water', brands: 'Marca', quantity: '1,5 L' } })
     }
@@ -244,8 +245,13 @@ test('consulta de código de barras exige Pro e trata resultados e falhas do cat
     await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '327/408' } })), 400)
     assert.equal(requests, 0)
     const event = ev({ cookies: ownerCookie, body: { code: '3274080005003' } })
-    assert.deepEqual(await routes.barcode(event), { name: 'Água', description: 'Marca: Marca · Quantidade: 1,5 L' })
+    assert.deepEqual(await routes.barcode(event), { name: 'Água', description: 'Marca: Marca · Quantidade: 1,5 L', image: '' })
     assert.equal(event.headers['Cache-Control'], 'no-store')
+    const image = 'https://images.openfoodfacts.org/images/products/327/408/000/5003/front_pt.1.400.jpg'
+    globalThis.fetch = async () => Response.json({ status: 'success', product: { product_name: 'Água', image_front_url: image } })
+    assert.deepEqual(await routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), { name: 'Água', description: '', image })
+    globalThis.fetch = async () => Response.json({ status: 'success', product: { product_name: 'Água', image_front_url: 'https://example.com/image.jpg', image_url: image } })
+    assert.equal((await routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } }))).image, image)
     globalThis.fetch = async () => new Response(null, { status: 404 })
     await rejects(routes.barcode(ev({ cookies: ownerCookie, body: { code: '3274080005003' } })), 404)
     globalThis.fetch = async () => Response.json({ status: 'success', product: { brands: 'Marca' } })

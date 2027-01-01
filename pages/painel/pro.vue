@@ -35,7 +35,7 @@ useHead({ title: 'Conheça o plano Pro — Cardápie', meta: [{ name: 'robots', 
           <p>Do cadastro dos produtos ao acompanhamento das vendas, o Pro ajuda você a ir além.</p>
         </div>
         <div class="pro-benefit-grid">
-          <article><span class="pro-benefit-icon"><AppIcon name="barcode" /></span><h3>Cadastre com código de barras</h3><p>Leia com a câmera ou digite o código para consultar nome, marca e quantidade quando disponíveis. Revise os dados antes de salvar.</p></article>
+          <article><span class="pro-benefit-icon"><AppIcon name="barcode" /></span><h3>Cadastre com código de barras</h3><p>Leia com a câmera ou digite o código para consultar nome, marca, quantidade e foto quando disponíveis. Revise os dados antes de salvar.</p></article>
           <article><span class="pro-benefit-icon"><AppIcon name="bell" /></span><h3>Fique de olho nos pedidos</h3><p>Receba alertas de novos pedidos com o painel aberto e ative o som quando desejar.</p></article>
           <article><span class="pro-benefit-icon"><AppIcon name="plus" /></span><h3>Ofereça adicionais</h3><p>Adicione complementos opcionais aos produtos para que cada cliente monte seu pedido.</p></article>
           <article><span class="pro-benefit-icon"><AppIcon name="chart" /></span><h3>Acompanhe seus resultados</h3><p>Consulte relatórios de pedidos e pagamentos e registre despesas para acompanhar seus números por período.</p></article>

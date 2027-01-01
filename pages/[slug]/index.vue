@@ -375,12 +375,13 @@ function createOrderId() {
         <div class="menu-items">
           <article v-for="p in s.products" :key="p.id" class="product" :class="{ out: !p.available }">
             <NuxtLink class="menu-product-image" :to="`/produto/${r.slug}/${p.id}`" :aria-label="`Ver detalhes de ${p.name}`">
-              <img v-if="p.image" :src="p.image" alt="" loading="lazy">
+              <img v-if="p.image" :src="p.image" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span v-else class="menu-product-placeholder"><AppIcon name="image" /></span>
             </NuxtLink>
             <div class="text">
               <div><h3><NuxtLink class="product-title-link" :to="`/produto/${r.slug}/${p.id}`">{{ p.name }}</NuxtLink></h3>
                 <p v-if="p.description" class="desc">{{ p.description }}</p>
+                <PhotoCredit :image="p.image" />
                 <div class="menu-product-links">
                   <p v-if="p.extras?.length" class="menu-product-extras">Com adicionais opcionais</p>
                   <NuxtLink class="product-more" :to="`/produto/${r.slug}/${p.id}`">Ver detalhes <AppIcon name="arrow-up-right" /></NuxtLink>
@@ -449,11 +450,12 @@ function createOrderId() {
         <ul class="cart-lines">
           <li v-for="l in lines" :key="l.item.productId">
             <div class="cart-item-heading">
-              <img v-if="l.product.image" class="cart-item-image" :src="l.product.image" alt="">
+              <img v-if="l.product.image" class="cart-item-image" :src="l.product.image" alt="" referrerpolicy="no-referrer">
               <span v-else class="cart-item-image cart-item-placeholder" aria-hidden="true"><AppIcon name="image" /></span>
               <span class="cart-item-name"><strong>{{ l.product.name }}</strong><small>Valor por unidade: {{ formatBrl(cartItemPrice(l.product, l.item)) }}</small></span>
               <strong class="cart-item-price">{{ formatBrl(cartItemPrice(l.product, l.item) * l.item.qty) }}</strong>
             </div>
+            <PhotoCredit :image="l.product.image" />
             <div class="cart-item-quantity">
               <span>Quantidade</span>
               <div class="stepper" role="group" :aria-label="`Quantidade de ${l.product.name}`">

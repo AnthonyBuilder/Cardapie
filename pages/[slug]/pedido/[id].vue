@@ -61,7 +61,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <li v-for="(item, index) in order.items" :key="index">
             <img v-if="item.image" :src="item.image" :alt="`Foto de ${item.name}`" loading="lazy" referrerpolicy="no-referrer">
             <div v-else class="tracking-image-placeholder" aria-hidden="true"><AppIcon name="image" /></div>
-            <span><strong>{{ item.name }}</strong><small>Quantidade: {{ item.qty }}</small></span>
+            <span><strong>{{ item.name }}</strong><small>Quantidade: {{ item.qty }}</small><PhotoCredit :image="item.image" /></span>
           </li>
         </ul>
       </section>

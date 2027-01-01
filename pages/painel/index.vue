@@ -250,7 +250,7 @@ onMounted(() => {
       <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
-      <a v-if="r" class="btn ghost panel-secondary panel-top-menu" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="menu" /><AppIcon class="panel-external-icon" name="external" /></a>
+      <a v-if="r" class="btn ghost panel-secondary panel-top-menu" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><AppIcon class="panel-menu-icon" name="menu" /> <span>Ver cardápio</span> <AppIcon class="panel-external-icon" name="external" /></a>
       <button v-if="r && r.plan === 'free'" class="btn primary panel-top-pro" :disabled="saving" @click="openProPage">Conhecer Pro · {{ formatBrl(PRO_PRICE_CENTS) }}/mês</button>
       <button class="btn primary panel-top-save" :disabled="!dirty || saving" :aria-label="saving ? 'Salvando alterações' : dirty ? 'Salvar alterações' : 'Tudo salvo'" @click="save"><span class="panel-save-desktop">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</span><span class="panel-save-mobile">{{ saving ? 'Salvando…' : dirty ? 'Salvar' : 'Tudo salvo' }}</span></button>
       <button class="btn ghost panel-secondary panel-top-logout" aria-label="Sair" title="Sair" @click="logout"><AppIcon name="logout" /> <span>Sair</span></button>
@@ -321,7 +321,7 @@ onMounted(() => {
           <p v-if="!productsOf(c.id).length" class="prod-empty">Esta categoria está vazia. Adicione um produto para começar.</p>
           <div v-for="p in productsOf(c.id)" :key="p.id" :class="['prod', { 'is-open': openId === p.id }]">
             <button :id="`product-toggle-${p.id}`" type="button" class="prod-row" :aria-expanded="openId === p.id" @click="openId = openId === p.id ? '' : p.id">
-              <img v-if="p.image" :src="p.image" class="mini" alt="">
+              <img v-if="p.image" :src="p.image" class="mini" alt="" referrerpolicy="no-referrer">
               <span v-else class="mini empty"><AppIcon name="image" /></span>
               <span class="grow prod-summary">
                 <strong>{{ p.name || 'Produto sem nome' }}</strong>
@@ -335,14 +335,15 @@ onMounted(() => {
               <span class="prod-edit-hint">{{ openId === p.id ? 'Fechar' : 'Editar' }}</span>
               <AppIcon name="chevron" :class="{ expanded: openId === p.id }" />
             </button>
+            <PhotoCredit :image="p.image" class="prod-credit" />
 
             <div :inert="openId !== p.id" :aria-hidden="openId !== p.id">
               <Transition name="disclosure">
                 <div v-if="openId === p.id" class="disclosure-panel">
                   <div class="disclosure-inner">
             <div class="prod-edit">
-              <div class="prod-edit-heading"><div><h3>Detalhes do produto</h3><p>Conte aos clientes o que torna este item especial.</p></div></div>
-              <BarcodeLookup v-if="r.plan === 'pro'" @apply="(data) => { p.name = data.name; if (data.description) p.description = data.description }" />
+              <div class="prod-edit-heading"><span class="prod-section-icon"><AppIcon name="utensils" /></span><div><h3>Detalhes do produto</h3><p>Conte aos clientes o que torna este item especial.</p></div></div>
+              <BarcodeLookup v-if="r.plan === 'pro'" @apply="(data) => { p.name = data.name; if (data.description) p.description = data.description; if (data.image) p.image = data.image }" />
               <div v-else class="barcode-upgrade">
                 <span class="barcode-upgrade-icon"><AppIcon name="barcode" /></span>
                 <div>
@@ -351,25 +352,29 @@ onMounted(() => {
                   <NuxtLink to="/painel/pro" class="btn small">Conhecer o Pro <AppIcon name="arrow-right" /></NuxtLink>
                 </div>
               </div>
-              <div class="prod-fields">
-                <label class="prod-field-wide">Nome do produto <input :id="`product-name-${p.id}`" v-model="p.name" maxlength="80" placeholder="Ex.: Hambúrguer da casa"></label>
-                <label class="prod-field-wide">Descrição <textarea v-model="p.description" maxlength="300" rows="2" placeholder="Descreva os ingredientes ou detalhes do produto" /></label>
-                <label>Preço (R$)
-                  <input :value="priceToInput(p.price)" inputmode="decimal" @change="p.price = parsePrice(($event.target as HTMLInputElement).value)">
-                </label>
-                <label>Categoria
-                  <select v-model="p.categoryId" @change="focusProductName(p.id)">
-                    <option v-for="cc in r.categories" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
-                  </select>
-                </label>
-              </div>
+              <section class="prod-basic" aria-label="Informações básicas">
+                <div class="prod-section-heading"><span class="prod-section-icon"><AppIcon name="menu" /></span><div><h4>Informações básicas</h4><p>Apresente o produto no seu cardápio.</p></div></div>
+                <div class="prod-fields">
+                  <label class="prod-field-wide">Nome do produto <input :id="`product-name-${p.id}`" v-model="p.name" maxlength="80" placeholder="Ex.: Hambúrguer da casa"></label>
+                  <label class="prod-field-wide">Descrição <textarea v-model="p.description" maxlength="300" rows="2" placeholder="Descreva os ingredientes ou detalhes do produto" /></label>
+                  <label>Preço (R$)
+                    <input :value="priceToInput(p.price)" inputmode="decimal" @change="p.price = parsePrice(($event.target as HTMLInputElement).value)">
+                  </label>
+                  <label>Categoria
+                    <select v-model="p.categoryId" @change="focusProductName(p.id)">
+                      <option v-for="cc in r.categories" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
+                    </select>
+                  </label>
+                </div>
+              </section>
 
               <div class="prod-photo">
-                <img v-if="p.image" :src="p.image" class="prod-photo-preview" alt="Foto atual do produto">
+                <img v-if="p.image" :src="p.image" class="prod-photo-preview" alt="Foto atual do produto" referrerpolicy="no-referrer">
                 <div v-else class="prod-photo-preview prod-photo-placeholder" aria-hidden="true"><AppIcon name="image" /></div>
                 <div class="prod-photo-content">
                   <strong>Foto do produto <span>· opcional</span></strong>
                   <p>Adicione uma foto para apresentar melhor seu produto.</p>
+                  <PhotoCredit :image="p.image" />
                   <div class="prod-photo-actions">
                     <label class="btn small prod-photo-upload" :class="{ 'is-disabled': uploading }">
                       <AppIcon name="image" /> {{ uploading ? 'Enviando…' : p.image ? 'Trocar foto' : 'Adicionar foto' }}
@@ -380,12 +385,15 @@ onMounted(() => {
                 </div>
               </div>
 
-              <label class="prod-available"><input v-model="p.available" type="checkbox"><span><strong>Disponível para pedidos</strong><small>Desmarque quando este produto não puder ser pedido.</small></span></label>
+              <section class="prod-inventory" aria-label="Disponibilidade e estoque">
+                <div class="prod-section-heading"><span class="prod-section-icon"><AppIcon name="cart" /></span><div><h4>Disponibilidade e estoque</h4><p>Controle quando este produto pode ser pedido.</p></div></div>
+                <label class="prod-available"><input v-model="p.available" type="checkbox"><span><strong>Disponível para pedidos</strong><small>Desmarque quando este produto não puder ser pedido.</small></span></label>
 
-              <label>Estoque disponível
-                <input type="number" min="0" max="1000000" step="1" :value="p.stockUnlimited ? '' : (p.stock ?? '')" placeholder="Ilimitado" @change="setStock(p, $event)">
-                <small class="muted">Deixe vazio para estoque ilimitado. Pedidos reduzem a quantidade e cancelamentos devolvem os itens.</small>
-              </label>
+                <label class="prod-stock">Estoque disponível
+                  <input type="number" min="0" max="1000000" step="1" :value="p.stockUnlimited ? '' : (p.stock ?? '')" placeholder="Ilimitado" @change="setStock(p, $event)">
+                  <small class="muted">Deixe vazio para estoque ilimitado. Pedidos reduzem a quantidade e cancelamentos devolvem os itens.</small>
+                </label>
+              </section>
 
               <fieldset v-if="r.plan === 'pro'" class="prod-extras">
                 <legend>Adicionais opcionais · Pro</legend>

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import type { IScannerControls } from '@zxing/browser'
 
-const emit = defineEmits<{ apply: [product: { name: string; description: string }] }>()
+interface BarcodeProduct { name: string; description: string; image: string }
+
+const emit = defineEmits<{ apply: [product: BarcodeProduct] }>()
 const code = ref('')
-const result = ref<{ name: string; description: string } | null>(null)
+const result = ref<BarcodeProduct | null>(null)
+const useImage = ref(true)
+const imageError = ref(false)
 const loading = ref(false)
 const scanning = ref(false)
 const error = ref('')
@@ -68,13 +72,15 @@ async function lookup() {
   stopCamera()
   error.value = ''
   result.value = null
+  useImage.value = true
+  imageError.value = false
   if (!/^(?:\d{8}|\d{12,14})$/.test(code.value)) {
     error.value = 'Informe um código de barras com 8, 12, 13 ou 14 dígitos.'
     return
   }
   loading.value = true
   try {
-    result.value = await $fetch<{ name: string; description: string }>('/api/products/barcode', {
+    result.value = await $fetch<BarcodeProduct>('/api/products/barcode', {
       method: 'POST', body: { code: code.value },
     })
   } catch (e: unknown) {
@@ -112,8 +118,15 @@ onBeforeUnmount(stopCamera)
     <div v-if="result" class="barcode-result" role="status">
       <strong>{{ result.name }}</strong>
       <span v-if="result.description">{{ result.description }}</span>
-      <p>Revise os dados: o nome e a descrição encontrada substituirão os atuais. O preço e a foto não serão alterados.</p>
-      <button type="button" class="btn small" @click="emit('apply', result); result = null">Usar dados encontrados</button>
+      <template v-if="result.image && !imageError">
+        <img :src="result.image" alt="Foto encontrada no Open Food Facts" class="barcode-result-image" referrerpolicy="no-referrer" @error="imageError = true">
+        <PhotoCredit :image="result.image" />
+        <label class="barcode-use-image"><input v-model="useImage" type="checkbox"> Usar foto encontrada</label>
+        <p>Se selecionada, a foto substituirá a atual. Verifique também os direitos sobre a embalagem antes de publicar.</p>
+      </template>
+      <p v-else-if="imageError" class="error">Não foi possível carregar a foto encontrada. A foto atual será mantida.</p>
+      <p>Revise os dados: o nome e a descrição encontrada substituirão os atuais. O preço não será alterado.</p>
+      <button type="button" class="btn small" @click="emit('apply', { ...result, image: useImage && !imageError ? result.image : '' }); result = null">Usar dados encontrados</button>
     </div>
     <small>Dados colaborativos do <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, disponíveis sob a <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Confira as informações antes de salvar.</small>
   </div>
@@ -130,6 +143,9 @@ onBeforeUnmount(stopCamera)
 .barcode-camera video { display: block; width: 100%; max-height: 280px; border-radius: 10px; background: #211b1c; object-fit: cover; }
 .barcode-result { display: grid; justify-items: start; gap: 6px; padding: 12px; border-radius: 9px; background: #f7fbf7; }
 .barcode-result span { color: #67575a; font-size: .78rem; }
+.barcode-result-image { width: 96px; height: 96px; border-radius: 8px; object-fit: contain; background: #fff; }
+.barcode-use-image { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
+.barcode-use-image input { margin: 0; }
 .barcode-lookup .error { color: var(--danger); }
 @media (max-width: 480px) { .barcode-fields .btn { flex: 1 1 auto; } }
 </style>

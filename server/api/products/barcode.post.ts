@@ -1,3 +1,5 @@
+import { isOpenFoodFactsImage } from '../../../utils/openFoodFacts'
+
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const restaurant = await getRestaurantById(user.restaurantId)
@@ -14,7 +16,7 @@ export default defineEventHandler(async (event) => {
 
   let response: Response
   try {
-    response = await fetch(`https://world.openfoodfacts.org/api/v3.6/product/${code}.json?fields=product_name_pt,product_name,brands,quantity`, {
+    response = await fetch(`https://world.openfoodfacts.org/api/v3.6/product/${code}.json?fields=product_name_pt,product_name,brands,quantity,image_front_url,image_url`, {
       headers: { 'User-Agent': 'Cardapie/1.0 (zetasolucoes@gmail.com)' },
       signal: AbortSignal.timeout(8000),
     })
@@ -43,6 +45,11 @@ export default defineEventHandler(async (event) => {
   const brands = text(product.brands, 120)
   const quantity = text(product.quantity, 100)
   const description = [brands && `Marca: ${brands}`, quantity && `Quantidade: ${quantity}`].filter(Boolean).join(' · ')
+  const image = [product.image_front_url, product.image_url].find(isOpenFoodFactsImage) || ''
+  if (!image && (product.image_front_url || product.image_url)) {
+    console.warn('O catálogo retornou uma URL de imagem inválida para o produto consultado.')
+  }
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  return { name, description }
+  return { name, description, image }
 })
+

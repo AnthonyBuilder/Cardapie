@@ -142,6 +142,7 @@ watch(() => props.refresh, () => { void load() })
             </div>
             <div class="order-item-info">
               <div class="order-item-heading"><span class="order-quantity" :aria-label="`${item.qty} unidade(s)`">{{ item.qty }}×</span><strong>{{ item.name }}</strong></div>
+              <PhotoCredit :image="item.image" />
               <small>{{ formatBrl(item.price) }} por unidade<span v-if="item.extras?.length"> · inclui adicionais</span></small>
               <small v-for="extra in item.extras || []" :key="extra.id">+ {{ extra.name }} ({{ formatBrl(extra.price) }} por unidade)</small>
               <small v-if="item.note" class="order-item-note">Observação: {{ item.note }}</small>

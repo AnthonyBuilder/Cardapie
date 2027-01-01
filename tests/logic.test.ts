@@ -14,6 +14,7 @@ import { paymentMethodLabel } from '../utils/payments.ts'
 import type { Expense } from '../utils/management.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
 import { couponWhatsAppUrl } from '../utils/coupons.ts'
+import { isOpenFoodFactsImage } from '../utils/openFoodFacts.ts'
 
 const base = (): Restaurant => ({
   id: 'r1', ownerId: 'u1', plan: 'free', slug: 'pizzaria-do-ze', name: 'Pizzaria do Zé', description: '',
@@ -144,6 +145,14 @@ test('cleanImage só aceita imagem própria ou https', () => {
   assert.equal(cleanImage('http://exemplo.com/a.jpg'), '')
   assert.equal(cleanImage('data:image/png;base64,AAAA'), '')
   assert.equal(cleanImage('/api/img/../../etc'), '')
+})
+
+test('fotos do Open Food Facts aceitam apenas URLs oficiais de produtos', () => {
+  assert.equal(isOpenFoodFactsImage('https://images.openfoodfacts.org/images/products/327/408/000/5003/front_pt.1.400.jpg'), true)
+  assert.equal(isOpenFoodFactsImage('https://images.openfoodfacts.org.example.com/images/products/a.jpg'), false)
+  assert.equal(isOpenFoodFactsImage('https://images.openfoodfacts.org@evil.example/images/products/a.jpg'), false)
+  assert.equal(isOpenFoodFactsImage('http://images.openfoodfacts.org/images/products/a.jpg'), false)
+  assert.equal(isOpenFoodFactsImage('https://images.openfoodfacts.org/outro/a.jpg'), false)
 })
 
 test('visão pública não vaza dados do dono', () => {
