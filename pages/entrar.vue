@@ -4,7 +4,7 @@ import googleLogo from '../assets/google-g.png'
 import { firebaseAuth } from '../utils/firebase-client'
 import { LEGAL_VERSION } from '../utils/legal'
 
-useHead({ title: 'Entrar — Cardapie' })
+useHead({ title: 'Entrar — Cardápie' })
 
 const route = useRoute()
 const mode = ref<'login' | 'cadastro' | 'recuperar'>(route.query.modo === 'cadastro' ? 'cadastro' : 'login')
@@ -145,7 +145,7 @@ onMounted(async () => {
 <template>
   <main class="auth-page">
     <aside class="auth-story">
-      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
       <div class="auth-story-content">
         <span class="section-kicker">SEU RESTAURANTE, MAIS PERTO</span>
         <h2>Uma boa comida merece um <em>ótimo cardápio.</em></h2>
@@ -155,7 +155,7 @@ onMounted(async () => {
       <small>Feito para quem coloca amor à mesa.</small>
     </aside>
     <div class="auth-main">
-      <NuxtLink to="/" class="brand auth-mobile-brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/" class="brand auth-mobile-brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
       <form class="auth-form" @submit.prevent="submit">
       <span class="section-kicker">{{ onboarding || mode === 'cadastro' ? 'VAMOS COMEÇAR?' : mode === 'recuperar' ? 'VAMOS AJUDAR' : 'QUE BOM TER VOCÊ DE VOLTA' }}</span>
       <h1>{{ onboarding ? 'Seu restaurante.' : mode === 'cadastro' ? 'Crie seu espaço.' : mode === 'recuperar' ? 'Recuperar senha.' : 'Bem-vindo de volta.' }}</h1>

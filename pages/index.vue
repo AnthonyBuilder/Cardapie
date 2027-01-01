@@ -11,14 +11,14 @@ const benefits = [
 ] as const
 
 useHead({
-  title: 'Cardapie — cardápio digital para restaurantes',
+  title: 'Cardápie — cardápio digital para restaurantes',
   link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/` }],
   meta: [
     { name: 'description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
     { name: 'google-site-verification', content: 'ZiH1fmC9ue0M_D6SNDrHfSUkzpzUhfQcFmdWeOZGVTA' },
     { property: 'og:type', content: 'website' },
-    { property: 'og:site_name', content: 'Cardapie' },
-    { property: 'og:title', content: 'Cardapie — cardápio digital para restaurantes' },
+    { property: 'og:site_name', content: 'Cardápie' },
+    { property: 'og:title', content: 'Cardápie — cardápio digital para restaurantes' },
     { property: 'og:description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
     { property: 'og:url', content: `${SITE_ORIGIN}/` },
   ],
@@ -28,7 +28,7 @@ useHead({
 <template>
   <div class="landing">
     <header class="topbar wrap">
-      <NuxtLink class="brand" to="/" aria-label="Cardapie — início"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink class="brand" to="/" aria-label="Cardápie — início"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
       <nav class="top-links" aria-label="Navegação principal">
         <a href="#como-funciona">Como funciona</a>
         <a href="#recursos">Recursos</a>
@@ -57,7 +57,7 @@ useHead({
           <div class="art-orbit orbit-one" /><div class="art-orbit orbit-two" />
           <div class="art-note"><span class="note-icon"><AppIcon name="arrow-up-right" /></span><span><strong>Mais perto</strong><br>dos seus clientes</span></div>
           <div class="menu-preview">
-            <div class="preview-top"><span class="preview-logo"><AppIcon name="sparkle" /></span><span>cardapie<span class="brand-dot">.</span></span><span class="preview-dots">•••</span></div>
+            <div class="preview-top"><span class="preview-logo"><AppIcon name="sparkle" /></span><span>cardápie<span class="brand-dot">.</span></span><span class="preview-dots">•••</span></div>
             <div class="preview-cover"><div class="food-plate"><span class="food-center"><AppIcon name="utensils" /></span></div><span class="cover-label">FEITO COM CARINHO ♡</span></div>
             <div class="preview-content">
               <span class="preview-status"><span /> ABERTO AGORA</span>
@@ -73,7 +73,7 @@ useHead({
       </section>
 
       <div class="benefit-strip">
-        <div class="benefit-viewport" tabindex="0" role="region" aria-label="Benefícios do Cardapie">
+        <div class="benefit-viewport" tabindex="0" role="region" aria-label="Benefícios do Cardápie">
           <div class="benefit-track">
             <div v-for="copy in 2" :key="copy" class="benefit-list" :aria-hidden="copy === 2 ? 'true' : undefined">
               <span v-for="benefit in benefits" :key="benefit.label"><b aria-hidden="true"><AppIcon :name="benefit.icon" /></b> {{ benefit.label }}</span>
@@ -102,7 +102,7 @@ useHead({
           <article class="resource-card"><span class="resource-icon"><AppIcon name="qr" /></span><div><h3>Divulgue facilmente</h3><p>Compartilhe seu link ou baixe o QR Code para colocar onde seus clientes estão.</p></div></article>
           <article class="resource-card"><span class="resource-icon"><AppIcon name="bell" /></span><div><h3>Alertas no painel <span class="resource-tag">PRO</span></h3><p>Receba avisos de novos pedidos com o painel aberto e ative o som quando desejar.</p></div></article>
           <article class="resource-card"><span class="resource-icon"><AppIcon name="plus" /></span><div><h3>Adicionais para escolher <span class="resource-tag">PRO</span></h3><p>Ofereça complementos opcionais para deixar cada pedido do jeito do cliente.</p></div></article>
-          <article class="resource-card"><span class="resource-icon"><AppIcon name="chart" /></span><div><h3>Relatório de pedidos <span class="resource-tag">PRO</span></h3><p>Consulte os últimos 30 dias e veja produtos mais pedidos e valores registrados.</p></div></article>
+          <article class="resource-card"><span class="resource-icon"><AppIcon name="chart" /></span><div><h3>Relatórios e despesas <span class="resource-tag">PRO</span></h3><p>Consulte pedidos, pagamentos, produtos e despesas por período.</p></div></article>
         </div>
       </section>
 
@@ -110,19 +110,19 @@ useHead({
         <div class="pricing-intro"><span class="section-kicker">FEITO PARA CRESCER COM VOCÊ</span><h2>Um bom começo<br>é <em>de graça.</em></h2><p>Comece hoje, apresente seus sabores e faça seu negócio chegar mais longe.</p><span class="pricing-flower" aria-hidden="true"><AppIcon name="sparkle" /></span></div>
         <div class="plans">
           <article class="plan-card"><div class="plan-top"><span>PARA COMEÇAR</span><span class="plan-tag">DISPONÍVEL</span></div><h3>Grátis</h3><p class="plan-price">R$ 0 <small>/ para começar</small></p><p>O essencial para colocar seu cardápio no mundo.</p><ul><li><AppIcon name="check" /> Até {{ PLAN_LIMITS.free.products }} produtos</li><li><AppIcon name="check" /> Painel de pedidos e Pix manual</li><li><AppIcon name="check" /> Link, QR Code e acompanhamento</li></ul><NuxtLink class="btn primary block" to="/entrar?modo=cadastro">Criar cardápio grátis <AppIcon name="arrow-up-right" /></NuxtLink></article>
-          <article class="plan-card plan-pro"><div class="plan-top"><span>PARA IR ALÉM</span><span class="plan-tag">PARA NEGÓCIOS</span></div><h3>Pro</h3><p class="plan-price">{{ formatBrl(PRO_PRICE_CENTS) }} <small>/ por mês</small></p><p>Mais possibilidades para o seu restaurante crescer.</p><ul><li><AppIcon name="check" /> Até 40 produtos</li><li><AppIcon name="check" /> Alertas de pedidos no painel</li><li><AppIcon name="check" /> Adicionais para produtos</li><li><AppIcon name="check" /> Relatório dos últimos 30 dias</li><li><AppIcon name="check" /> Tudo do plano Grátis</li></ul><NuxtLink class="btn block" to="/entrar?modo=cadastro">Conhecer o plano Pro <AppIcon name="arrow-up-right" /></NuxtLink></article>
+          <article class="plan-card plan-pro"><div class="plan-top"><span>PARA IR ALÉM</span><span class="plan-tag">PARA NEGÓCIOS</span></div><h3>Pro</h3><p class="plan-price">{{ formatBrl(PRO_PRICE_CENTS) }} <small>/ por mês</small></p><p>Mais possibilidades para o seu restaurante crescer.</p><ul><li><AppIcon name="check" /> Até 40 produtos</li><li><AppIcon name="check" /> Alertas de pedidos no painel</li><li><AppIcon name="check" /> Adicionais para produtos</li><li><AppIcon name="check" /> Relatórios e controle de despesas</li><li><AppIcon name="check" /> Tudo do plano Grátis</li></ul><NuxtLink class="btn block" to="/entrar?modo=cadastro">Conhecer o plano Pro <AppIcon name="arrow-up-right" /></NuxtLink></article>
         </div>
       </section>
       <section class="landing-faq wrap">
-        <div><span class="section-kicker">SIMPLIFIQUE SUA ROTINA</span><h2>Ficou alguma dúvida<span class="brand-dot">?</span></h2><p>O essencial para começar com o Cardapie.</p></div>
+        <div><span class="section-kicker">SIMPLIFIQUE SUA ROTINA</span><h2>Ficou alguma dúvida<span class="brand-dot">?</span></h2><p>O essencial para começar com o Cardápie.</p></div>
         <div class="faq-list">
           <details><summary>Como meus clientes fazem pedidos?<AppIcon name="chevron" /></summary><p>Eles acessam seu link ou QR Code, escolhem os itens e enviam o pedido. Depois, podem compartilhar os detalhes pelo WhatsApp.</p></details>
-          <details><summary>O Cardapie cobra comissão por pedido?<AppIcon name="chevron" /></summary><p>Não. O plano Grátis não tem mensalidade e o Pro tem o valor mensal informado acima, sem comissão por pedido.</p></details>
+          <details><summary>O Cardápie cobra comissão por pedido?<AppIcon name="chevron" /></summary><p>Não. O plano Grátis não tem mensalidade e o Pro tem o valor mensal informado acima, sem comissão por pedido.</p></details>
           <details><summary>Como funcionam os alertas do Pro?<AppIcon name="chevron" /></summary><p>Os avisos aparecem com o painel aberto. O som precisa ser ativado e depende das permissões do navegador.</p></details>
         </div>
       </section>
       <section class="landing-cta wrap"><div><span class="section-kicker">SEU RESTAURANTE, MAIS PERTO</span><h2>Seu próximo pedido começa aqui<span>.</span></h2><p>Monte seu cardápio e compartilhe com seus clientes.</p></div><NuxtLink class="btn big" to="/entrar?modo=cadastro">Começar gratuitamente <AppIcon name="arrow-up-right" /></NuxtLink></section>
     </main>
-    <footer class="foot wrap"><NuxtLink class="brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink><p>Feito para quem coloca amor à mesa.</p><nav class="footer-legal" aria-label="Informações legais"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></nav><small>© {{ new Date().getFullYear() }} Cardapie</small></footer>
+    <footer class="foot wrap"><NuxtLink class="brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink><p>Feito para quem coloca amor à mesa.</p><nav class="footer-legal" aria-label="Informações legais"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></nav><small>© {{ new Date().getFullYear() }} Cardápie</small></footer>
   </div>
 </template>

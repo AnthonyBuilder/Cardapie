@@ -1,4 +1,4 @@
-# Cardapie
+# Cardápie
 Cardapio online
 
 ## Firebase
@@ -25,7 +25,7 @@ O botão de login com Apple está oculto. Para disponibilizá-lo no futuro, conf
 
 ## Identidade dos cardápios
 
-Os cardápios públicos usam a cor padrão do Cardapie. Cores personalizadas salvas anteriormente são preservadas nos dados do restaurante, mas não são aplicadas ao cardápio.
+Os cardápios públicos usam a cor padrão do Cardápie. Cores personalizadas salvas anteriormente são preservadas nos dados do restaurante, mas não são aplicadas ao cardápio.
 
 ## Primeiros passos
 
@@ -57,5 +57,12 @@ O painel indica produtos sem foto ou descrição, sem impedir sua publicação. 
 
 - Alertas consultam novos pedidos a cada 15 segundos enquanto o painel estiver aberto e exibem um aviso no canto da tela. O som precisa ser ativado pelo usuário e depende das permissões e limitações do navegador; não é uma notificação com o painel fechado.
 - Cada produto pode ter até 20 adicionais opcionais. A seleção no carrinho vale para todas as unidades daquela linha. Para combos com preço fixo, cadastre um produto descrevendo os itens incluídos.
-- O relatório mostra os últimos 30 dias, excluindo pedidos cancelados, e limita a consulta a 5.000 pedidos. O valor total inclui taxas de entrega e não significa pagamento recebido; pagamentos marcados como pagos são apresentados separadamente e conferidos manualmente.
+- O relatório permite consultar até 365 dias, exclui pedidos cancelados e limita cada consulta a 5.000 pedidos, pagamentos e despesas. Os pedidos são agrupados pela data de criação; os recebimentos usam a data da confirmação do pagamento. Pagamentos antigos sem data usam a data do pedido como aproximação. Os valores dependem das confirmações manuais do restaurante.
+- Despesas são registradas manualmente com descrição, valor e data. A diferença entre recebimentos e despesas registradas não é lucro contábil nem substitui conferência financeira.
 - Adicionais ficam ocultos no cardápio público se o restaurante voltar ao plano Grátis, mas permanecem salvos para uso posterior.
+
+## Estoque
+
+O estoque por produto está disponível nos dois planos. Deixe a quantidade vazia para não limitar as vendas; ao informar uma quantidade, pedidos recebidos são descontados e cancelamentos devolvem os itens. Produtos sem estoque aparecem indisponíveis. O pedido é recusado se a quantidade solicitada exceder o saldo.
+
+Produtos removidos são arquivados e podem ser restaurados no painel; seu estoque continua disponível para devoluções de pedidos cancelados, inclusive se o produto passar a ter estoque ilimitado. Mudanças simultâneas no estoque podem exigir que o painel seja atualizado antes de salvar o cardápio.

@@ -12,7 +12,7 @@ const error = ref('')
 let timer: ReturnType<typeof setInterval> | undefined
 
 useHead({
-  title: 'Acompanhar pedido — Cardapie',
+  title: 'Acompanhar pedido — Cardápie',
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 

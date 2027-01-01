@@ -4,7 +4,7 @@ import { CLOSING_DAYS, emptyClosingTimes } from '../../utils/closing'
 import { PRO_PRICE_CENTS } from '../../utils/plans'
 import { useClosingNotice } from '~/composables/useClosingNotice'
 
-useHead({ title: 'Painel — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
+useHead({ title: 'Painel — Cardápie', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const route = useRoute()
 const router = useRouter()
@@ -136,7 +136,7 @@ function moveCategory(index: number, dir: -1 | 1) {
 }
 function removeCategory(id: string) {
   const n = productsOf(id).length
-  if (!confirm(n ? `Excluir a categoria e seus ${n} produto(s)?` : 'Excluir esta categoria?')) return
+  if (!confirm(n ? `Excluir a categoria e arquivar seus ${n} produto(s)?` : 'Excluir esta categoria?')) return
   if (productsOf(id).some((p) => p.id === openId.value)) openId.value = ''
   r.value!.categories = r.value!.categories.filter((c) => c.id !== id)
   r.value!.products = r.value!.products.filter((p) => p.categoryId !== id)
@@ -165,9 +165,30 @@ async function closeProduct(id: string) {
   document.getElementById(`product-toggle-${id}`)?.focus()
 }
 function removeProduct(id: string) {
-  if (!confirm('Excluir este produto?')) return
+  if (!confirm('Arquivar este produto? Ele deixará de aparecer no cardápio.')) return
   r.value!.products = r.value!.products.filter((p) => p.id !== id)
   if (openId.value === id) openId.value = ''
+}
+function setStock(product: Product, event: Event) {
+  const value = (event.target as HTMLInputElement).value
+  if (value === '') product.stockUnlimited = true
+  else {
+    product.stock = Number(value)
+    delete product.stockUnlimited
+  }
+}
+function restoreProduct(product: Product) {
+  if (r.value!.products.length >= limit.value) {
+    error.value = `Seu plano permite até ${limit.value} produtos.`
+    return
+  }
+  const category = r.value!.categories.find((item) => item.id === product.categoryId) || r.value!.categories[0]
+  if (!category) {
+    error.value = 'Crie uma categoria antes de restaurar o produto.'
+    return
+  }
+  r.value!.products.push({ ...product, categoryId: category.id })
+  r.value!.archivedProducts = (r.value!.archivedProducts || []).filter((item) => item.id !== product.id)
 }
 function addExtra(product: Product) {
   product.extras ||= []
@@ -225,7 +246,7 @@ onMounted(() => {
 <template>
   <div class="panel-page">
     <header class="panel-top">
-      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost panel-secondary" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="menu" /><AppIcon class="panel-external-icon" name="external" /></a>
@@ -341,6 +362,11 @@ onMounted(() => {
 
               <label class="prod-available"><input v-model="p.available" type="checkbox"><span><strong>Disponível para pedidos</strong><small>Desmarque quando este produto não puder ser pedido.</small></span></label>
 
+              <label>Estoque disponível
+                <input type="number" min="0" max="1000000" step="1" :value="p.stockUnlimited ? '' : (p.stock ?? '')" placeholder="Ilimitado" @change="setStock(p, $event)">
+                <small class="muted">Deixe vazio para estoque ilimitado. Pedidos reduzem a quantidade e cancelamentos devolvem os itens.</small>
+              </label>
+
               <fieldset v-if="r.plan === 'pro'" class="prod-extras">
                 <legend>Adicionais opcionais · Pro</legend>
                 <p>O cliente escolhe os adicionais no carrinho; eles se aplicam a cada unidade do item.</p>
@@ -355,7 +381,7 @@ onMounted(() => {
               <div class="prod-edit-footer">
                 <p>Para guardar suas alterações, use <strong>Salvar alterações</strong> no topo da página.</p>
                 <div class="prod-edit-actions">
-                  <button type="button" class="btn small danger" @click="removeProduct(p.id)"><AppIcon name="trash" /> Excluir produto</button>
+                  <button type="button" class="btn small danger" @click="removeProduct(p.id)"><AppIcon name="trash" /> Arquivar produto</button>
                   <button type="button" class="btn small" @click="closeProduct(p.id)">Concluir edição</button>
                 </div>
               </div>
@@ -369,6 +395,14 @@ onMounted(() => {
         </section>
 
         <button class="btn" @click="addCategory"><AppIcon name="plus" /> Nova categoria</button>
+        <section v-if="r.archivedProducts?.length" class="card">
+          <h3>Produtos arquivados</h3>
+          <p class="muted">Produtos arquivados não aparecem no cardápio. O estoque continua sendo ajustado em cancelamentos.</p>
+          <div v-for="product in r.archivedProducts" :key="product.id" class="row">
+            <span>{{ product.name }} · {{ product.stockUnlimited || product.stock === undefined ? 'Estoque ilimitado' : `${product.stock} em estoque` }}</span>
+            <button type="button" class="btn small" @click="restoreProduct(product)">Restaurar</button>
+          </div>
+        </section>
       </main>
 
       <OrdersPanel v-else-if="tab === 'pedidos'" :refresh="ordersRefresh" :pro="r.plan === 'pro'" />
@@ -455,7 +489,7 @@ onMounted(() => {
       <!-- CONTA -->
       <main v-else-if="tab === 'conta'" class="panel-body account-panel">
         <div class="panel-section-heading">
-          <div><span class="section-kicker">SEUS DADOS E ASSINATURA</span><h2>Minha conta</h2><p>Confira seu plano e acesse as configurações do Cardapie.</p></div>
+          <div><span class="section-kicker">SEUS DADOS E ASSINATURA</span><h2>Minha conta</h2><p>Confira seu plano e acesse as configurações do Cardápie.</p></div>
         </div>
 
         <section class="account-grid">

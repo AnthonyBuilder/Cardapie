@@ -23,6 +23,8 @@ export interface Product {
   price: number // centavos
   image: string
   available: boolean
+  stock?: number
+  stockUnlimited?: boolean
   extras?: ProductExtra[]
 }
 export interface Restaurant {
@@ -44,9 +46,10 @@ export interface Restaurant {
   plan: PlanId
   categories: Category[]
   products: Product[]
+  archivedProducts?: Product[]
   updatedAt: number
 }
-export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt'>
+export type PublicRestaurant = Omit<Restaurant, 'ownerId' | 'plan' | 'id' | 'updatedAt' | 'archivedProducts'>
 
 export function matchesProductSearch(product: Pick<Product, 'name' | 'description'>, query: string): boolean {
   const search = query.trim().toLowerCase()
@@ -166,7 +169,16 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
     if (prodIds.has(id)) id = newId()
     prodIds.add(id)
     const price = Number.isFinite(r.price) ? Math.min(Math.max(Math.round(r.price as number), 0), 1_000_000) : 0
-    const previous = current.products.find((product) => product.id === id)
+    const previous = [...current.products, ...(current.archivedProducts || [])].find((product) => product.id === id)
+    let stock: number | undefined
+    if (r.stock !== undefined && r.stock !== null && r.stock !== '') {
+      if (typeof r.stock !== 'number' || !Number.isSafeInteger(r.stock) || r.stock < 0 || r.stock > 1_000_000) {
+        throw new ValidationError('Informe um estoque inteiro entre 0 e 1.000.000.')
+      }
+      stock = r.stock
+    }
+    const stockUnlimited = r.stockUnlimited === true || (stock === undefined && previous?.stock !== undefined)
+    if (stockUnlimited && stock === undefined) stock = previous?.stock
     let extras = previous?.extras
     if (current.plan === 'pro' && Array.isArray(r.extras)) {
       if (r.extras.length > 20) throw new ValidationError('Cada produto permite até 20 adicionais.')
@@ -192,6 +204,8 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
       price,
       image: cleanImage(r.image),
       available: r.available !== false,
+      ...(stock !== undefined ? { stock } : {}),
+      ...(stockUnlimited ? { stockUnlimited: true } : {}),
       ...(extras ? { extras } : {}),
     })
   }
@@ -224,6 +238,8 @@ export function sanitizeRestaurantInput(input: unknown, current: Restaurant): Re
     open: i.open !== false,
     categories,
     products,
+    archivedProducts: [...(current.archivedProducts || []), ...current.products]
+      .filter((product) => !prodIds.has(product.id)),
     updatedAt: Date.now(),
   }
 }
@@ -239,7 +255,11 @@ export function toPublicView(r: Restaurant): PublicRestaurant {
     minimumOrder: typeof r.minimumOrder === 'number' ? r.minimumOrder : 0,
     pixKey: typeof r.pixKey === 'string' ? r.pixKey : '',
     color: DEFAULT_BRAND_COLOR, logo: r.logo, open: r.open, categories: r.categories,
-    products: visibleProducts.map((product) => r.plan === 'pro' ? product : { ...product, extras: [] }),
+    products: visibleProducts.map(({ stock, stockUnlimited, ...product }) => ({
+      ...product,
+      available: product.available && (stockUnlimited || stock === undefined || stock > 0),
+      ...(r.plan === 'pro' ? {} : { extras: [] }),
+    })),
   }
 }
 

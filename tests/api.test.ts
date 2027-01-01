@@ -140,6 +140,8 @@ before(async () => {
   routes.billingPix = await load('server/api/billing/pix.post.ts')
   routes.billingCheckout = await load('server/api/billing/checkout.post.ts')
   routes.billingStatus = await load('server/api/billing/status.get.ts')
+  routes.expenseCreate = await load('server/api/expenses/index.post.ts')
+  routes.expenseDelete = await load('server/api/expenses/[id].delete.ts')
 })
 
 const rejects = async (p: Promise<unknown>, status: number) => {
@@ -240,6 +242,66 @@ test('relatório exige Pro e considera somente pedidos do restaurante no períod
     mem.delete(`${path}/orders/${'e'.repeat(32)}`)
     mem.set(path, owner)
   }
+})
+
+test('estoque limita pedidos simultâneos, preserva repetição e devolve produtos arquivados', async () => {
+  const { cookie } = await login('stock-owner', 'stock@exemplo.com')
+  await routes.register(ev({ cookies: cookie, body: { name: 'Estoque', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
+  const restaurant = await routes.getRestaurant(ev({ cookies: cookie }))
+  const product = { id: 'stock001', categoryId: restaurant.categories[0].id, name: 'Lanche', description: '', price: 1000, image: '', available: true, stock: 2 }
+  await routes.putRestaurant(ev({ cookies: cookie, body: { ...restaurant, products: [product] } }))
+  const request = (id: string) => ev({ params: { slug: restaurant.slug }, body: {
+    id, customer: { name: 'Ana', phone: '34999990000', mode: 'retirada', address: '', table: '', notes: '' },
+    items: [{ productId: product.id, qty: 2, note: '', expectedPrice: 1000 }], paymentMethod: 'combinar', expectedTotal: 2000,
+  } })
+  const id = 'a'.repeat(32)
+  const results = await Promise.allSettled([routes.createOrder(request(id)), routes.createOrder(request('b'.repeat(32)))])
+  assert.equal(results.filter((item) => item.status === 'fulfilled').length, 1)
+  assert.equal(results.filter((item) => item.status === 'rejected').length, 1)
+  const receipt = await routes.createOrder(request(id))
+  assert.equal('stockAllocations' in receipt, false)
+  let saved = await routes.getRestaurant(ev({ cookies: cookie }))
+  assert.equal(saved.products[0].stock, 0)
+  assert.equal((await routes.pub(ev({ params: { slug: restaurant.slug }, method: 'GET' }))).products[0].available, false)
+  saved = await routes.putRestaurant(ev({ cookies: cookie, body: { ...saved, products: [{ ...saved.products[0], stockUnlimited: true }] } }))
+  assert.equal((await routes.pub(ev({ params: { slug: restaurant.slug }, method: 'GET' }))).products[0].available, true)
+  saved = await routes.putRestaurant(ev({ cookies: cookie, body: { ...saved, products: [] } }))
+  assert.equal(saved.archivedProducts[0].stock, 0)
+  await routes.patchOrder(ev({ cookies: cookie, params: { id }, body: { status: 'cancelado' } }))
+  await routes.patchOrder(ev({ cookies: cookie, params: { id }, body: { status: 'cancelado' } }))
+  saved = await routes.getRestaurant(ev({ cookies: cookie }))
+  assert.equal(saved.archivedProducts[0].stock, 2)
+  saved = await routes.putRestaurant(ev({ cookies: cookie, body: { ...saved, products: [saved.archivedProducts[0]] } }))
+  assert.equal(saved.products[0].stock, 2)
+  assert.equal(saved.archivedProducts.length, 0)
+})
+
+test('despesas e relatório Pro usam datas de pagamento, isolam restaurantes e validam período', async () => {
+  const { cookie } = await login('finance-owner', 'finance@exemplo.com')
+  await routes.register(ev({ cookies: cookie, body: { name: 'Financeiro', acceptedTerms: true, legalVersion: LEGAL_VERSION } }))
+  const restaurant = await routes.getRestaurant(ev({ cookies: cookie }))
+  const path = `restaurants/${restaurant.id}`
+  const body = { description: 'Ingredientes', amount: 1250, date: '2026-12-15' }
+  await rejects(routes.expenseCreate(ev({ cookies: cookie, body })), 403)
+  mem.set(path, { ...restaurant, plan: 'pro' })
+  await rejects(routes.expenseCreate(ev({ cookies: cookie, body: { ...body, date: '2026-02-30' } })), 400)
+  const expense = await routes.expenseCreate(ev({ cookies: cookie, body }))
+  const order = { id: 'c'.repeat(32), createdAt: Date.parse('2026-10-01T12:00:00Z'), paidAt: Date.parse('2026-12-15T12:00:00Z'), status: 'novo', total: 3000, paymentStatus: 'pago', paymentMethod: 'pix', items: [] }
+  mem.set(`${path}/orders/${order.id}`, order)
+  const legacy = { ...order, id: 'd'.repeat(32), createdAt: Date.parse('2026-12-16T12:00:00Z'), total: 2000 }
+  delete legacy.paidAt
+  mem.set(`${path}/orders/${legacy.id}`, legacy)
+  const query = { from: '2026-12-01', to: '2026-12-31' }
+  const report = await routes.report(ev({ cookies: cookie, method: 'GET', query }))
+  assert.equal(report.revenue, 5000)
+  assert.equal(report.legacyPayments, 1)
+  assert.equal(report.expenseTotal, 1250)
+  assert.equal(report.count, 1)
+  await rejects(routes.report(ev({ cookies: cookie, method: 'GET', query: { from: '2025-01-01', to: '2026-01-01' } })), 400)
+  const other = await login('owner', 'dono@exemplo.com')
+  await rejects(routes.expenseDelete(ev({ cookies: other.cookie, params: { id: expense.id }, method: 'DELETE' })), 403)
+  await routes.expenseDelete(ev({ cookies: cookie, params: { id: expense.id }, method: 'DELETE' }))
+  assert.equal((await routes.report(ev({ cookies: cookie, method: 'GET', query }))).expenseTotal, 0)
 })
 
 test('cadastro: nome obrigatório, operação idempotente e slug único/reservado', async () => {
@@ -434,6 +496,8 @@ test('apenas o restaurante dono pode listar e atualizar seus pedidos', async () 
   const paid = await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { paymentStatus: 'pago' } }))
   assert.equal(paid.status, 'preparo')
   assert.equal(paid.paymentStatus, 'pago')
+  assert.equal(typeof paid.paidAt, 'number')
+  assert.equal((await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { paymentStatus: 'pago' } }))).paidAt, paid.paidAt)
   assert.equal((await routes.listOrders(ev({ cookies: ownerCookie, method: 'GET' }))).orders[0].paymentStatus, 'pago')
   await routes.patchOrder(ev({ cookies: ownerCookie, params: { id }, body: { status: 'pronto' } }))
   assert.equal((await routes.publicOrderStatus(ev({ params: { slug: restaurant.slug, id }, method: 'GET' }))).statusLabel, 'Pronto para entrega')

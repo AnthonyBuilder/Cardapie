@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { DEFAULT_BRAND_COLOR, isReservedSlug, newId, slugify, type Restaurant } from '../../utils/menu'
 import { createOrder, OrderConflict, type Order, type OrderStatus, type PaymentStatus } from '../../utils/orders'
 import { emptyClosingTimes } from '../../utils/closing'
+import type { Expense } from '../../utils/management'
 
 export interface User {
   id: string
@@ -107,7 +108,21 @@ export async function createRestaurantOrder(slug: string, input: unknown): Promi
       return order
     }
     if (!restaurantDoc.exists) throw createError({ statusCode: 404, statusMessage: 'Cardápio não encontrado.' })
-    const order = createOrder(input, restaurantDoc.data() as Restaurant, fingerprint)
+    const restaurant = restaurantDoc.data() as Restaurant
+    const order = createOrder(input, restaurant, fingerprint)
+    const quantities = new Map(order.items.map((item) => [item.productId, item.qty]))
+    const allocations: { productId: string; qty: number }[] = []
+    const products = restaurant.products.map((product) => {
+      const qty = quantities.get(product.id)
+      if (!qty || product.stock === undefined || product.stockUnlimited) return product
+      if (product.stock < qty) throw new OrderConflict(`Estoque insuficiente para ${product.name}. Atualize o cardápio e revise o pedido.`)
+      allocations.push({ productId: product.id, qty })
+      return { ...product, stock: product.stock - qty }
+    })
+    if (allocations.length) {
+      order.stockAllocations = allocations
+      tx.set(restaurantRef, { ...restaurant, products, updatedAt: Math.max(Date.now(), restaurant.updatedAt + 1) })
+    }
     tx.create(orderRef, order)
     return order
   })
@@ -135,12 +150,32 @@ export async function listOrdersForReport(restaurantId: string, since: number, u
   return result.docs.map((doc) => doc.data() as Order)
 }
 
+export async function listPaymentsForReport(restaurantId: string, since: number, until: number, periodOrders: Order[]): Promise<Order[]> {
+  const result = await getAdminFirestore().collection('restaurants').doc(restaurantId).collection('orders')
+    .where('paidAt', '>=', since).where('paidAt', '<=', until).orderBy('paidAt', 'desc').limit(5001).get()
+  if (result.docs.length > 5000) throw createError({ statusCode: 422, statusMessage: 'O relatório excede 5.000 pagamentos neste período.' })
+  const orders = new Map(periodOrders.map((order) => [order.id, order]))
+  for (const doc of result.docs) {
+    const order = doc.data() as Order
+    orders.set(order.id, order)
+  }
+  return [...orders.values()]
+}
+
+export async function listExpenses(restaurantId: string, since: number, until: number): Promise<Expense[]> {
+  const result = await getAdminFirestore().collection('restaurants').doc(restaurantId).collection('expenses')
+    .where('occurredAt', '>=', since).where('occurredAt', '<=', until).orderBy('occurredAt', 'desc').limit(5001).get()
+  if (result.docs.length > 5000) throw createError({ statusCode: 422, statusMessage: 'O relatório excede 5.000 despesas neste período.' })
+  return result.docs.map((doc) => doc.data() as Expense)
+}
+
 export async function updateRestaurantOrder(restaurantId: string, id: string, changes: {
   status?: OrderStatus
   paymentStatus?: PaymentStatus
 }): Promise<Order> {
   const db = getAdminFirestore()
   const ref = db.collection('restaurants').doc(restaurantId).collection('orders').doc(id)
+  const restaurantRef = db.collection('restaurants').doc(restaurantId)
   return db.runTransaction(async (tx) => {
     const doc = await tx.get(ref)
     if (!doc.exists) throw createError({ statusCode: 404, statusMessage: 'Pedido não encontrado.' })
@@ -148,7 +183,32 @@ export async function updateRestaurantOrder(restaurantId: string, id: string, ch
     if (changes.status === 'saiu_entrega' && order.customer?.mode !== 'entrega') {
       throw createError({ statusCode: 400, statusMessage: 'A situação de entrega só pode ser usada em pedidos para entrega.' })
     }
+    const wasCancelled = order.status === 'cancelado'
+    const willBeCancelled = changes.status === 'cancelado'
+    if (changes.status && wasCancelled !== willBeCancelled && order.stockAllocations?.length) {
+      const restaurantDoc = await tx.get(restaurantRef)
+      if (!restaurantDoc.exists) throw createError({ statusCode: 404, statusMessage: 'Restaurante não encontrado.' })
+      const restaurant = restaurantDoc.data() as Restaurant
+      const allocations = new Map(order.stockAllocations.map((item) => [item.productId, item.qty]))
+      const adjust = (product: typeof restaurant.products[number]) => {
+        const qty = allocations.get(product.id)
+        if (!qty) return product
+        if (product.stock === undefined) {
+          throw createError({ statusCode: 409, statusMessage: `Defina o estoque de ${product.name} antes de alterar este pedido.` })
+        }
+        const stock = product.stock + (willBeCancelled ? qty : -qty)
+        if (stock < 0 || stock > 1_000_000) throw createError({ statusCode: 409, statusMessage: `Não foi possível ajustar o estoque de ${product.name}.` })
+        allocations.delete(product.id)
+        return { ...product, stock }
+      }
+      const products = restaurant.products.map(adjust)
+      const archivedProducts = (restaurant.archivedProducts || []).map(adjust)
+      if (allocations.size) throw createError({ statusCode: 409, statusMessage: 'Produto do estoque não encontrado. Entre em contato com o suporte.' })
+      tx.set(restaurantRef, { ...restaurant, products, archivedProducts, updatedAt: Math.max(Date.now(), restaurant.updatedAt + 1) })
+    }
     const updated = { ...order, ...changes }
+    if (changes.paymentStatus === 'pago' && order.paymentStatus !== 'pago') updated.paidAt = Date.now()
+    if (changes.paymentStatus === 'pendente') delete updated.paidAt
     tx.set(ref, updated)
     return updated
   })

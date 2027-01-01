@@ -266,7 +266,7 @@ function createOrderId() {
   <div v-if="r" class="menu-page menu-refresh" :style="{ '--brand': r.color }">
     <header>
       <div class="menu-topline">
-        <NuxtLink class="menu-top-brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardapie<span class="brand-dot">.</span></span></NuxtLink>
+        <NuxtLink class="menu-top-brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
         <span class="menu-top-caption">O CARDÁPIO DIGITAL DE {{ r.name }}</span>
         <button v-if="count > 0" class="menu-top-order" @click="sheet = true"><AppIcon name="cart" /> Meu pedido <span>{{ count }}</span></button>
       </div>
@@ -377,7 +377,7 @@ function createOrderId() {
         </div>
       </section>
 
-      <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardapie</NuxtLink><span class="menu-legal-links"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></span></footer>
+      <footer class="menu-foot muted">Cardápio feito com <NuxtLink to="/">Cardápie</NuxtLink><span class="menu-legal-links"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></span></footer>
     </main>
 
     <button v-if="(count > 0 || pending || receipt) && !sheet" class="cart-bar" type="button" @click="sheet = true">

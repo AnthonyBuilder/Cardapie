@@ -1,13 +1,27 @@
-import { summarizeOrders } from '../../../utils/reports'
+import { ValidationError } from '../../../utils/menu'
+import { reportRange } from '../../../utils/management'
+import { summarizeOrderPayments, summarizeOrders, summarizePayments } from '../../../utils/reports'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const restaurant = await getRestaurantById(user.restaurantId)
   if (!restaurant) throw createError({ statusCode: 404, statusMessage: 'Restaurante não encontrado.' })
   if (restaurant.plan !== 'pro') throw createError({ statusCode: 403, statusMessage: 'Relatório disponível no plano Pro.' })
-  const until = Date.now()
-  const since = until - 30 * 24 * 60 * 60 * 1000
+  const query = getQuery(event)
+  let since: number
+  let until: number
+  try {
+    ;({ since, until } = reportRange(query.from, query.to))
+  } catch (error) {
+    if (error instanceof ValidationError) throw createError({ statusCode: 400, statusMessage: error.message })
+    throw error
+  }
   const orders = await listOrdersForReport(user.restaurantId, since, until)
+  const [paymentOrders, expenses] = await Promise.all([
+    listPaymentsForReport(user.restaurantId, since, until, orders),
+    listExpenses(user.restaurantId, since, until),
+  ])
+  const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0)
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  return { since, until, ...summarizeOrders(orders) }
+  return { since, until, ...summarizeOrders(orders), orderPayments: summarizeOrderPayments(orders), ...summarizePayments(paymentOrders, since, until), expenseTotal, expenses }
 })

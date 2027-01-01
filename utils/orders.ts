@@ -51,16 +51,18 @@ export interface Order {
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
   status: OrderStatus
+  stockAllocations?: { productId: string; qty: number }[]
+  paidAt?: number
   pixKey: string
   whatsapp: string
   createdAt: number
   requestFingerprint: string
 }
 
-export type OrderReceipt = Omit<Order, 'restaurantId' | 'requestFingerprint'>
+export type OrderReceipt = Omit<Order, 'restaurantId' | 'requestFingerprint' | 'stockAllocations'>
 
 export function orderReceipt(order: Order): OrderReceipt {
-  const { restaurantId, requestFingerprint, ...receipt } = order
+  const { restaurantId, requestFingerprint, stockAllocations, ...receipt } = order
   return receipt
 }
 

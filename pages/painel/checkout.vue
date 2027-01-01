@@ -2,7 +2,7 @@
 import { formatBrl, type Restaurant } from '../../utils/menu'
 import { PRO_PRICE_CENTS } from '../../utils/plans'
 
-useHead({ title: 'Checkout Pro — Cardapie', meta: [{ name: 'robots', content: 'noindex' }] })
+useHead({ title: 'Checkout Pro — Cardápie', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const restaurant = ref<Restaurant | null>(null)
 const payment = ref<{ paymentId: string; status: string; qrCode: string; qrCodeBase64: string; amountCents?: number | null } | null>(null)
@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
     <header class="plan-checkout-topbar">
       <NuxtLink to="/painel" class="brand">
         <span class="brand-mark" aria-hidden="true">c<span>.</span></span>
-        <span>cardapie<span class="brand-dot">.</span></span>
+        <span>cardápie<span class="brand-dot">.</span></span>
       </NuxtLink>
       <NuxtLink to="/painel" class="checkout-back"><AppIcon name="arrow-left" /> Voltar ao painel</NuxtLink>
     </header>
@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
           </div>
           <div>
             <span>Plano escolhido</span>
-            <h2>Cardapie Pro</h2>
+            <h2>Cardápie Pro</h2>
           </div>
           <strong v-if="!payment || paymentPriceCents !== null">{{ formatBrl(paymentPriceCents ?? PRO_PRICE_CENTS) }}<small>/mês</small></strong>
           <strong v-else>Confira o valor no Pix</strong>
