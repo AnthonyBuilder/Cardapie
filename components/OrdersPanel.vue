@@ -81,9 +81,11 @@ watch(() => props.refresh, () => { void load() })
   <main class="panel-body orders-panel">
     <div class="panel-section-heading">
       <div><span class="section-kicker">ACOMPANHE SUAS VENDAS</span><h2>Pedidos</h2><p>Consulte os pedidos e atualize cada etapa. A lista é atualizada manualmente.</p></div>
-      <button class="btn small" :disabled="loading || !!updating" @click="load()">{{ loading ? 'Atualizando…' : 'Atualizar pedidos' }}</button>
+      <div class="orders-heading-actions">
+        <a v-if="pro" class="btn small" href="/painel/relatorios"><AppIcon name="chart" /> Relatórios e despesas</a>
+        <button class="btn small" :disabled="loading || !!updating" @click="load()">{{ loading ? 'Atualizando…' : 'Atualizar pedidos' }}</button>
+      </div>
     </div>
-    <OrdersReport v-if="pro" />
     <nav class="orders-tabs" aria-label="Lista de pedidos">
       <button :class="{ on: view === 'ativos' }" :aria-current="view === 'ativos' ? 'page' : undefined" @click="view = 'ativos'">Pedidos ativos <span>{{ activeOrders.length }}</span></button>
       <button :class="{ on: view === 'historico' }" :aria-current="view === 'historico' ? 'page' : undefined" @click="view = 'historico'">Histórico <span>{{ historyOrders.length }}</span></button>
@@ -143,6 +145,10 @@ watch(() => props.refresh, () => { void load() })
               <template v-for="(_, value) in ORDER_STATUSES" :key="value">
                 <option v-if="value !== 'saiu_entrega' || order.customer.mode === 'entrega' || order.status === value" :value="value">{{ orderStatusLabel(value, order.customer.mode) }}</option>
               </template>
+
+              <style scoped>
+              .orders-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+              </style>
             </select>
           </label>
           <label>Pagamento

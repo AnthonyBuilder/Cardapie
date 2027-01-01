@@ -9,7 +9,7 @@ import { useCart } from '../composables/useCart.ts'
 import { useOrderHistory } from '../composables/useOrderHistory.ts'
 import { historyEntryFromReceipt, parseOrderHistory, prepareRepeatOrder } from '../utils/orderHistory.ts'
 import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
-import { summarizeOrders } from '../utils/reports.ts'
+import { summarizeOrders, summarizeOrderStatuses } from '../utils/reports.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
 
 const base = (): Restaurant => ({
@@ -390,5 +390,13 @@ test('relatório exclui cancelados e separa valores pagos', () => {
   ])
   assert.deepEqual(report, { count: 2, total: 3700, paid: 1200, average: 1850, products: [{ name: 'Combo', quantity: 3 }] })
   assert.equal(summarizeOrders([]).average, 0)
+})
+
+test('situações do relatório incluem cancelados e categorias sem pedidos', () => {
+  const statuses = summarizeOrderStatuses([{ status: 'novo' }, { status: 'novo' }, { status: 'cancelado' }])
+  assert.deepEqual(statuses.map(({ status, count }) => [status, count]), [
+    ['novo', 2], ['preparo', 0], ['pronto', 0], ['saiu_entrega', 0], ['concluido', 0], ['cancelado', 1],
+  ])
+  assert.ok(summarizeOrderStatuses([]).every(({ count }) => count === 0))
 })
 

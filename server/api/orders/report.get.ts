@@ -1,6 +1,6 @@
 import { ValidationError } from '../../../utils/menu'
 import { reportRange } from '../../../utils/management'
-import { summarizeOrderPayments, summarizeOrders, summarizePayments } from '../../../utils/reports'
+import { summarizeOrderPayments, summarizeOrders, summarizeOrderStatuses, summarizePayments } from '../../../utils/reports'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -23,5 +23,5 @@ export default defineEventHandler(async (event) => {
   ])
   const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0)
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  return { since, until, ...summarizeOrders(orders), orderPayments: summarizeOrderPayments(orders), ...summarizePayments(paymentOrders, since, until), expenseTotal, expenses }
+  return { since, until, ...summarizeOrders(orders), orderStatuses: summarizeOrderStatuses(orders), orderPayments: summarizeOrderPayments(orders), ...summarizePayments(paymentOrders, since, until), expenseTotal, expenses }
 })

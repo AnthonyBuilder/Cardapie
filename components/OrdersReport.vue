@@ -13,6 +13,7 @@ interface Report {
   legacyPayments: number
   expenseTotal: number
   expenses: Expense[]
+  orderStatuses: { status: string; label: string; count: number }[]
   orderPayments: { method: 'pix' | 'combinar'; status: 'pendente' | 'pago'; count: number; total: number }[]
 }
 
@@ -119,6 +120,16 @@ onMounted(() => { void loadReport() })
           </div>
           <p class="report-explanation">Pedidos cancelados não são contabilizados. O total em pedidos não indica necessariamente o valor recebido.</p>
         </section>
+        <section class="report-section" aria-labelledby="report-status-title">
+          <div class="report-section-heading">
+            <div><h3 id="report-status-title">Pedidos por situação</h3><p>Situação atual dos pedidos feitos no período, incluindo cancelados</p></div>
+          </div>
+          <div class="report-metrics report-metrics-status">
+            <div v-for="status in report.orderStatuses" :key="status.status" class="report-metric">
+              <span>{{ status.label }}</span><strong>{{ status.count }}</strong>
+            </div>
+          </div>
+        </section>
         <section class="report-section" aria-labelledby="report-finance-title">
           <div class="report-section-heading">
             <div><h3 id="report-finance-title">Resumo financeiro</h3><p>Recebimentos confirmados e despesas no período</p></div>
@@ -213,6 +224,7 @@ onMounted(() => { void loadReport() })
 .report-section-heading p, .report-detail-heading p { margin: 4px 0 0; color: #806f71; font-size: .76rem; }
 .report-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .report-metrics-finance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.report-metrics-status { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .report-metric { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 16px; border: 1px solid #f0e6e5; border-radius: 12px; background: #fff; }
 .report-metric span { color: #736467; font-size: .75rem; font-weight: 600; }
 .report-metric small { color: #806f71; font-size: .7rem; }
@@ -248,7 +260,7 @@ onMounted(() => { void loadReport() })
 .report-card > .error { margin: 0 24px 20px; }
 @media (max-width: 900px) { .expense-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
-  .report-metrics, .report-metrics-finance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-metrics, .report-metrics-finance, .report-metrics-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report-details-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {

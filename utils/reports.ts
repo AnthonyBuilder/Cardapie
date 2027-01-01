@@ -1,4 +1,12 @@
-import type { Order } from './orders'
+import { ORDER_STATUSES, type Order } from './orders'
+
+export function summarizeOrderStatuses(orders: Pick<Order, 'status'>[]) {
+  return Object.entries(ORDER_STATUSES).map(([status, label]) => ({
+    status,
+    label,
+    count: orders.filter((order) => order.status === status).length,
+  }))
+}
 
 export function summarizeOrders(orders: Pick<Order, 'status' | 'total' | 'paymentStatus' | 'items'>[]) {
   const included = orders.filter((order) => order.status !== 'cancelado')

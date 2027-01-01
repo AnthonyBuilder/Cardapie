@@ -102,7 +102,7 @@ useHead({
           <article class="resource-card"><span class="resource-icon"><AppIcon name="qr" /></span><div><h3>Divulgue facilmente</h3><p>Compartilhe seu link ou baixe o QR Code para colocar onde seus clientes estão.</p></div></article>
           <article class="resource-card"><span class="resource-icon"><AppIcon name="bell" /></span><div><h3>Alertas no painel <span class="resource-tag">PRO</span></h3><p>Receba avisos de novos pedidos com o painel aberto e ative o som quando desejar.</p></div></article>
           <article class="resource-card"><span class="resource-icon"><AppIcon name="plus" /></span><div><h3>Adicionais para escolher <span class="resource-tag">PRO</span></h3><p>Ofereça complementos opcionais para deixar cada pedido do jeito do cliente.</p></div></article>
-          <article class="resource-card"><span class="resource-icon"><AppIcon name="chart" /></span><div><h3>Relatórios e despesas <span class="resource-tag">PRO</span></h3><p>Consulte pedidos, pagamentos, produtos e despesas por período.</p></div></article>
+          <article class="resource-card"><span class="resource-icon"><AppIcon name="chart" /></span><div><h3>Relatórios e despesas <span class="resource-tag">PRO</span></h3><p>Consulte pedidos por situação, pagamentos, produtos e despesas por período.</p></div></article>
         </div>
       </section>
 

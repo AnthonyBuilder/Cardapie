@@ -230,16 +230,21 @@ test('relatório exige Pro e considera somente pedidos do restaurante no períod
   const order = { id: 'd'.repeat(32), createdAt: Date.now() - 1000, status: 'novo', total: 1500, paymentStatus: 'pendente', items: [{ productId: 'p', name: 'Pizza', price: 1500, qty: 1, note: '' }] }
   mem.set(`${path}/orders/${order.id}`, order)
   mem.set(`${path}/orders/${'e'.repeat(32)}`, { ...order, createdAt: Date.now() - 31 * 86400000 })
+  mem.set(`${path}/orders/${'f'.repeat(32)}`, { ...order, status: 'cancelado' })
   try {
     const report = await routes.report(ev({ cookies: ownerCookie }))
     assert.equal(report.count, 1)
     assert.equal(report.total, 1500)
     assert.deepEqual(report.products, [{ name: 'Pizza', quantity: 1 }])
+    assert.deepEqual(report.orderStatuses.map((item: { status: string; count: number }) => [item.status, item.count]), [
+      ['novo', 1], ['preparo', 0], ['pronto', 0], ['saiu_entrega', 0], ['concluido', 0], ['cancelado', 1],
+    ])
     const alerts = await routes.alerts(ev({ cookies: ownerCookie }))
     assert.deepEqual(Object.keys(alerts.orders[0]).sort(), ['createdAt', 'id'])
   } finally {
     mem.delete(`${path}/orders/${order.id}`)
     mem.delete(`${path}/orders/${'e'.repeat(32)}`)
+    mem.delete(`${path}/orders/${'f'.repeat(32)}`)
     mem.set(path, owner)
   }
 })
