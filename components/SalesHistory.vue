@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { formatBrl } from '../utils/menu'
+import { formatBrl, type Customer } from '../utils/menu'
 import type { OrderReceipt } from '../utils/orders'
+
+const modeIcons = {
+  entrega: 'pin',
+  retirada: 'store',
+  mesa: 'utensils',
+} as const satisfies Record<Customer['mode'], 'pin' | 'store' | 'utensils'>
 
 const expanded = ref(false)
 const orders = ref<OrderReceipt[]>([])
@@ -76,6 +82,10 @@ function toggle() {
                   <div class="history-status">
                     <OrderStatusBadge :status="order.status" :mode="order.customer.mode" />
                     <PaymentStatusBadge :status="order.paymentStatus" />
+                    <span class="history-mode" :class="`mode-${order.customer.mode}`">
+                      <AppIcon :name="modeIcons[order.customer.mode]" />
+                      {{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}
+                    </span>
                   </div>
                   <p class="history-customer"><strong>Cliente:</strong> {{ order.customer.name }}</p>
                   <ul class="history-items">
@@ -122,6 +132,11 @@ function toggle() {
 .history-total { flex: none; font-size: .9rem; }
 .history-status { display: flex; flex-wrap: wrap; gap: 6px; }
 .history-status span { padding: 4px 8px; border-radius: 6px; background: #f9efed; color: #79565a; font-size: .7rem; font-weight: 700; }
+.history-status .history-mode { display: inline-flex; align-items: center; gap: 5px; }
+.history-mode .app-icon { width: 13px; height: 13px; }
+.history-status .history-mode.mode-entrega { background: #e8f1fb; color: #356da0; }
+.history-status .history-mode.mode-retirada { background: #edf7ee; color: #26734f; }
+.history-status .history-mode.mode-mesa { background: #fbf0df; color: #805313; }
 .history-customer, .history-note, .history-no-note { margin: 0; overflow-wrap: anywhere; }
 .history-customer, .history-note, .history-items { font-size: .8rem; }
 .history-items { display: grid; gap: 6px; margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
