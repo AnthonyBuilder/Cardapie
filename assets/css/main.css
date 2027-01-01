@@ -809,7 +809,8 @@ textarea { resize: vertical; }
 .order-card-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .order-heading { min-width: 0; }
 .order-card-header h3 { margin: 7px 0 2px; font-size: 1.2rem; overflow-wrap: anywhere; }
-.order-card-header time { color: var(--muted); font-size: .78rem; }
+.order-card-header time { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: .78rem; }
+.order-card-header time .app-icon { width: 14px; height: 14px; }
 .order-total { display: grid; justify-items: end; gap: 4px; min-width: 154px; max-width: 100%; padding: 11px 16px; border: 1px solid #efccca; border-radius: 12px; background: #fff1ef; text-align: right; }
 .order-total span { color: #815c5e; font-size: .72rem; font-weight: 700; }
 .order-total strong { color: #a92335; font-size: 1.55rem; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -833,16 +834,33 @@ textarea { resize: vertical; }
 .order-details-grid strong { display: flex; align-items: center; gap: 6px; color: #70575a; font-size: .72rem; }
 .order-details-grid strong .app-icon { width: 15px; height: 15px; flex: none; color: #a63e47; }
 .order-details-grid a { color: #a52336; }
-.order-products { border-block: 1px solid var(--line); padding: 14px 0; }
-.order-products h4 { margin: 0 0 12px; font-size: .86rem; }
-.order-items { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.order-items li { display: flex; align-items: flex-start; gap: 10px; font-size: .87rem; }
-.order-quantity { display: inline-grid; place-items: center; flex: none; min-width: 34px; padding: 4px; border-radius: 8px; background: #fff2f0; color: #a24950; font-weight: 800; }
-.order-item-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.order-item-price { flex: none; white-space: nowrap; }
+.order-products { display: grid; gap: 14px; min-width: 0; padding: 16px; border: 1px solid #efdfda; border-radius: 12px; background: linear-gradient(120deg, #fff8f5, #fffdfb); }
+.order-products-heading, .order-products-title { display: flex; align-items: center; gap: 10px; }
+.order-products-heading { justify-content: space-between; flex-wrap: wrap; }
+.order-products h4 { margin: 0 0 3px; font-size: .9rem; }
+.order-products-title p { margin: 0; color: #806f71; font-size: .75rem; }
+.order-product-count { padding: 5px 9px; border-radius: 99px; background: #f7e9e5; color: #8a4c50; font-size: .72rem; font-weight: 700; }
+.order-items { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.order-items li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 12px; border: 1px solid #f1e4df; border-radius: 10px; background: #fff; font-size: .87rem; }
+.order-item-image { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border-radius: 10px; background: #f8eae6; color: #ad6667; }
+.order-item-image img { width: 100%; height: 100%; object-fit: cover; }
+.order-item-image .app-icon { width: 22px; height: 22px; }
+.order-item-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.order-quantity { display: inline-grid; place-items: center; flex: none; min-width: 30px; padding: 3px 6px; border-radius: 7px; background: #fff0ed; color: #a24950; font-weight: 800; }
+.order-item-info { min-width: 0; overflow-wrap: anywhere; }
+.order-item-price { display: grid; justify-items: end; gap: 4px; color: #8a5153; white-space: nowrap; }
+.order-item-price span { color: #806f71; font-size: .7rem; }
 .order-items small { display: block; margin-top: 3px; color: var(--muted); overflow-wrap: anywhere; }
 .order-items .order-item-note { color: #865725; }
-.order-breakdown { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: flex-end; margin-top: 12px; color: var(--muted); font-size: .78rem; }
+.order-breakdown { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: flex-end; padding-top: 12px; border-top: 1px solid #f0dfda; color: #70575a; font-size: .78rem; }
+.order-breakdown span { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; }
+.order-breakdown strong { color: #493034; }
+@media (max-width: 480px) {
+  .order-items li { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+  .order-item-image { width: 44px; height: 44px; }
+  .order-item-price { grid-column: 2; display: flex; align-items: baseline; gap: 8px; }
+  .order-breakdown { justify-content: flex-start; }
+}
 .order-notes { display: grid; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 10px; background: #fff8e9; color: #745621; font-size: .85rem; overflow-wrap: anywhere; }
 .order-notes strong { font-size: .75rem; }
 .order-operation { display: grid; gap: 16px; padding: 16px; border: 1px solid #d6e8df; border-radius: 12px; background: linear-gradient(120deg, #eaf5ee, #f7fbf8); }
@@ -852,7 +870,15 @@ textarea { resize: vertical; }
 .order-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .order-actions label { margin: 0; }
 .order-actions label:only-child { grid-column: 1 / -1; }
-.order-actions select { border-color: #c8ded1; }
+.order-actions select { font-weight: 700; }
+.order-actions select.status-novo { border-color: #90bcd5; background: #e7f2fa; color: #285d84; }
+.order-actions select.status-preparo, .order-actions select.status-pendente { border-color: #d7b477; background: #fff3dd; color: #805313; }
+.order-actions select.status-pronto { border-color: #88c7c1; background: #e3f4f2; color: #176168; }
+.order-actions select.status-saiu_entrega { border-color: #b7a5da; background: #f0ecfa; color: #59458d; }
+.order-actions select.status-concluido, .order-actions select.status-pago { border-color: #98caac; background: #e9f5ed; color: #26734e; }
+.order-actions select.status-cancelado { border-color: #ccb7ba; background: #f4eeee; color: #765e60; }
+.order-actions select:focus-visible { outline: 3px solid #a34a55; outline-offset: 2px; }
+.order-actions select option { background: #fff; color: #2e2021; }
 .order-command-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; }
 .order-contact, .order-finalize { display: grid; justify-items: start; gap: 6px; }
 .order-finalize { margin-left: auto; justify-items: end; text-align: right; }

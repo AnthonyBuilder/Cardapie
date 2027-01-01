@@ -107,7 +107,7 @@ watch(() => props.refresh, () => { void load() })
         <div class="order-heading">
           <span class="section-kicker">PEDIDO #{{ order.id.slice(0, 8).toUpperCase() }}</span>
           <h3>{{ order.customer.name }}</h3>
-          <time :datetime="new Date(order.createdAt).toISOString()">{{ new Date(order.createdAt).toLocaleString('pt-BR') }}</time>
+          <time :datetime="new Date(order.createdAt).toISOString()"><AppIcon name="clock" /> {{ new Date(order.createdAt).toLocaleString('pt-BR') }}</time>
         </div>
         <div class="order-total"><span>Total do pedido</span><strong>{{ formatBrl(order.total) }}</strong></div>
       </header>
@@ -127,22 +127,32 @@ watch(() => props.refresh, () => { void load() })
         </div>
       </section>
       <section class="order-products">
-        <h4>Itens do pedido</h4>
+        <div class="order-products-heading">
+          <div class="order-products-title">
+            <span class="order-section-icon"><AppIcon name="cart" /></span>
+            <div><h4>Itens do pedido</h4><p>Quantidades e detalhes</p></div>
+          </div>
+          <span class="order-product-count">{{ order.items.length }} {{ order.items.length === 1 ? 'produto' : 'produtos' }}</span>
+        </div>
         <ul class="order-items">
           <li v-for="item in order.items" :key="item.productId">
-            <span class="order-quantity" :aria-label="`${item.qty} unidade(s)`">{{ item.qty }}×</span>
+            <div class="order-item-image">
+              <img v-if="item.image" :src="item.image" alt="" loading="lazy" referrerpolicy="no-referrer">
+              <AppIcon v-else name="utensils" />
+            </div>
             <div class="order-item-info">
-              <strong>{{ item.name }}</strong>
+              <div class="order-item-heading"><span class="order-quantity" :aria-label="`${item.qty} unidade(s)`">{{ item.qty }}×</span><strong>{{ item.name }}</strong></div>
+              <small>{{ formatBrl(item.price) }} por unidade<span v-if="item.extras?.length"> · inclui adicionais</span></small>
               <small v-for="extra in item.extras || []" :key="extra.id">+ {{ extra.name }} ({{ formatBrl(extra.price) }} por unidade)</small>
               <small v-if="item.note" class="order-item-note">Observação: {{ item.note }}</small>
             </div>
-            <strong class="order-item-price">{{ formatBrl(item.price * item.qty) }}</strong>
+            <div class="order-item-price"><span>Total do item</span><strong>{{ formatBrl(item.price * item.qty) }}</strong></div>
           </li>
         </ul>
         <div v-if="order.deliveryFee || order.discount" class="order-breakdown">
-          <span>Subtotal dos itens: {{ formatBrl(order.subtotal) }}</span>
-          <span v-if="order.deliveryFee">Entrega: {{ formatBrl(order.deliveryFee) }}</span>
-          <span v-if="order.discount">Desconto do cupom: -{{ formatBrl(order.discount) }}</span>
+          <span>Subtotal dos itens <strong>{{ formatBrl(order.subtotal) }}</strong></span>
+          <span v-if="order.deliveryFee">Entrega <strong>{{ formatBrl(order.deliveryFee) }}</strong></span>
+          <span v-if="order.discount">Desconto do cupom <strong>-{{ formatBrl(order.discount) }}</strong></span>
         </div>
       </section>
       <p v-if="order.customer.notes" class="order-notes"><strong>Observações do cliente</strong><span>{{ order.customer.notes }}</span></p>
@@ -153,14 +163,14 @@ watch(() => props.refresh, () => { void load() })
         </div>
         <div class="order-actions">
           <label>Situação do pedido
-            <select :value="order.status" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">
+            <select :value="order.status" :class="`status-${order.status}`" :disabled="!!updating || loading" @change="changeOrder(order, 'status', $event)">
               <template v-for="(_, value) in ORDER_STATUSES" :key="value">
                 <option v-if="value !== 'saiu_entrega' || order.customer.mode === 'entrega' || order.status === value" :value="value">{{ orderStatusLabel(value, order.customer.mode) }}</option>
               </template>
             </select>
           </label>
           <label v-if="order.paymentMethod !== 'sem_pagamento'">Pagamento
-            <select :value="order.paymentStatus" :disabled="!!updating || loading" @change="changeOrder(order, 'paymentStatus', $event)">
+            <select :value="order.paymentStatus" :class="`status-${order.paymentStatus}`" :disabled="!!updating || loading" @change="changeOrder(order, 'paymentStatus', $event)">
               <option value="pendente">Pendente</option>
               <option value="pago">Confirmado manualmente</option>
             </select>
