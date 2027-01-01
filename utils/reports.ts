@@ -27,13 +27,15 @@ export function summarizeOrders(orders: Pick<Order, 'status' | 'total' | 'paymen
   }
 }
 
-export function summarizePayments(orders: Pick<Order, 'status' | 'total' | 'paymentStatus' | 'paymentMethod' | 'paidAt' | 'createdAt'>[], since: number, until: number) {
+export function summarizePayments(orders: Pick<Order, 'status' | 'total' | 'deliveryFee' | 'paymentStatus' | 'paymentMethod' | 'paidAt' | 'createdAt'>[], since: number, until: number) {
   const payments = orders.filter((order) => {
     const date = order.paidAt ?? order.createdAt
     return order.status !== 'cancelado' && order.paymentStatus === 'pago' && date >= since && date <= until
   })
   return {
     revenue: payments.reduce((sum, order) => sum + order.total, 0),
+    deliveryRevenue: payments.reduce((sum, order) => sum + (order.deliveryFee || 0), 0),
+    deliveryCount: payments.filter((order) => (order.deliveryFee || 0) > 0).length,
     legacyPayments: payments.filter((order) => order.paidAt === undefined).length,
   }
 }

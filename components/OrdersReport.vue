@@ -10,6 +10,8 @@ interface Report {
   average: number
   products: { name: string; quantity: number }[]
   revenue: number
+  deliveryRevenue: number
+  deliveryCount: number
   legacyPayments: number
   expenseTotal: number
   expenses: Expense[]
@@ -37,6 +39,18 @@ const chartMax = computed(() => {
   return Math.max(1, ...values)
 })
 const chartHeight = (value: number) => `${Math.max(value ? 8 : 2, Math.round(value / chartMax.value * 100))}%`
+const chartSummary = computed(() => {
+  const revenue = chartPoints.value.reduce((sum, point) => sum + point.revenue, 0)
+  const expenses = chartPoints.value.reduce((sum, point) => sum + point.expenses, 0)
+  const periods = chartPoints.value.length
+  return {
+    revenue,
+    expenses,
+    balance: revenue - expenses,
+    averageRevenue: periods ? Math.round(revenue / periods) : 0,
+  }
+})
+const chartAxisLabel = (ratio: number) => formatBrl(Math.round(chartMax.value * ratio))
 const message = (e: unknown, fallback: string) => {
   const data = typeof e === 'object' && e && 'data' in e ? e.data : null
   return typeof data === 'object' && data && 'statusMessage' in data && typeof data.statusMessage === 'string'
@@ -151,6 +165,7 @@ onMounted(() => { void loadReport() })
           </div>
           <div class="report-metrics report-metrics-finance">
             <div class="report-metric finance-revenue"><span>Pagamentos confirmados</span><strong>{{ formatBrl(report.revenue) }}</strong><small>Data da confirmação</small></div>
+            <div class="report-metric finance-delivery"><span>Taxas de entrega pagas</span><strong>{{ formatBrl(report.deliveryRevenue) }}</strong><small>{{ report.deliveryCount }} {{ report.deliveryCount === 1 ? 'pedido com entrega' : 'pedidos com entrega' }}</small></div>
             <div class="report-metric"><span>Despesas registradas</span><strong>{{ formatBrl(report.expenseTotal) }}</strong><small>Data informada</small></div>
             <div class="report-metric finance-balance"><span>Diferença</span><strong>{{ formatBrl(report.revenue - report.expenseTotal) }}</strong><small>Não é lucro contábil</small></div>
           </div>
@@ -169,15 +184,36 @@ onMounted(() => { void loadReport() })
               <span><i class="legend-revenue"></i>Recebimentos</span>
               <span><i class="legend-expense"></i>Despesas</span>
             </div>
+            <div class="chart-summary">
+              <div><span>Receita no período</span><strong class="summary-revenue">{{ formatBrl(chartSummary.revenue) }}</strong></div>
+              <div><span>Despesas no período</span><strong class="summary-expense">{{ formatBrl(chartSummary.expenses) }}</strong></div>
+              <div><span>Saldo do período</span><strong :class="{ 'summary-negative': chartSummary.balance < 0 }">{{ formatBrl(chartSummary.balance) }}</strong></div>
+              <div><span>Média por {{ chartGranularity === 'weekly' ? 'semana' : 'mês' }}</span><strong>{{ formatBrl(chartSummary.averageRevenue) }}</strong></div>
+            </div>
             <div v-if="!chartPoints.length" class="report-empty">Nenhum período disponível para o gráfico.</div>
             <div v-else class="chart-scroll" role="img" :aria-label="`Gráfico ${chartGranularity === 'weekly' ? 'semanal' : 'mensal'} de recebimentos e despesas`">
-              <div class="chart-bars" :style="{ '--chart-count': chartPoints.length }">
-                <div v-for="point in chartPoints" :key="point.key" class="chart-column">
-                  <div class="chart-values">
-                    <span class="chart-bar revenue" :style="{ height: chartHeight(point.revenue) }" :title="`Recebimentos: ${formatBrl(point.revenue)}`"></span>
-                    <span class="chart-bar expense" :style="{ height: chartHeight(point.expenses) }" :title="`Despesas: ${formatBrl(point.expenses)}`"></span>
+              <div class="chart-with-axis">
+                <div class="chart-axis" aria-hidden="true">
+                  <span>{{ chartAxisLabel(1) }}</span>
+                  <span>{{ chartAxisLabel(.75) }}</span>
+                  <span>{{ chartAxisLabel(.5) }}</span>
+                  <span>{{ chartAxisLabel(.25) }}</span>
+                  <span>{{ chartAxisLabel(0) }}</span>
+                </div>
+                <div class="chart-bars" :style="{ '--chart-count': chartPoints.length }">
+                  <div v-for="point in chartPoints" :key="point.key" class="chart-column">
+                    <div class="chart-values">
+                      <div class="chart-bar-wrap">
+                        <span class="chart-value">{{ formatBrl(point.revenue) }}</span>
+                        <span class="chart-bar revenue" :style="{ height: chartHeight(point.revenue) }" :title="`Recebimentos: ${formatBrl(point.revenue)}`"></span>
+                      </div>
+                      <div class="chart-bar-wrap">
+                        <span class="chart-value">{{ formatBrl(point.expenses) }}</span>
+                        <span class="chart-bar expense" :style="{ height: chartHeight(point.expenses) }" :title="`Despesas: ${formatBrl(point.expenses)}`"></span>
+                      </div>
+                    </div>
+                    <span class="chart-label">{{ point.label }}</span>
                   </div>
-                  <span class="chart-label">{{ point.label }}</span>
                 </div>
               </div>
             </div>
@@ -269,7 +305,7 @@ onMounted(() => { void loadReport() })
 .report-section-heading h3, .report-detail-heading h3 { margin: 0; font-size: .95rem; letter-spacing: -.02em; }
 .report-section-heading p, .report-detail-heading p { margin: 4px 0 0; color: #806f71; font-size: .76rem; }
 .report-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.report-metrics-finance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.report-metrics-finance { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .report-metrics-status { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .report-metric { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 16px; border: 1px solid #f0e6e5; border-radius: 12px; background: #fff; }
 .report-metric span { color: #736467; font-size: .75rem; font-weight: 600; }
@@ -277,6 +313,8 @@ onMounted(() => { void loadReport() })
 .report-metric strong { color: #3e3033; font-size: 1.25rem; line-height: 1.25; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .finance-revenue { border-color: #dfebe2; background: #f7fbf7; }
 .finance-revenue strong { color: #26734f; }
+.finance-delivery { border-color: #e4e5f1; background: #f8f8fc; }
+.finance-delivery strong { color: #56538a; }
 .finance-balance { border-color: #f2dfda; background: #fff8f6; }
 .report-explanation { margin: 0; color: #806f71; font-size: .76rem; line-height: 1.5; }
 .report-legacy { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 9px; background: #fbf6ef; color: #735e43; }
@@ -291,11 +329,24 @@ onMounted(() => { void loadReport() })
 .chart-legend i { width: 9px; height: 9px; border-radius: 3px; }
 .legend-revenue { background: #3f8a64; }
 .legend-expense { background: #c96b70; }
+.chart-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.chart-summary > div { display: grid; gap: 4px; min-width: 0; padding: 11px; border: 1px solid #f0e6e5; border-radius: 10px; background: #fcfaf9; }
+.chart-summary span { color: #806f71; font-size: .66rem; }
+.chart-summary strong { color: #3e3033; font-size: .78rem; overflow-wrap: anywhere; }
+.chart-summary .summary-revenue { color: #26734f; }
+.chart-summary .summary-expense { color: #a94d52; }
+.chart-summary .summary-negative { color: #b44a50; }
 .chart-scroll { min-width: 0; overflow-x: auto; }
-.chart-bars { display: grid; grid-template-columns: repeat(var(--chart-count), minmax(38px, 1fr)); align-items: end; gap: 8px; min-width: max(100%, calc(var(--chart-count) * 38px)); height: 190px; padding-top: 8px; }
-.chart-column { display: grid; grid-template-rows: 150px 24px; align-items: end; gap: 6px; min-width: 0; text-align: center; }
-.chart-values { display: flex; align-items: end; justify-content: center; gap: 4px; height: 150px; border-bottom: 1px solid #eadfdd; }
-.chart-bar { display: block; width: min(16px, 38%); min-height: 2px; border-radius: 5px 5px 0 0; transition: height .18s ease; }
+.chart-with-axis { display: grid; grid-template-columns: 82px minmax(0, 1fr); min-width: 260px; }
+.chart-axis { display: grid; grid-template-rows: repeat(5, 1fr); height: 174px; padding: 0 8px 24px 0; color: #806f71; font-size: .58rem; text-align: right; }
+.chart-axis span { align-self: start; transform: translateY(-50%); }
+.chart-axis span:last-child { align-self: end; }
+.chart-bars { display: grid; grid-template-columns: repeat(var(--chart-count), minmax(56px, 1fr)); align-items: end; gap: 8px; min-width: max(100%, calc(var(--chart-count) * 56px)); height: 174px; padding: 8px 4px 24px; border-left: 1px solid #eadfdd; background-image: linear-gradient(to bottom, #eee6e4 1px, transparent 1px); background-size: 100% 25%; }
+.chart-column { display: grid; grid-template-rows: 142px 24px; align-items: end; gap: 6px; min-width: 0; text-align: center; }
+.chart-values { display: flex; align-items: end; justify-content: center; gap: 5px; height: 142px; }
+.chart-bar-wrap { display: grid; grid-template-rows: 28px 112px; justify-items: center; width: 50%; min-width: 0; }
+.chart-value { align-self: end; max-width: 100%; color: #806f71; font-size: .52rem; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-bar { display: block; align-self: end; width: min(18px, 70%); min-height: 2px; border-radius: 5px 5px 0 0; transition: height .18s ease; }
 .chart-bar.revenue { background: #3f8a64; }
 .chart-bar.expense { background: #c96b70; }
 .chart-label { color: #806f71; font-size: .62rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -326,6 +377,7 @@ onMounted(() => { void loadReport() })
 @media (max-width: 700px) {
   .report-metrics, .report-metrics-finance, .report-metrics-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report-details-grid { grid-template-columns: 1fr; }
+  .chart-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
   .report-toggle { padding: 16px; }

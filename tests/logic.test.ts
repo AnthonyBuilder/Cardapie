@@ -9,8 +9,7 @@ import { useCart } from '../composables/useCart.ts'
 import { useOrderHistory } from '../composables/useOrderHistory.ts'
 import { historyEntryFromReceipt, parseOrderHistory, prepareRepeatOrder } from '../utils/orderHistory.ts'
 import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
-import { summarizeOrders, summarizeOrderStatuses } from '../utils/reports.ts'
-import { summarizeFinanceChart } from '../utils/reports.ts'
+import { summarizeOrders, summarizeOrderStatuses, summarizePayments, summarizeFinanceChart } from '../utils/reports.ts'
 import type { Expense } from '../utils/management.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
 
@@ -400,6 +399,18 @@ test('situações do relatório incluem cancelados e categorias sem pedidos', ()
     ['novo', 2], ['preparo', 0], ['pronto', 0], ['saiu_entrega', 0], ['concluido', 0], ['cancelado', 1],
   ])
   assert.ok(summarizeOrderStatuses([]).every(({ count }) => count === 0))
+})
+
+test('relatório separa taxas de entrega pagas no período', () => {
+  const now = new Date('2027-01-10T15:00:00.000Z').getTime()
+  const since = new Date('2027-01-01T03:00:00.000Z').getTime()
+  const until = new Date('2027-01-31T02:59:59.000Z').getTime()
+  const payments = [
+    { status: 'concluido', total: 2500, deliveryFee: 800, paymentStatus: 'pago', paymentMethod: 'pix', paidAt: now, createdAt: now },
+    { status: 'novo', total: 1000, deliveryFee: 0, paymentStatus: 'pago', paymentMethod: 'combinar', paidAt: now, createdAt: now },
+    { status: 'cancelado', total: 3000, deliveryFee: 800, paymentStatus: 'pago', paymentMethod: 'pix', paidAt: now, createdAt: now },
+  ] as any
+  assert.deepEqual(summarizePayments(payments, since, until), { revenue: 3500, deliveryRevenue: 800, deliveryCount: 1, legacyPayments: 0 })
 })
 
 test('gráfico financeiro agrega recebimentos e despesas por semana e mês', () => {
