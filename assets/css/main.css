@@ -996,6 +996,16 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):
 .tabs .panel-nav-label { display: grid; min-width: 0; gap: 3px; margin: 0; font-size: .82rem; line-height: 1.15; }
 .tabs .panel-nav-label small { color: #806f71; font-size: .66rem; font-weight: 500; }
 .tabs button.on .panel-nav-icon { background: #f9eae8; }
+@media (prefers-reduced-motion: no-preference) {
+  .panel-page .tabs button { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .18s ease; }
+  .panel-page .tabs button:active { transform: scale(.97); }
+  .panel-page .tabs button.on { animation: panel-tab-select .25s ease-out; }
+  @keyframes panel-tab-select {
+    0% { transform: scale(.97); }
+    65% { transform: scale(1.015); }
+    100% { transform: scale(1); }
+  }
+}
 .panel-body .restaurant-section, .panel-body .share-card, .panel-body .account-usage,
 .panel-body .account-info, .panel-body .account-shortcuts, .orders-panel .order-card,
 .orders-panel .orders-empty { border-color: #f0e2e0; background: #fffaf9; }
