@@ -145,10 +145,6 @@ watch(() => props.refresh, () => { void load() })
               <template v-for="(_, value) in ORDER_STATUSES" :key="value">
                 <option v-if="value !== 'saiu_entrega' || order.customer.mode === 'entrega' || order.status === value" :value="value">{{ orderStatusLabel(value, order.customer.mode) }}</option>
               </template>
-
-              <style scoped>
-              .orders-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-              </style>
             </select>
           </label>
           <label>Pagamento
@@ -184,3 +180,7 @@ watch(() => props.refresh, () => { void load() })
     <button v-if="cursor" class="btn" :disabled="loading || !!updating" @click="load(true)">{{ loading ? 'Carregando…' : 'Carregar mais pedidos' }}</button>
   </main>
 </template>
+
+<style scoped>
+.orders-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>

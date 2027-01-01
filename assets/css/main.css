@@ -1000,10 +1000,15 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):
   .panel-page .tabs button { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .18s ease; }
   .panel-page .tabs button:active { transform: scale(.97); }
   .panel-page .tabs button.on { animation: panel-tab-select .25s ease-out; }
+  .panel-page > .tabs + .panel-body { animation: panel-content-enter .22s ease-out; }
   @keyframes panel-tab-select {
     0% { transform: scale(.97); }
     65% { transform: scale(1.015); }
     100% { transform: scale(1); }
+  }
+  @keyframes panel-content-enter {
+    from { opacity: .8; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }
 .panel-body .restaurant-section, .panel-body .share-card, .panel-body .account-usage,
@@ -1025,5 +1030,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):
   .tabs button { gap: 6px; padding: 8px 10px; }
   .tabs .panel-nav-icon { width: 30px; height: 30px; }
   .tabs .panel-nav-label { font-size: .76rem; }
+  .panel-page .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; overflow: visible; }
+  .panel-page .tabs button { flex-direction: column; gap: 4px; min-width: 0; min-height: 64px; padding: 7px 2px; text-align: center; }
+  .panel-page .tabs .panel-nav-icon { display: grid; width: 28px; height: 28px; }
+  .panel-page .tabs .panel-nav-label { display: block; font-size: clamp(.57rem, 2.8vw, .68rem); overflow-wrap: anywhere; }
   .menu-refresh .category { padding: 14px; border-radius: 15px; }
 }
