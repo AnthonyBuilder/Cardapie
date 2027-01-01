@@ -116,9 +116,9 @@ useHead({
       <section class="landing-faq wrap">
         <div><span class="section-kicker">SIMPLIFIQUE SUA ROTINA</span><h2>Ficou alguma dúvida<span class="brand-dot">?</span></h2><p>O essencial para começar com o Cardápie.</p></div>
         <div class="faq-list">
-          <details><summary>Como meus clientes fazem pedidos?<AppIcon name="chevron" /></summary><p>Eles acessam seu link ou QR Code, escolhem os itens e enviam o pedido. Depois, podem compartilhar os detalhes pelo WhatsApp.</p></details>
-          <details><summary>O Cardápie cobra comissão por pedido?<AppIcon name="chevron" /></summary><p>Não. O plano Grátis não tem mensalidade e o Pro tem o valor mensal informado acima, sem comissão por pedido.</p></details>
-          <details><summary>Como funcionam os alertas do Pro?<AppIcon name="chevron" /></summary><p>Os avisos aparecem com o painel aberto. O som precisa ser ativado e depende das permissões do navegador.</p></details>
+          <details><summary>Como meus clientes fazem pedidos?<AppIcon name="chevron" /></summary><div class="faq-answer"><div><p>Eles acessam seu link ou QR Code, escolhem os itens e enviam o pedido. Depois, podem compartilhar os detalhes pelo WhatsApp.</p></div></div></details>
+          <details><summary>O Cardápie cobra comissão por pedido?<AppIcon name="chevron" /></summary><div class="faq-answer"><div><p>Não. O plano Grátis não tem mensalidade e o Pro tem o valor mensal informado acima, sem comissão por pedido.</p></div></div></details>
+          <details><summary>Como funcionam os alertas do Pro?<AppIcon name="chevron" /></summary><div class="faq-answer"><div><p>Os avisos aparecem com o painel aberto. O som precisa ser ativado e depende das permissões do navegador.</p></div></div></details>
         </div>
       </section>
       <section class="landing-cta wrap"><div><span class="section-kicker">SEU RESTAURANTE, MAIS PERTO</span><h2>Seu próximo pedido começa aqui<span>.</span></h2><p>Monte seu cardápio e compartilhe com seus clientes.</p></div><NuxtLink class="btn big" to="/entrar?modo=cadastro">Começar gratuitamente <AppIcon name="arrow-up-right" /></NuxtLink></section>

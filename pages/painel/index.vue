@@ -329,7 +329,11 @@ onMounted(() => {
               <AppIcon name="chevron" :class="{ expanded: openId === p.id }" />
             </button>
 
-            <div v-if="openId === p.id" class="prod-edit">
+            <div :inert="openId !== p.id" :aria-hidden="openId !== p.id">
+              <Transition name="disclosure">
+                <div v-if="openId === p.id" class="disclosure-panel">
+                  <div class="disclosure-inner">
+            <div class="prod-edit">
               <div class="prod-edit-heading"><div><h3>Detalhes do produto</h3><p>Conte aos clientes o que torna este item especial.</p></div></div>
               <div class="prod-fields">
                 <label class="prod-field-wide">Nome do produto <input :id="`product-name-${p.id}`" v-model="p.name" maxlength="80" placeholder="Ex.: Hambúrguer da casa"></label>
@@ -356,6 +360,10 @@ onMounted(() => {
                       <input class="prod-photo-input" type="file" accept="image/*" :disabled="uploading" @change="pickImage($event, (u) => (p.image = u))">
                     </label>
                     <button v-if="p.image" type="button" class="btn small ghost" @click="p.image = ''">Remover foto</button>
+                  </div>
+                        </div>
+                      </div>
+                    </Transition>
                   </div>
                 </div>
               </div>

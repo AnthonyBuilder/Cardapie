@@ -298,7 +298,11 @@ function createOrderId() {
           <span class="customer-history-title"><strong>Meus pedidos</strong><small>Acompanhe ou peça novamente</small></span>
           <span class="customer-history-toggle-label">{{ historyOpen ? 'Fechar' : 'Abrir' }} <AppIcon name="chevron" :class="{ expanded: historyOpen }" /></span>
         </button>
-        <div v-if="historyOpen" id="customer-history-content" class="customer-history-content">
+        <div id="customer-history-content" :inert="!historyOpen" :aria-hidden="!historyOpen">
+          <Transition name="disclosure">
+            <div v-if="historyOpen" class="disclosure-panel">
+              <div class="disclosure-inner">
+        <div class="customer-history-content">
           <p v-if="historyError" class="error" role="alert">{{ historyError }}</p>
           <p v-if="historyNotice" class="notice" role="status">{{ historyNotice }}</p>
           <div v-if="!history.length && !historyError" class="customer-history-empty">
@@ -322,6 +326,10 @@ function createOrderId() {
           <p v-if="history.length" class="customer-history-tip">Ao pedir novamente, confira os itens e preços. Dados de contato e observações não são salvos no histórico.</p>
           <button v-if="history.length || historyError" type="button" class="btn small ghost" :disabled="!!repeatingId" @click="deleteAllHistory">Limpar histórico</button>
           <p class="customer-history-privacy">Até 20 pedidos deste restaurante ficam salvos só neste navegador. Outras pessoas neste dispositivo podem vê-los. Limpar os dados do navegador apaga o histórico.</p>
+        </div>
+              </div>
+            </div>
+          </Transition>
         </div>
       </section>
       <div class="menu-intro">

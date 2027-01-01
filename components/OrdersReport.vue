@@ -93,7 +93,11 @@ onMounted(() => { void loadReport() })
       <span class="report-toggle-label">{{ expanded ? 'Recolher' : 'Expandir' }} <AppIcon name="chevron" :class="{ expanded }" /></span>
     </button>
     <p v-if="error && !expanded" class="error" role="alert">{{ error }} Expanda o relatório para tentar novamente.</p>
-    <div v-show="expanded" id="orders-report-details" class="report-content">
+    <div id="orders-report-details" :inert="!expanded" :aria-hidden="!expanded">
+      <Transition name="disclosure">
+        <div v-show="expanded" class="disclosure-panel">
+          <div class="disclosure-inner">
+    <div class="report-content">
       <form class="report-toolbar" @submit.prevent="loadReport">
         <div class="report-toolbar-title">
           <strong>Período da consulta</strong>
@@ -128,6 +132,10 @@ onMounted(() => { void loadReport() })
             <div v-for="status in report.orderStatuses" :key="status.status" class="report-metric">
               <span>{{ status.label }}</span><strong>{{ status.count }}</strong>
             </div>
+          </div>
+                </div>
+              </div>
+            </Transition>
           </div>
         </section>
         <section class="report-section" aria-labelledby="report-finance-title">

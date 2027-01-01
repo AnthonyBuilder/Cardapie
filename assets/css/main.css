@@ -198,6 +198,14 @@ textarea { resize: vertical; }
 .faq-list summary .app-icon { flex: none; color: #b94a51; transition: transform .2s ease; }
 .faq-list details[open] summary .app-icon { transform: rotate(180deg); }
 .faq-list details p { margin: 0 0 18px; color: #806f71; font-size: .83rem; line-height: 1.7; }
+.disclosure-panel, .faq-answer { display: grid; grid-template-rows: 1fr; }
+.disclosure-enter-active, .disclosure-leave-active { overflow: hidden; transition: grid-template-rows .24s ease, opacity .2s ease; }
+.disclosure-enter-from, .disclosure-leave-to { grid-template-rows: 0fr; opacity: 0; }
+.disclosure-enter-active > .disclosure-inner, .disclosure-leave-active > .disclosure-inner, .faq-answer > div { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .faq-list details[open] .faq-answer { animation: disclosure-open .24s ease; }
+  @keyframes disclosure-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+}
 .landing-cta { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 70px; padding: 35px 40px; border-radius: 20px; background: linear-gradient(110deg, #7d2936, #bd4d52); color: #fff; }
 .landing-cta .section-kicker { color: #ffd1c9; }
 .landing-cta h2 { margin: 10px 0; }
