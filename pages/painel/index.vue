@@ -245,14 +245,14 @@ onMounted(() => {
 
 <template>
   <div class="panel-page">
-    <header class="panel-top">
+    <header :class="['panel-top', { 'panel-top-with-pro': r?.plan === 'free' }]">
       <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
-      <a v-if="r" class="btn ghost panel-secondary" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="menu" /><AppIcon class="panel-external-icon" name="external" /></a>
-      <button v-if="r && r.plan === 'free'" class="btn primary" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : `Assinar Pro · ${formatBrl(PRO_PRICE_CENTS)}/mês` }}</button>
-      <button class="btn primary" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
-      <button class="btn ghost panel-secondary" aria-label="Sair" title="Sair" @click="logout"><AppIcon name="logout" /> <span>Sair</span></button>
+      <a v-if="r" class="btn ghost panel-secondary panel-top-menu" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><span>Ver cardápio</span> <AppIcon class="panel-menu-icon" name="menu" /><AppIcon class="panel-external-icon" name="external" /></a>
+      <button v-if="r && r.plan === 'free'" class="btn primary panel-top-pro" :disabled="saving || startingCheckout" @click="startProCheckout">{{ startingCheckout ? 'Abrindo pagamento…' : `Assinar Pro · ${formatBrl(PRO_PRICE_CENTS)}/mês` }}</button>
+      <button class="btn primary panel-top-save" :disabled="!dirty || saving" @click="save">{{ saving ? 'Salvando…' : dirty ? 'Salvar alterações' : 'Tudo salvo' }}</button>
+      <button class="btn ghost panel-secondary panel-top-logout" aria-label="Sair" title="Sair" @click="logout"><AppIcon name="logout" /> <span>Sair</span></button>
     </header>
 
     <p v-if="!r && !error" class="muted center pad">Carregando…</p>
