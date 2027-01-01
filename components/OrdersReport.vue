@@ -133,10 +133,6 @@ onMounted(() => { void loadReport() })
               <span>{{ status.label }}</span><strong>{{ status.count }}</strong>
             </div>
           </div>
-                </div>
-              </div>
-            </Transition>
-          </div>
         </section>
         <section class="report-section" aria-labelledby="report-finance-title">
           <div class="report-section-heading">
@@ -201,6 +197,10 @@ onMounted(() => { void loadReport() })
           </ul>
         </section>
       </template>
+    </div>
+          </div>
+        </div>
+      </Transition>
     </div>
   </section>
 </template>

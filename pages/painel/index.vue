@@ -361,10 +361,6 @@ onMounted(() => {
                     </label>
                     <button v-if="p.image" type="button" class="btn small ghost" @click="p.image = ''">Remover foto</button>
                   </div>
-                        </div>
-                      </div>
-                    </Transition>
-                  </div>
                 </div>
               </div>
 
@@ -393,6 +389,10 @@ onMounted(() => {
                   <button type="button" class="btn small" @click="closeProduct(p.id)">Concluir edição</button>
                 </div>
               </div>
+            </div>
+                  </div>
+                </div>
+              </Transition>
             </div>
           </div>
 
