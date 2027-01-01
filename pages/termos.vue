@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { SITE_ORIGIN } from '../utils/site'
+
 useHead({
   title: 'Termos de Uso — Cardapie',
+  link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/termos` }],
   meta: [{ name: 'description', content: 'Termos de uso da plataforma Cardapie.' }],
 })
 </script>

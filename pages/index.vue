@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatBrl, PLAN_LIMITS } from '../utils/menu'
 import { PRO_PRICE_CENTS } from '../utils/plans'
+import { SITE_ORIGIN } from '../utils/site'
 
 const benefits = [
   { label: 'Seu link exclusivo', icon: 'link' },
@@ -11,7 +12,16 @@ const benefits = [
 
 useHead({
   title: 'Cardapie — cardápio digital para restaurantes',
-  meta: [{ name: 'description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' }],
+  link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/` }],
+  meta: [
+    { name: 'description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
+    { name: 'google-site-verification', content: 'ZiH1fmC9ue0M_D6SNDrHfSUkzpzUhfQcFmdWeOZGVTA' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:site_name', content: 'Cardapie' },
+    { property: 'og:title', content: 'Cardapie — cardápio digital para restaurantes' },
+    { property: 'og:description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
+    { property: 'og:url', content: `${SITE_ORIGIN}/` },
+  ],
 })
 </script>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { SITE_ORIGIN } from '../../../utils/site'
+
 definePageMeta({ key: (route) => route.path })
 
 const route = useRoute()
@@ -23,6 +25,7 @@ const cartCount = computed(() => {
 
 useHead({
   title: `${product.name} — ${restaurant.value.name}`,
+  link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/produto/${encodeURIComponent(slug)}/${encodeURIComponent(id)}` }],
   meta: [
     { name: 'description', content: product.description || `${product.name} no cardápio de ${restaurant.value.name}.` },
     { name: 'theme-color', content: restaurant.value.color },

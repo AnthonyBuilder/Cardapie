@@ -7,6 +7,16 @@ A configuração do app web está em `.env` (não versionado) e no `.env.example
 
 Para operações do servidor com Firebase Admin, configure Application Default Credentials no ambiente ou defina `NUXT_FIREBASE_CLIENT_EMAIL` e `NUXT_FIREBASE_PRIVATE_KEY` com uma conta de serviço do mesmo projeto. Não use credenciais de conta de serviço no navegador nem as versione.
 
+## Domínio e Google Search Console
+
+O endereço canônico é `https://cardapie.online`. A página inicial contém a meta tag de verificação do Google; `robots.txt` aponta para o sitemap das páginas institucionais. Cardápios e produtos têm URLs canônicas próprias, mas não são listados automaticamente no sitemap.
+
+Após publicar, conecte o domínio ao provedor de hospedagem, configure HTTPS e redirecione eventuais domínios antigos e `www` para `https://cardapie.online`, preservando caminhos e parâmetros. No Firebase Authentication, autorize `cardapie.online`; confira também as configurações de retorno e notificações do Mercado Pago.
+
+No Google Search Console, adicione a propriedade de prefixo `https://cardapie.online/`, verifique-a pela tag HTML e envie `https://cardapie.online/sitemap.xml`. Para uma propriedade do tipo domínio, adicione no DNS o registro TXT `google-site-verification=ZiH1fmC9ue0M_D6SNDrHfSUkzpzUhfQcFmdWeOZGVTA` e verifique-a no Search Console. A publicação, a verificação e a indexação dependem dos serviços externos.
+
+Carrinhos, históricos e sessões do navegador são isolados por domínio e não são transferidos automaticamente de um endereço antigo.
+
 ## Acesso e recuperação de senha
 
 Ative o provedor de e-mail e senha e a proteção contra enumeração de e-mails no Firebase Authentication, e configure o modelo de e-mail de redefinição. Na tela de entrada, a recuperação envia o link pelo Firebase; contas que usam apenas Google ou Apple devem entrar pelo respectivo provedor. Confira os domínios autorizados e a entrega dos e-mails antes de publicar.

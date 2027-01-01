@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { SITE_ORIGIN } from '../utils/site'
+
 useHead({
   title: 'Política de Privacidade — Cardapie',
+  link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/privacidade` }],
   meta: [{ name: 'description', content: 'Como o Cardapie trata dados pessoais de restaurantes e clientes.' }],
 })
 </script>

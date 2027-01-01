@@ -2,6 +2,7 @@
 import { cartItemPrice, matchesProductSearch, type CartItem, type Product, type PublicRestaurant } from '../../utils/menu'
 import { prepareRepeatOrder, type OrderHistoryEntry } from '../../utils/orderHistory'
 import { orderTrackingPath, orderWhatsAppMessage, type OrderReceipt, type OrderRequest, type PaymentMethod } from '../../utils/orders'
+import { SITE_ORIGIN } from '../../utils/site'
 
 const route = useRoute()
 const slug = String(route.params.slug)
@@ -11,6 +12,7 @@ if (!r.value) throw createError({ statusCode: 404, statusMessage: 'Cardápio nã
 
 useHead({
   title: `${r.value.name} — Cardápio`,
+  link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/${encodeURIComponent(slug)}` }],
   meta: [
     { name: 'description', content: r.value.description || `Cardápio digital de ${r.value.name}` },
     { name: 'theme-color', content: r.value.color },
@@ -293,14 +295,16 @@ function createOrderId() {
       <section class="customer-history" aria-label="Histórico de pedidos">
         <button type="button" class="customer-history-toggle" :aria-expanded="historyOpen" aria-controls="customer-history-content" @click="toggleHistory">
           <span class="customer-history-icon"><AppIcon name="clock" /></span>
-          <span class="customer-history-title"><strong>Meus pedidos</strong><small>Veja pedidos anteriores e peça novamente</small></span>
-          <span class="customer-history-toggle-label">{{ historyOpen ? 'Fechar' : 'Ver histórico' }} <AppIcon name="chevron" :class="{ expanded: historyOpen }" /></span>
+          <span class="customer-history-title"><strong>Meus pedidos</strong><small>Acompanhe ou peça novamente</small></span>
+          <span class="customer-history-toggle-label">{{ historyOpen ? 'Fechar' : 'Abrir' }} <AppIcon name="chevron" :class="{ expanded: historyOpen }" /></span>
         </button>
         <div v-if="historyOpen" id="customer-history-content" class="customer-history-content">
-          <p>Os últimos 20 pedidos confirmados neste restaurante ficam somente neste navegador. Quem usa este dispositivo pode vê-los; limpar os dados do navegador apaga o histórico.</p>
           <p v-if="historyError" class="error" role="alert">{{ historyError }}</p>
           <p v-if="historyNotice" class="notice" role="status">{{ historyNotice }}</p>
-          <p v-if="!history.length && !historyError" class="customer-history-empty">Ainda não há pedidos salvos. Novos pedidos confirmados aparecerão aqui.</p>
+          <div v-if="!history.length && !historyError" class="customer-history-empty">
+            <strong>Você ainda não tem pedidos salvos.</strong>
+            <span>Depois de fazer um pedido, você poderá encontrá-lo aqui.</span>
+          </div>
           <ol v-if="history.length" class="customer-history-list">
             <li v-for="entry in history" :key="entry.id" class="customer-history-order">
               <div class="customer-history-order-head">
@@ -310,13 +314,14 @@ function createOrderId() {
               <ul><li v-for="item in entry.items" :key="item.productId">{{ item.qty }}× {{ item.name }}<small v-if="item.extras.length">Adicionais: {{ item.extras.map((extra) => extra.name).join(', ') }}</small></li></ul>
               <div class="customer-history-actions">
                 <button type="button" class="btn small primary" :disabled="!!repeatingId" @click="repeatOrder(entry)">{{ repeatingId === entry.id ? 'Consultando cardápio…' : 'Pedir novamente' }}</button>
-                <NuxtLink class="btn small" :to="orderTrackingPath(slug, entry.id)">Acompanhar</NuxtLink>
+                <NuxtLink class="btn small" :to="orderTrackingPath(slug, entry.id)">Acompanhar pedido</NuxtLink>
                 <button type="button" class="btn small ghost" :disabled="!!repeatingId" :aria-label="`Remover pedido ${entry.id.slice(0, 8).toUpperCase()} do histórico`" @click="deleteHistoryOrder(entry.id)">Remover</button>
               </div>
             </li>
           </ol>
-          <p v-if="history.length" class="customer-history-tip">Ao repetir, confira os preços, a disponibilidade e as observações antes de enviar. Dados de contato e observações não são guardados no histórico.</p>
+          <p v-if="history.length" class="customer-history-tip">Ao pedir novamente, confira os itens e preços. Dados de contato e observações não são salvos no histórico.</p>
           <button v-if="history.length || historyError" type="button" class="btn small ghost" :disabled="!!repeatingId" @click="deleteAllHistory">Limpar histórico</button>
+          <p class="customer-history-privacy">Até 20 pedidos deste restaurante ficam salvos só neste navegador. Outras pessoas neste dispositivo podem vê-los. Limpar os dados do navegador apaga o histórico.</p>
         </div>
       </section>
       <div class="menu-intro">
