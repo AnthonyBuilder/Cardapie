@@ -81,63 +81,103 @@ onMounted(() => { void loadReport() })
 <template>
   <section class="card report-card">
     <button type="button" class="report-toggle" :aria-expanded="expanded" aria-controls="orders-report-details" @click="expanded = !expanded">
-      <span class="report-heading">
-        <span class="section-kicker">RELATÓRIO PRO</span>
-        <strong>Relatórios e despesas</strong>
-        <small>Pedidos, recebimentos, despesas e produtos</small>
+      <span class="report-heading-wrap">
+        <span class="report-heading-icon"><AppIcon name="chart" /></span>
+        <span class="report-heading">
+          <span class="report-eyebrow">GESTÃO DO RESTAURANTE <span>PRO</span></span>
+          <strong>Relatórios e despesas</strong>
+          <small>Acompanhe seus pedidos e suas finanças</small>
+        </span>
       </span>
       <span class="report-toggle-label">{{ expanded ? 'Recolher' : 'Expandir' }} <AppIcon name="chevron" :class="{ expanded }" /></span>
     </button>
     <p v-if="error && !expanded" class="error" role="alert">{{ error }} Expanda o relatório para tentar novamente.</p>
     <div v-show="expanded" id="orders-report-details" class="report-content">
       <form class="report-toolbar" @submit.prevent="loadReport">
-        <label>De <input v-model="from" type="date" required></label>
-        <label>Até <input v-model="to" type="date" required></label>
-        <button type="submit" class="btn small" :disabled="loading || saving">{{ loading ? 'Atualizando…' : 'Consultar período' }}</button>
+        <div class="report-toolbar-title">
+          <strong>Período da consulta</strong>
+          <small>Até 365 dias · horário de Brasília</small>
+        </div>
+        <div class="report-toolbar-fields">
+          <label>De <input v-model="from" type="date" required></label>
+          <label>Até <input v-model="to" type="date" required></label>
+          <button type="submit" class="btn small primary" :disabled="loading || saving">{{ loading ? 'Atualizando…' : 'Consultar período' }}</button>
+        </div>
       </form>
-      <p class="report-explanation">Período de até 365 dias, no horário de Brasília.</p>
       <p v-if="loading && !report" class="muted" role="status">Carregando relatório…</p>
       <p v-if="error" class="error" role="alert">{{ error }}<template v-if="report"> Os dados abaixo são da última consulta bem-sucedida.</template></p>
       <template v-if="report">
-        <div class="report-metrics">
-          <div class="report-metric"><span>Pedidos</span><strong>{{ report.count }}</strong><small>Sem cancelados</small></div>
-          <div class="report-metric"><span>Total em pedidos</span><strong>{{ formatBrl(report.total) }}</strong><small>Inclui entrega</small></div>
-          <div class="report-metric"><span>Pagos entre os pedidos</span><strong>{{ formatBrl(report.paid) }}</strong><small>Pedido feito no período</small></div>
-          <div class="report-metric"><span>Ticket médio</span><strong>{{ formatBrl(report.average) }}</strong><small>Total ÷ pedidos</small></div>
-        </div>
-        <p class="report-explanation">Pedidos cancelados não são contabilizados. O total em pedidos não indica necessariamente o valor recebido.</p>
-        <div class="report-metrics">
-          <div class="report-metric"><span>Pagamentos confirmados</span><strong>{{ formatBrl(report.revenue) }}</strong><small>Data da confirmação</small></div>
-          <div class="report-metric"><span>Despesas registradas</span><strong>{{ formatBrl(report.expenseTotal) }}</strong><small>Data informada</small></div>
-          <div class="report-metric"><span>Diferença</span><strong>{{ formatBrl(report.revenue - report.expenseTotal) }}</strong><small>Não é lucro contábil</small></div>
-        </div>
-        <p v-if="report.legacyPayments" class="report-explanation">{{ report.legacyPayments }} pagamento(s) antigo(s) sem data de confirmação usam a data do pedido como aproximação.</p>
-        <section class="report-products">
-          <h4>Pagamento dos pedidos do período</h4>
-          <p v-for="payment in report.orderPayments" :key="`${payment.method}-${payment.status}`">
-            {{ payment.method === 'pix' ? 'Pix' : 'A combinar' }} · {{ payment.status === 'pago' ? 'Pago' : 'Pendente' }}: {{ payment.count }} pedido(s) · {{ formatBrl(payment.total) }}
-          </p>
+        <section class="report-section" aria-labelledby="report-orders-title">
+          <div class="report-section-heading">
+            <div><h3 id="report-orders-title">Visão dos pedidos</h3><p>Pedidos feitos no período selecionado</p></div>
+          </div>
+          <div class="report-metrics report-metrics-orders">
+            <div class="report-metric"><span>Pedidos</span><strong>{{ report.count }}</strong><small>Sem cancelados</small></div>
+            <div class="report-metric"><span>Total em pedidos</span><strong>{{ formatBrl(report.total) }}</strong><small>Inclui entrega</small></div>
+            <div class="report-metric"><span>Pagos entre os pedidos</span><strong>{{ formatBrl(report.paid) }}</strong><small>Pedido feito no período</small></div>
+            <div class="report-metric"><span>Ticket médio</span><strong>{{ formatBrl(report.average) }}</strong><small>Total ÷ pedidos</small></div>
+          </div>
+          <p class="report-explanation">Pedidos cancelados não são contabilizados. O total em pedidos não indica necessariamente o valor recebido.</p>
         </section>
-        <section class="report-products">
-          <h4>Produtos pedidos</h4>
-          <p v-if="!report.products.length" class="muted">Nenhum pedido no período.</p>
-          <ol v-else>
-            <li v-for="(product, index) in report.products" :key="index"><div class="report-product-row"><span>{{ product.name }}</span><strong>{{ product.quantity }} {{ product.quantity === 1 ? 'unidade' : 'unidades' }}</strong></div></li>
-          </ol>
+        <section class="report-section" aria-labelledby="report-finance-title">
+          <div class="report-section-heading">
+            <div><h3 id="report-finance-title">Resumo financeiro</h3><p>Recebimentos confirmados e despesas no período</p></div>
+          </div>
+          <div class="report-metrics report-metrics-finance">
+            <div class="report-metric finance-revenue"><span>Pagamentos confirmados</span><strong>{{ formatBrl(report.revenue) }}</strong><small>Data da confirmação</small></div>
+            <div class="report-metric"><span>Despesas registradas</span><strong>{{ formatBrl(report.expenseTotal) }}</strong><small>Data informada</small></div>
+            <div class="report-metric finance-balance"><span>Diferença</span><strong>{{ formatBrl(report.revenue - report.expenseTotal) }}</strong><small>Não é lucro contábil</small></div>
+          </div>
+          <p v-if="report.legacyPayments" class="report-explanation report-legacy"><AppIcon name="clock" /> <span>{{ report.legacyPayments }} pagamento(s) antigo(s) sem data de confirmação usam a data do pedido como aproximação.</span></p>
         </section>
-        <section class="report-products">
-          <h4>Despesas</h4>
+        <div class="report-details-grid">
+          <section class="report-detail-card" aria-labelledby="report-payments-title">
+            <div class="report-detail-heading">
+              <span class="report-detail-icon"><AppIcon name="check" /></span>
+              <div><h3 id="report-payments-title">Pagamentos dos pedidos</h3><p>Situação dos pedidos feitos no período</p></div>
+            </div>
+            <ul class="payment-list">
+              <li v-for="payment in report.orderPayments" :key="`${payment.method}-${payment.status}`" class="payment-row">
+                <span class="payment-info">
+                  <strong>{{ payment.method === 'pix' ? 'Pix' : 'A combinar' }}</strong>
+                  <span class="payment-badge" :class="payment.status">{{ payment.status === 'pago' ? 'Pago' : 'Pendente' }}</span>
+                </span>
+                <span class="payment-value"><strong>{{ formatBrl(payment.total) }}</strong><small>{{ payment.count }} {{ payment.count === 1 ? 'pedido' : 'pedidos' }}</small></span>
+              </li>
+            </ul>
+          </section>
+          <section class="report-detail-card" aria-labelledby="report-products-title">
+            <div class="report-detail-heading">
+              <span class="report-detail-icon"><AppIcon name="orders" /></span>
+              <div><h3 id="report-products-title">Produtos pedidos</h3><p>Mais pedidos no período</p></div>
+            </div>
+            <p v-if="!report.products.length" class="report-empty">Nenhum pedido no período.</p>
+            <ol v-else class="product-list">
+              <li v-for="(product, index) in report.products" :key="index">
+                <span class="product-rank" aria-hidden="true">{{ index + 1 }}</span>
+                <span class="product-name">{{ product.name }}</span>
+                <strong>{{ product.quantity }} {{ product.quantity === 1 ? 'unidade' : 'unidades' }}</strong>
+              </li>
+            </ol>
+          </section>
+        </div>
+        <section class="report-detail-card report-expenses" aria-labelledby="report-expenses-title">
+          <div class="report-detail-heading">
+            <span class="report-detail-icon"><AppIcon name="chart" /></span>
+            <div><h3 id="report-expenses-title">Despesas</h3><p>Registre e acompanhe os gastos do restaurante</p></div>
+          </div>
           <form class="expense-form" @submit.prevent="addExpense">
             <label>Descrição <input v-model.trim="expense.description" maxlength="120" required></label>
             <label>Valor (R$) <input v-model.trim="expense.amount" inputmode="decimal" placeholder="0,00" required></label>
             <label>Data <input v-model="expense.date" type="date" required></label>
-            <button type="submit" class="btn small primary" :disabled="saving || loading">{{ saving ? 'Salvando…' : 'Adicionar despesa' }}</button>
+            <button type="submit" class="btn small primary" :disabled="saving || loading"><AppIcon name="plus" /> {{ saving ? 'Salvando…' : 'Adicionar despesa' }}</button>
           </form>
-          <p v-if="!report.expenses.length" class="muted">Nenhuma despesa neste período.</p>
+          <p v-if="!report.expenses.length" class="report-empty">Nenhuma despesa registrada neste período.</p>
           <ul v-else class="expense-list">
             <li v-for="item in report.expenses" :key="item.id">
-              <span>{{ item.description }} · {{ item.date.split('-').reverse().join('/') }} · {{ formatBrl(item.amount) }}</span>
-              <button type="button" class="btn small danger" :disabled="saving || loading" @click="deleteExpense(item)">Excluir</button>
+              <span class="expense-info"><strong>{{ item.description }}</strong><small>{{ item.date.split('-').reverse().join('/') }}</small></span>
+              <strong class="expense-amount">{{ formatBrl(item.amount) }}</strong>
+              <button type="button" class="btn small danger" :disabled="saving || loading" :aria-label="`Excluir despesa ${item.description}`" @click="deleteExpense(item)">Excluir</button>
             </li>
           </ul>
         </section>
@@ -148,37 +188,85 @@ onMounted(() => { void loadReport() })
 
 <style scoped>
 .report-card { padding: 0; overflow: hidden; }
-.report-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 20px 24px; border: 0; background: transparent; color: var(--fg); text-align: left; cursor: pointer; }
-.report-heading { display: grid; gap: 4px; min-width: 0; }
-.report-heading > strong { font-size: 1.05rem; }
-.report-heading small { color: var(--muted); font-size: .78rem; }
+.report-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 22px 24px; border: 0; background: linear-gradient(110deg, #fff, #fff8f6); color: var(--fg); text-align: left; cursor: pointer; }
+.report-heading-wrap { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.report-heading-icon, .report-detail-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #fae9e7; color: #b94a51; }
+.report-heading-icon .app-icon { width: 22px; height: 22px; }
+.report-heading { display: grid; gap: 3px; min-width: 0; }
+.report-eyebrow { color: #a45b59; font-size: .62rem; font-weight: 800; letter-spacing: .1em; }
+.report-eyebrow span { display: inline-block; margin-left: 4px; padding: 2px 6px; border-radius: 5px; background: #f8e4de; color: #a43e45; letter-spacing: .04em; }
+.report-heading > strong { font-size: 1.12rem; }
+.report-heading small { color: var(--muted); font-size: .8rem; }
 .report-toggle-label { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--brand); font-size: .78rem; font-weight: 700; }
 .report-toggle-label .app-icon { width: 16px; height: 16px; transition: transform .18s; }
 .report-toggle-label .expanded { transform: rotate(180deg); }
-.report-content { display: grid; gap: 16px; padding: 0 24px 24px; }
-.report-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
-.report-toolbar p, .report-explanation, .report-products p { margin: 0; font-size: .8rem; }
+.report-content { display: grid; gap: 24px; padding: 0 24px 24px; }
+.report-toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; border: 1px solid #f0e2e0; border-radius: 14px; background: #fcf8f7; }
+.report-toolbar-title { display: grid; gap: 3px; align-self: center; }
+.report-toolbar-title strong { font-size: .88rem; }
+.report-toolbar-title small { color: #806f71; font-size: .75rem; }
+.report-toolbar-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.report-toolbar-fields label, .expense-form label { margin: 0; color: #67575a; font-size: .76rem; }
+.report-toolbar-fields input { min-width: 0; }
+.report-section { display: grid; gap: 12px; }
+.report-section-heading h3, .report-detail-heading h3 { margin: 0; font-size: .95rem; letter-spacing: -.02em; }
+.report-section-heading p, .report-detail-heading p { margin: 4px 0 0; color: #806f71; font-size: .76rem; }
 .report-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.report-metric { display: grid; align-content: start; gap: 5px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #faf7f6; }
-.report-metric span, .report-metric small { color: var(--muted); font-size: .72rem; }
-.report-metric strong { font-size: 1.1rem; overflow-wrap: anywhere; }
-.report-explanation { color: var(--muted); }
-.report-products { padding-top: 14px; border-top: 1px solid var(--line); }
-.report-products h4 { margin: 0 0 10px; font-size: .9rem; }
-.report-products ol { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
-.report-products li { padding-left: 3px; font-size: .83rem; }
-.report-product-row { display: flex; justify-content: space-between; gap: 12px; }
-.report-products li span { overflow-wrap: anywhere; }
-.report-products li strong { flex: none; color: var(--muted); font-size: .76rem; }
-.expense-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 14px; }
-.expense-form label { flex: 1 1 150px; }
-.expense-list { display: grid; gap: 8px; padding: 0; list-style: none; }
-.expense-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.report-metrics-finance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.report-metric { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 16px; border: 1px solid #f0e6e5; border-radius: 12px; background: #fff; }
+.report-metric span { color: #736467; font-size: .75rem; font-weight: 600; }
+.report-metric small { color: #806f71; font-size: .7rem; }
+.report-metric strong { color: #3e3033; font-size: 1.25rem; line-height: 1.25; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.finance-revenue { border-color: #dfebe2; background: #f7fbf7; }
+.finance-revenue strong { color: #26734f; }
+.finance-balance { border-color: #f2dfda; background: #fff8f6; }
+.report-explanation { margin: 0; color: #806f71; font-size: .76rem; line-height: 1.5; }
+.report-legacy { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 9px; background: #fbf6ef; color: #735e43; }
+.report-legacy .app-icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.report-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.report-detail-card { min-width: 0; padding: 18px; border: 1px solid #f0e6e5; border-radius: 14px; background: #fff; }
+.report-detail-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 15px; }
+.report-detail-icon { width: 36px; height: 36px; border-radius: 10px; }
+.report-detail-icon .app-icon { width: 17px; height: 17px; }
+.payment-list, .product-list, .expense-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.payment-row, .product-list li, .expense-list li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 0; border-top: 1px solid #f3edeb; }
+.payment-info { display: flex; align-items: center; flex: 1; flex-wrap: wrap; gap: 7px; min-width: 0; }
+.payment-info > strong, .product-name, .expense-info strong { font-size: .8rem; overflow-wrap: anywhere; }
+.payment-badge { padding: 3px 7px; border-radius: 6px; background: #fbf2e4; color: #80602d; font-size: .65rem; font-weight: 700; }
+.payment-badge.pago { background: #edf7ee; color: #26734f; }
+.payment-value { display: grid; flex: none; gap: 2px; text-align: right; }
+.payment-value strong, .expense-amount { font-size: .8rem; }
+.payment-value small, .expense-info small { color: #806f71; font-size: .7rem; }
+.product-rank { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 8px; background: #fbefed; color: #ae4c51; font-size: .72rem; font-weight: 800; }
+.product-name { flex: 1; min-width: 0; }
+.product-list li > strong { flex: none; color: #736467; font-size: .72rem; }
+.report-empty { margin: 0; padding: 16px; border: 1px dashed #eadbd9; border-radius: 10px; color: #806f71; font-size: .8rem; text-align: center; }
+.expense-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 16px; }
+.expense-form label { min-width: 0; }
+.expense-info { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.expense-amount { flex: none; }
 .report-card > .error { margin: 0 24px 20px; }
-@media (max-width: 700px) { .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .expense-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .report-metrics, .report-metrics-finance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-details-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 480px) {
   .report-toggle { padding: 16px; }
+  .report-heading-icon { width: 38px; height: 38px; border-radius: 11px; }
+  .report-heading-wrap { gap: 10px; }
+  .report-heading > strong { font-size: .97rem; }
+  .report-heading small { font-size: .72rem; }
+  .report-eyebrow { font-size: .56rem; }
+  .report-toggle-label { font-size: .72rem; }
   .report-content { padding: 0 16px 16px; }
-  .report-toolbar .btn { width: 100%; }
+  .report-toolbar { padding: 14px; }
+  .report-toolbar-fields { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-toolbar-fields .btn { grid-column: 1 / -1; width: 100%; }
+  .report-metric { padding: 12px; }
+  .report-metric strong { font-size: 1.08rem; }
+  .report-detail-card { padding: 14px; }
+  .expense-form { grid-template-columns: 1fr; }
+  .expense-form .btn { width: 100%; }
 }
 </style>
