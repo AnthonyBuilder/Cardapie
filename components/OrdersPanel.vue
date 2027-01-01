@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Customer } from '../utils/menu'
 import { ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderReceipt, type OrderStatus, type PaymentStatus } from '../utils/orders'
-import { paymentMethodLabel } from '../utils/payments'
+import { PAYMENT_OPTIONS, paymentMethodLabel } from '../utils/payments'
 
 const modeIcons = {
   entrega: 'pin',
@@ -116,13 +116,16 @@ watch(() => props.refresh, () => { void load() })
         <span class="order-mode" :class="`mode-${order.customer.mode}`"><AppIcon :name="modeIcons[order.customer.mode]" /> {{ order.customer.mode === 'entrega' ? 'Entrega' : order.customer.mode === 'mesa' ? 'Mesa' : 'Retirada' }}</span>
         <PaymentStatusBadge :status="order.paymentStatus" :method="order.paymentMethod" />
       </div>
-      <div class="order-customer-details">
-        <p v-if="order.customer.mode === 'entrega'"><strong>Endereço de entrega</strong><span>{{ order.customer.address }}</span></p>
-        <p v-else-if="order.customer.mode === 'mesa'"><strong>Número da mesa</strong><span>{{ order.customer.table }}</span></p>
-        <p v-else><strong>Modalidade</strong><span>Retirada no local</span></p>
-        <p v-if="order.customer.phone"><strong>Telefone</strong><a :href="`tel:+${order.customer.phone}`">{{ order.customer.phone }}</a></p>
-        <p><strong>Forma de pagamento</strong><span>{{ paymentMethodLabel(order.paymentMethod) }}{{ order.paymentMethod === 'pix' ? ' (manual)' : '' }}</span></p>
-      </div>
+      <section class="order-customer-details">
+        <div class="order-details-heading"><span class="order-section-icon"><AppIcon name="orders" /></span><h4>Informações do pedido</h4></div>
+        <div class="order-details-grid">
+          <p v-if="order.customer.mode === 'entrega'"><strong><AppIcon name="pin" /> Endereço de entrega</strong><span>{{ order.customer.address }}</span></p>
+          <p v-else-if="order.customer.mode === 'mesa'"><strong><AppIcon name="utensils" /> Número da mesa</strong><span>{{ order.customer.table }}</span></p>
+          <p v-else><strong><AppIcon name="store" /> Modalidade</strong><span>Retirada no local</span></p>
+          <p v-if="order.customer.phone"><strong><AppIcon name="mobile" /> Telefone</strong><a :href="`tel:+${order.customer.phone}`">{{ order.customer.phone }}</a></p>
+          <p><strong><AppIcon :name="PAYMENT_OPTIONS.find(option => option.id === order.paymentMethod)?.icon || 'check'" /> Forma de pagamento</strong><span>{{ paymentMethodLabel(order.paymentMethod) }}{{ order.paymentMethod === 'pix' ? ' (manual)' : '' }}</span></p>
+        </div>
+      </section>
       <section class="order-products">
         <h4>Itens do pedido</h4>
         <ul class="order-items">
@@ -145,8 +148,8 @@ watch(() => props.refresh, () => { void load() })
       <p v-if="order.customer.notes" class="order-notes"><strong>Observações do cliente</strong><span>{{ order.customer.notes }}</span></p>
       <section v-if="view === 'ativos'" class="order-operation">
         <div class="order-operation-heading">
-          <h4>Atualizar pedido</h4>
-          <p>As alterações são salvas ao selecionar.</p>
+          <span class="order-section-icon"><AppIcon name="check" /></span>
+          <div><h4>Atualizar pedido</h4><p>As alterações são salvas ao selecionar.</p></div>
         </div>
         <div class="order-actions">
           <label>Situação do pedido
