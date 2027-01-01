@@ -627,16 +627,19 @@ textarea { resize: vertical; }
   .customer-history-actions .btn.primary { flex-basis: 100%; }
   .menu-topline { min-height: 66px; gap: 10px; }
   .menu-top-caption { display: none; }
-  .menu-welcome { align-items: flex-start; min-height: 240px; padding: 26px 22px; border-radius: 18px; }
+  .menu-welcome { align-items: flex-start; min-height: 0; padding: 24px 20px; border: 1px solid #ffffff1f; border-radius: 20px; box-shadow: 0 12px 28px #4c19221a; }
+  .menu-welcome::before { content: ""; position: absolute; top: -72px; right: -48px; width: 180px; height: 180px; border: 1px solid #ffffff1a; border-radius: 50%; background: radial-gradient(circle, #ffffff12, transparent 70%); pointer-events: none; }
   .menu-welcome-copy { width: 100%; }
-  .menu-welcome-meta { gap: 9px; padding-right: 50px; }
+  .menu-welcome-meta { gap: 9px; padding-right: 68px; }
   .menu-welcome-kicker { font-size: .56rem; }
-  .menu-welcome h1 { margin-top: 22px; font-size: clamp(2.4rem, 10vw, 3.3rem); }
-  .menu-welcome-copy > p { max-width: 85%; font-size: .84rem; }
-  .menu-welcome-details { margin-top: 18px; font-size: .72rem; }
-  .menu-welcome-art { position: absolute; top: 22px; right: 20px; width: 47px; height: 47px; margin: 0; }
+  .menu-welcome h1 { margin: 20px 0 10px; font-size: clamp(2.15rem, 9.5vw, 3.1rem); }
+  .menu-welcome-copy > p { max-width: 100%; font-size: .84rem; line-height: 1.6; }
+  .menu-welcome-details { gap: 8px; margin-top: 18px; font-size: .72rem; }
+  .menu-welcome-details > span { align-items: flex-start; max-width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid #ffffff24; border-radius: 9px; background: #ffffff0d; line-height: 1.35; overflow-wrap: anywhere; }
+  .menu-welcome-details .app-icon { flex: none; }
+  .menu-welcome-art { position: absolute; z-index: 2; top: 20px; right: 20px; width: 58px; height: 58px; margin: 0; }
   .menu-art-circle, .menu-art-sparkle { display: none; }
-  .menu-art-logo { width: 47px; height: 47px; border-width: 2px; border-radius: 14px; font-size: 1.6rem; }
+  .menu-art-logo { width: 58px; height: 58px; border-width: 2px; border-radius: 16px; font-size: 1.8rem; }
   .menu-refresh .menu-body { padding-top: 32px; }
   .menu-intro { align-items: stretch; flex-direction: column; gap: 18px; margin-bottom: 24px; }
   .menu-intro h2 { font-size: 2rem; }
@@ -645,6 +648,12 @@ textarea { resize: vertical; }
   .menu-refresh .product { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; min-height: 148px; padding: 10px; }
   .menu-refresh .product .text { padding: 3px 2px 3px 0; }
   .menu-refresh .product .btn.small { gap: 4px; padding-inline: 8px; }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .menu-refresh .menu-welcome-copy { animation: mobile-welcome-copy .4s ease-out both; }
+  .menu-welcome-art { animation: mobile-welcome-logo .45s ease-out both; }
+  @keyframes mobile-welcome-copy { from { opacity: .8; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes mobile-welcome-logo { from { opacity: .7; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
 }
 @media (max-width: 350px) {
   .menu-refresh .product { grid-template-columns: 88px minmax(0, 1fr); }
