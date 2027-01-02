@@ -502,8 +502,8 @@ textarea { resize: vertical; }
   .cat-actions { padding-top: 0; }
   .menu-editor .prod-edit-hint { display: block; }
   .archived-heading { flex-wrap: wrap; }
-  .archived-item { flex-wrap: wrap; }
-  .archived-item .btn { margin-left: 68px; }
+  .archived-item { display: grid; grid-template-columns: 56px minmax(0, 1fr); }
+  .archived-item .btn { grid-column: 2; justify-self: start; }
 }
 .menu-cover { background: linear-gradient(120deg, var(--brand), color-mix(in srgb, var(--brand) 78%, #8a3039)); }
 .menu-detail { display: inline-flex; align-items: center; gap: 5px; }.menu-detail .app-icon { width: 14px; height: 14px; }
