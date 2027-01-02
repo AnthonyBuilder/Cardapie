@@ -162,6 +162,7 @@ onMounted(() => { void loadReport() })
       <p v-if="loading && !report" class="muted" role="status">Carregando relatório…</p>
       <p v-if="error" class="error" role="alert">{{ error }}<template v-if="report"> Os dados abaixo são da última consulta bem-sucedida.</template></p>
       <template v-if="report">
+        <Transition name="section-content">
         <section v-show="section === 'orders'" class="report-order-table-section" aria-labelledby="report-order-table-title">
           <div class="report-section-heading"><div><h3 id="report-order-table-title">Pedidos no período</h3><p>A situação selecionada afeta esta tabela e seus totais.</p></div></div>
           <div class="report-table-metrics">
@@ -195,6 +196,8 @@ onMounted(() => { void loadReport() })
             </div>
           </template>
         </section>
+        </Transition>
+        <Transition name="section-content">
         <section v-show="section === 'overview'" class="report-section" aria-labelledby="report-orders-title">
           <div class="report-section-heading">
             <div><h3 id="report-orders-title">Visão dos pedidos</h3><p>Todos os pedidos feitos no período selecionado, independentemente do filtro da tabela</p></div>
@@ -207,6 +210,8 @@ onMounted(() => { void loadReport() })
           </div>
           <p class="report-explanation">Pedidos cancelados não são contabilizados. O total em pedidos não indica necessariamente o valor recebido.</p>
         </section>
+        </Transition>
+        <Transition name="section-content">
         <section v-show="section === 'overview'" class="report-section" aria-labelledby="report-status-title">
           <div class="report-section-heading">
             <div><h3 id="report-status-title">Pedidos por situação</h3><p>Situação atual dos pedidos feitos no período, incluindo cancelados</p></div>
@@ -217,6 +222,8 @@ onMounted(() => { void loadReport() })
             </div>
           </div>
         </section>
+        </Transition>
+        <Transition name="section-content">
         <section v-show="section === 'overview' || section === 'finance'" class="report-section" aria-labelledby="report-finance-title">
           <div class="report-section-heading">
             <div><h3 id="report-finance-title">Resumo financeiro</h3><p>Recebimentos confirmados e despesas no período</p></div>
@@ -229,6 +236,8 @@ onMounted(() => { void loadReport() })
           </div>
           <p v-if="report.legacyPayments" class="report-explanation report-legacy"><AppIcon name="clock" /> <span>{{ report.legacyPayments }} pagamento(s) antigo(s) sem data de confirmação usam a data do pedido como aproximação.</span></p>
         </section>
+        </Transition>
+        <Transition name="section-content">
         <section v-show="section === 'finance'" class="report-section report-chart-section" aria-labelledby="report-chart-title">
           <div class="report-section-heading report-chart-heading">
             <div><h3 id="report-chart-title">Gráfico financeiro</h3><p>Recebimentos confirmados e despesas por período</p></div>
@@ -277,6 +286,8 @@ onMounted(() => { void loadReport() })
             </div>
           </div>
         </section>
+        </Transition>
+        <Transition name="section-content">
         <div v-show="section === 'orders'" class="report-details-grid">
           <section class="report-detail-card" aria-labelledby="report-payments-title">
             <div class="report-detail-heading">
@@ -308,6 +319,8 @@ onMounted(() => { void loadReport() })
             </ol>
           </section>
         </div>
+        </Transition>
+        <Transition name="section-content">
         <section v-show="section === 'expenses'" class="report-detail-card report-expenses" aria-labelledby="report-expenses-title">
           <div class="report-detail-heading">
             <span class="report-detail-icon"><AppIcon name="chart" /></span>
@@ -328,6 +341,7 @@ onMounted(() => { void loadReport() })
             </li>
           </ul>
         </section>
+        </Transition>
       </template>
     </div>
   </section>

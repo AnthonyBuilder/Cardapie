@@ -67,18 +67,14 @@ onMounted(() => { void loadRestaurant() })
         <NuxtLink to="/painel/pro" class="btn primary">Conhecer o Pro</NuxtLink>
       </div>
       <div v-else class="reports-layout">
-        <aside class="reports-sidebar">
-          <div class="reports-sidebar-heading"><span>SEUS RELATÓRIOS</span><strong>Explore seus dados</strong></div>
-          <nav class="reports-nav" aria-label="Seções dos relatórios">
-            <button v-for="section in sections" :key="section.id" type="button" :class="{ active: activeSection === section.id }" :aria-pressed="activeSection === section.id" @click="selectSection(section.id)">
-              <AppIcon :name="section.icon" /><span>{{ section.label }}</span>
-            </button>
-          </nav>
-          <p class="reports-sidebar-hint">Escolha uma seção para acompanhar seu negócio.</p>
-        </aside>
+        <SectionNavigation :model-value="activeSection" :items="sections" label="Seções dos relatórios" eyebrow="SEUS RELATÓRIOS" title="Explore seus dados" hint="Escolha uma seção para acompanhar seu negócio." @update:model-value="selectSection" />
         <div class="reports-main">
+          <Transition name="section-content">
           <OrdersReport v-show="activeSection !== 'history'" :section="activeSection" />
+          </Transition>
+          <Transition name="section-content">
           <SalesHistory v-if="historyVisited" v-show="activeSection === 'history'" />
+          </Transition>
         </div>
       </div>
     </main>
@@ -89,31 +85,13 @@ onMounted(() => { void loadRestaurant() })
 .panel-section-heading h1 { margin: 8px 0 4px; font-size: 1.5rem; }
 .reports-page { width: min(100% - 48px, 1280px); }
 .reports-layout { display: grid; grid-template-columns: 218px minmax(0, 1fr); align-items: start; gap: 20px; }
-.reports-sidebar { position: sticky; top: 100px; display: grid; gap: 16px; padding: 18px 12px; border: 1px solid #f0e2e0; border-radius: 16px; background: #fff; }
-.reports-sidebar-heading { display: grid; gap: 4px; padding: 0 10px; }
-.reports-sidebar-heading span { color: #a67173; font-size: .62rem; font-weight: 800; letter-spacing: .1em; }
-.reports-sidebar-heading strong { color: #49383b; font-size: .9rem; }
-.reports-nav { display: grid; gap: 4px; }
-.reports-nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #705d60; text-align: left; font-size: .8rem; font-weight: 700; cursor: pointer; }
-.reports-nav button:hover { background: #faf1ef; }
-.reports-nav button.active { background: #b93e48; color: #fff; }
-.reports-nav .app-icon { width: 18px; height: 18px; flex: none; }
-.reports-sidebar-hint { margin: 0; padding: 12px 10px 0; border-top: 1px solid #f2e8e6; color: #8d7b7d; font-size: .72rem; line-height: 1.5; }
 .reports-main { min-width: 0; }
 @media (max-width: 760px) {
   .reports-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .reports-sidebar { position: static; gap: 10px; padding: 14px; }
-  .reports-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-  .reports-nav button { justify-content: center; gap: 6px; padding: 9px 5px; text-align: center; font-size: .72rem; }
-  .reports-nav .app-icon { width: 16px; height: 16px; }
-  .reports-sidebar-hint { display: none; }
 }
 @media (max-width: 600px) {
   .reports-page { width: min(100% - 28px, 1280px); }
   .reports-page .panel-top { display: flex; justify-content: space-between; }
   .reports-page .panel-top .grow { display: block; }
-}
-@media (max-width: 370px) {
-  .reports-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

@@ -1135,7 +1135,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):
 .tabs .panel-nav-label { display: grid; min-width: 0; gap: 3px; margin: 0; font-size: .82rem; line-height: 1.15; }
 .tabs .panel-nav-label small { color: #806f71; font-size: .66rem; font-weight: 500; }
 .tabs button.on .panel-nav-icon { background: #f9eae8; }
+.section-layout { display: grid; grid-template-columns: 218px minmax(0, 1fr); align-items: start; gap: 20px; }
+.section-layout-content { min-width: 0; }
+.section-group { display: grid; gap: 16px; }
 @media (prefers-reduced-motion: no-preference) {
+  .section-content-enter-active { animation: panel-content-enter .24s ease-out; }
   .panel-page .tabs button { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .18s ease; }
   .panel-page .tabs button:active { transform: scale(.97); }
   .panel-page .tabs button.on { animation: panel-tab-select .25s ease-out; }
@@ -1149,6 +1153,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):
     from { opacity: .8; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }
   }
+}
+@media (max-width: 760px) {
+  .section-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 .panel-body .restaurant-section, .panel-body .share-card, .panel-body .account-usage,
 .panel-body .account-info, .panel-body .account-shortcuts, .orders-panel .order-card,

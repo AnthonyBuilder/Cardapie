@@ -37,6 +37,8 @@ No plano Pro, na edição de um produto, é possível ler o código de barras co
 
 Em **Relatórios e despesas**, o menu organiza visão geral, pedidos, financeiro, despesas e histórico de vendas. O período é compartilhado entre os relatórios e despesas; o histórico lista todos os pedidos, independentemente do período. Na seção de pedidos, a tabela permite filtrar por situação e consultar os itens. O total da tabela exclui pedidos cancelados; o filtro de situação não altera os gráficos e demais resumos financeiros.
 
+No painel, os menus de **Cardápio** e **Restaurante** organizam produtos, itens arquivados e configurações por seção. Alterações no cardápio e nos dados do restaurante devem ser salvas no topo da página; cupons são salvos ao serem criados.
+
 No painel, **Conheça o plano Pro** apresenta os recursos e o valor antes de encaminhar ao checkout Pix.
 
 O plano grátis permite cadastrar até 10 produtos. Se uma conta voltar ao plano grátis com mais produtos, eles permanecem salvos, mas apenas até 10 disponíveis aparecem no cardápio; para salvar alterações, é preciso reduzir a quantidade ou voltar ao Pro.

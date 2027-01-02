@@ -2,7 +2,7 @@
 import { formatBrl } from '../utils/menu'
 import { couponWhatsAppUrl, type Coupon } from '../utils/coupons'
 
-const expanded = ref(false)
+const expanded = ref(true)
 const loaded = ref(false)
 const loading = ref(false)
 const saving = ref(false)
@@ -36,6 +36,7 @@ function toggle() {
   expanded.value = !expanded.value
   if (expanded.value && !loaded.value) void load()
 }
+onMounted(() => { void load() })
 
 async function create() {
   if (saving.value || loading.value) return

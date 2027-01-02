@@ -13,6 +13,24 @@ const router = useRouter()
 const r = ref<Restaurant | null>(null)
 const saved = ref('')
 const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar' | 'conta'>(route.query.secao === 'pedidos' ? 'pedidos' : 'cardapio')
+const productSection = ref<'products' | 'archived'>('products')
+const restaurantSection = ref<'identity' | 'contact' | 'payments' | 'address' | 'coupons'>('identity')
+const couponsVisited = ref(false)
+const productSections = [
+  { id: 'products', label: 'Produtos e categorias', icon: 'menu' },
+  { id: 'archived', label: 'Produtos arquivados', icon: 'orders' },
+] as const
+const restaurantSections = [
+  { id: 'identity', label: 'Identidade', icon: 'store' },
+  { id: 'contact', label: 'Contato e horários', icon: 'clock' },
+  { id: 'payments', label: 'Pedidos e pagamento', icon: 'card' },
+  { id: 'address', label: 'Link do cardápio', icon: 'link' },
+  { id: 'coupons', label: 'Cupons de desconto', icon: 'ticket' },
+] as const
+function selectRestaurantSection(section: typeof restaurantSection.value) {
+  restaurantSection.value = section
+  if (section === 'coupons') couponsVisited.value = true
+}
 const saving = ref(false)
 const notice = ref('')
 const error = ref('')
@@ -55,6 +73,8 @@ async function closeGuide() {
 }
 
 async function goToSetup(section: 'restaurante' | 'cardapio') {
+  if (section === 'restaurante') restaurantSection.value = 'identity'
+  else productSection.value = 'products'
   tab.value = section
   await nextTick()
   setupSection.value?.focus({ preventScroll: true })
@@ -303,6 +323,11 @@ onMounted(() => {
       <!-- CARDÁPIO -->
       <main v-if="tab === 'cardapio'" ref="setupSection" class="panel-body setup-section menu-editor" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">ORGANIZE SEUS SABORES</span><h2>Seu cardápio</h2><p>Organize seus produtos por categoria. Toque em um produto para editar seus detalhes.</p></div><span class="usage-pill">{{ r.products.length }} / {{ limit }} produtos</span></div>
+        <div class="section-layout">
+          <SectionNavigation v-model="productSection" :items="productSections" label="Seções do cardápio" eyebrow="SEU CARDÁPIO" title="Organize seus produtos" hint="Escolha uma seção para gerenciar seu cardápio." />
+          <div class="section-layout-content">
+          <Transition name="section-content">
+          <div v-show="productSection === 'products'" class="section-group">
         <PhotoCredit :image="photoCreditImage" label="Fotos de produtos" />
         <p v-if="r.plan === 'free' && r.products.length > limit" class="notice">Você tem {{ r.products.length }} produtos cadastrados. O plano gratuito permite até {{ limit }}; reduza a quantidade para salvar alterações ou assine o Pro. Até {{ limit }} produtos disponíveis aparecem no cardápio público.</p>
 
@@ -428,14 +453,21 @@ onMounted(() => {
         </section>
 
         <button class="btn" @click="addCategory"><AppIcon name="plus" /> Nova categoria</button>
-        <section v-if="r.archivedProducts?.length" class="card">
+          </div>
+          </Transition>
+          <Transition name="section-content">
+        <section v-show="productSection === 'archived'" class="card">
           <h3>Produtos arquivados</h3>
           <p class="muted">Produtos arquivados não aparecem no cardápio. O estoque continua sendo ajustado em cancelamentos.</p>
+          <p v-if="!r.archivedProducts?.length" class="prod-empty">Nenhum produto arquivado.</p>
           <div v-for="product in r.archivedProducts" :key="product.id" class="row">
             <span>{{ product.name }} · {{ product.stockUnlimited || product.stock === undefined ? 'Estoque ilimitado' : `${product.stock} em estoque` }}</span>
             <button type="button" class="btn small" @click="restoreProduct(product)">Restaurar</button>
           </div>
         </section>
+          </Transition>
+          </div>
+        </div>
       </main>
 
       <OrdersPanel v-else-if="tab === 'pedidos'" :refresh="ordersRefresh" :pro="r.plan === 'pro'" />
@@ -444,9 +476,14 @@ onMounted(() => {
       <main v-else-if="tab === 'restaurante'" ref="setupSection" class="panel-body setup-section" tabindex="-1">
         <div class="panel-section-heading"><div><span class="section-kicker">TUDO SOBRE VOCÊ</span><h2>Seu restaurante</h2><p>Organize as informações que seus clientes precisam conhecer.</p></div></div>
 
-        <CouponManager />
-
-        <section class="card restaurant-section">
+        <div class="section-layout">
+          <SectionNavigation :model-value="restaurantSection" :items="restaurantSections" label="Seções do restaurante" eyebrow="SEU RESTAURANTE" title="Configurações" hint="Escolha uma seção para editar seus dados." @update:model-value="selectRestaurantSection" />
+          <div class="section-layout-content section-group">
+          <Transition name="section-content">
+        <CouponManager v-if="couponsVisited" v-show="restaurantSection === 'coupons'" />
+          </Transition>
+          <Transition name="section-content">
+        <section v-show="restaurantSection === 'identity'" class="card restaurant-section">
           <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="store" /></span><div><h3>Identidade do restaurante</h3><p>Apresente seu negócio no cardápio.</p></div></div>
           <div class="restaurant-logo">
             <img v-if="r.logo" :src="r.logo" class="restaurant-logo-preview" alt="Logo atual do restaurante">
@@ -469,7 +506,9 @@ onMounted(() => {
           </div>
         </section>
 
-        <section class="card restaurant-section">
+          </Transition>
+          <Transition name="section-content">
+        <section v-show="restaurantSection === 'contact'" class="card restaurant-section">
           <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="clock" /></span><div><h3>Contato e funcionamento</h3><p>Ajude os clientes a encontrar e entrar em contato com seu restaurante.</p></div></div>
           <div class="restaurant-fields">
             <label>WhatsApp do restaurante
@@ -493,7 +532,9 @@ onMounted(() => {
           <label class="restaurant-open"><input v-model="r.open" type="checkbox"><span><strong>Restaurante aberto agora</strong><small>O status aparece no cardápio. Mesmo fechado, você pode receber pedidos para responder depois.</small></span></label>
         </section>
 
-        <section class="card restaurant-section">
+          </Transition>
+          <Transition name="section-content">
+        <section v-show="restaurantSection === 'payments'" class="card restaurant-section">
           <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="orders" /></span><div><h3>Pedidos e pagamento</h3><p>Defina as condições para receber seus pedidos.</p></div></div>
           <div class="restaurant-fields">
             <label class="restaurant-field-wide">Chave Pix <span class="restaurant-optional">· opcional</span>
@@ -521,7 +562,9 @@ onMounted(() => {
           </fieldset>
         </section>
 
-        <section class="card restaurant-section">
+          </Transition>
+          <Transition name="section-content">
+        <section v-show="restaurantSection === 'address'" class="card restaurant-section">
           <div class="restaurant-heading"><span class="restaurant-icon"><AppIcon name="link" /></span><div><h3>Endereço do cardápio</h3><p>Este é o caminho usado para acessar seu cardápio.</p></div></div>
           <div class="restaurant-slug">
             <label for="restaurant-slug">Link do cardápio</label>
@@ -529,8 +572,11 @@ onMounted(() => {
             <small id="restaurant-slug-help">Use letras, números e hífen. Ao mudar, o link antigo e os links de acompanhamento antigos deixam de funcionar.</small>
           </div>
         </section>
+          </Transition>
 
-        <p class="restaurant-save-hint">Para guardar suas alterações, use <strong>Salvar alterações</strong> no topo da página.</p>
+        <p v-if="restaurantSection !== 'coupons'" class="restaurant-save-hint">Para guardar suas alterações, use <strong>Salvar alterações</strong> no topo da página.</p>
+          </div>
+        </div>
       </main>
 
       <!-- CONTA -->
