@@ -67,6 +67,7 @@ textarea { resize: vertical; }
 /* Landing */
 .landing { background: #fbfaf6; overflow: hidden; overflow: clip; }
 .topbar { height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid #ebede5; }
+.topbar .brand-mark { flex: none; width: 46px; height: 46px; border-radius: 14px; font-size: 2.3rem; line-height: 42px; box-shadow: 0 5px 14px #b93e4833; }
 .top-links, .top-actions { display: flex; align-items: center; gap: 30px; }
 .top-links a { color: #5f6e63; font-size: .82rem; font-weight: 650; text-decoration: none; }
 .top-links a:hover, .text-link:hover { color: var(--accent); }
@@ -532,7 +533,7 @@ textarea { resize: vertical; }
 @media (max-width: 600px) {
   .topbar { top: 8px; margin-top: 8px; gap: 8px; padding-inline: 10px; border-radius: 14px; }
   .topbar .brand { gap: 6px; font-size: 1rem; }
-  .topbar .brand-mark { width: 30px; height: 30px; line-height: 27px; font-size: 1.6rem; }
+  .topbar .brand-mark { width: 38px; height: 38px; border-radius: 12px; line-height: 34px; font-size: 1.9rem; }
   .top-actions .btn { gap: 4px; white-space: nowrap; }
   .panel-top { top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) 44px auto 44px; gap: 4px; min-height: 64px; padding: 9px 10px; border-radius: 14px; }
   .panel-top .grow, .panel-top-pro, .panel-save-desktop { display: none; }
@@ -558,6 +559,7 @@ textarea { resize: vertical; }
 }
 @media (max-width: 370px) {
   .topbar .brand { font-size: .9rem; }
+  .topbar .brand-mark { width: 34px; height: 34px; border-radius: 11px; line-height: 31px; font-size: 1.7rem; }
   .top-actions .btn { padding-inline: 5px; font-size: .7rem; }
 }
 
