@@ -11,14 +11,14 @@ const benefits = [
 ] as const
 
 useHead({
-  title: 'Cardápie — cardápio digital para restaurantes',
+  title: 'Cardápio Digital Grátis para Restaurantes | Cardápie',
   link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/` }],
   meta: [
     { name: 'description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
     { name: 'google-site-verification', content: 'ZiH1fmC9ue0M_D6SNDrHfSUkzpzUhfQcFmdWeOZGVTA' },
     { property: 'og:type', content: 'website' },
     { property: 'og:site_name', content: 'Cardápie' },
-    { property: 'og:title', content: 'Cardápie — cardápio digital para restaurantes' },
+    { property: 'og:title', content: 'Cardápio Digital Grátis para Restaurantes | Cardápie' },
     { property: 'og:description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
     { property: 'og:url', content: `${SITE_ORIGIN}/` },
   ],
@@ -44,7 +44,7 @@ useHead({
       <section class="hero wrap">
         <div class="hero-copy">
           <div class="eyebrow"><span class="eyebrow-dot" /> SIMPLES PARA VOCÊ. DELICIOSO PARA SEU CLIENTE.</div>
-          <h1>Seu cardápio merece <em>ser visto.</em></h1>
+          <h1>Seu cardápio digital merece <em>ser visto.</em></h1>
           <p>Crie seu cardápio digital, compartilhe com seus clientes e acompanhe os pedidos em um só lugar.</p>
           <div class="hero-actions">
             <NuxtLink class="btn primary big" to="/entrar?modo=cadastro">Criar meu cardápio grátis <AppIcon name="arrow-up-right" /></NuxtLink>
