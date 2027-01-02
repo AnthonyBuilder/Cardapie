@@ -2,20 +2,20 @@
 import { formatBrl, PLAN_LIMITS } from '../../utils/menu'
 import { PRO_PRICE_CENTS } from '../../utils/plans'
 
-useHead({ title: 'Conheça o plano Pro — Cardápie', meta: [{ name: 'robots', content: 'noindex' }] })
+useHead({ title: 'Conheça o plano Pro — Cardavo', meta: [{ name: 'robots', content: 'noindex' }] })
 </script>
 
 <template>
   <div class="pro-page">
     <header class="pro-header">
-      <NuxtLink to="/painel" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/painel" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardavo<span class="brand-dot">.</span></span></NuxtLink>
       <NuxtLink to="/painel" class="pro-back"><AppIcon name="arrow-left" /> Voltar ao painel</NuxtLink>
     </header>
 
     <main>
       <section class="pro-hero">
         <div>
-          <span class="pro-badge"><AppIcon name="sparkle" /> CARDÁPIE PRO</span>
+          <span class="pro-badge"><AppIcon name="sparkle" /> CARDAVO PRO</span>
           <h1>Mais tempo para cuidar do que <em>importa.</em></h1>
           <p>Organize sua rotina, conheça suas vendas e ofereça mais opções aos clientes com ferramentas feitas para o seu restaurante.</p>
           <a href="#assinar" class="btn primary big">Conhecer a assinatura <AppIcon name="arrow-right" /></a>

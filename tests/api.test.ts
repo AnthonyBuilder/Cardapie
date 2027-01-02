@@ -235,7 +235,7 @@ test('consulta de código de barras exige Pro e trata resultados e falhas do cat
       requests++
       assert.match(String(input), /\/3274080005003\.json/)
       assert.match(String(input), /image_front_url,image_url/)
-      assert.match(String((init?.headers as Record<string, string>)['User-Agent']), /^Cardapie\//)
+      assert.match(String((init?.headers as Record<string, string>)['User-Agent']), /^Cardavo\//)
       return Response.json({ status: 'success', product: { product_name_pt: 'Água', product_name: 'Water', brands: 'Marca', quantity: '1,5 L' } })
     }
     await rejects(routes.barcode(ev({ body: { code: '3274080005003' } })), 401)

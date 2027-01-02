@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const result = await mercadoPagoFetch('/preapproval', {
     method: 'POST',
     body: {
-      reason: 'Plano Pro — Cardápie',
+      reason: 'Plano Pro — Cardavo',
       payer_email: user.email,
       external_reference: user.restaurantId,
       back_url: `${origin}/painel`,

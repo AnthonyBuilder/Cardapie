@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
     method: 'POST',
     body: {
       transaction_amount: PRO_PRICE_CENTS / 100,
-      description: 'Plano Pro mensal - Cardápie',
+      description: 'Plano Pro mensal - Cardavo',
       payment_method_id: 'pix',
       notification_url: `${origin}/api/mercadopago/webhook`,
       external_reference: `billing:${user.restaurantId}`,

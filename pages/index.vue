@@ -11,14 +11,14 @@ const benefits = [
 ] as const
 
 useHead({
-  title: 'Cardápio Digital Grátis para Restaurantes | Cardápie',
+  title: 'Cardápio Digital Grátis para Restaurantes | Cardavo',
   link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/` }],
   meta: [
     { name: 'description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
     { name: 'google-site-verification', content: 'ZiH1fmC9ue0M_D6SNDrHfSUkzpzUhfQcFmdWeOZGVTA' },
     { property: 'og:type', content: 'website' },
-    { property: 'og:site_name', content: 'Cardápie' },
-    { property: 'og:title', content: 'Cardápio Digital Grátis para Restaurantes | Cardápie' },
+    { property: 'og:site_name', content: 'Cardavo' },
+    { property: 'og:title', content: 'Cardápio Digital Grátis para Restaurantes | Cardavo' },
     { property: 'og:description', content: 'Crie seu cardápio digital, compartilhe por link ou QR Code e acompanhe pedidos no painel. Comece grátis e sem comissão por pedido.' },
     { property: 'og:url', content: `${SITE_ORIGIN}/` },
   ],
@@ -28,7 +28,7 @@ useHead({
 <template>
   <div class="landing">
     <header class="topbar wrap">
-      <NuxtLink class="brand" to="/" aria-label="Cardápie — início"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink class="brand" to="/" aria-label="Cardavo — início"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardavo<span class="brand-dot">.</span></span></NuxtLink>
       <nav class="top-links" aria-label="Navegação principal">
         <a href="#como-funciona">Como funciona</a>
         <a href="#recursos">Recursos</a>
@@ -57,7 +57,7 @@ useHead({
           <div class="art-orbit orbit-one" /><div class="art-orbit orbit-two" />
           <div class="art-note"><span class="note-icon"><AppIcon name="arrow-up-right" /></span><span><strong>Mais perto</strong><br>dos seus clientes</span></div>
           <div class="menu-preview">
-            <div class="preview-top"><span class="preview-logo"><AppIcon name="sparkle" /></span><span>cardápie<span class="brand-dot">.</span></span><span class="preview-dots">•••</span></div>
+            <div class="preview-top"><span class="preview-logo"><AppIcon name="sparkle" /></span><span>cardavo<span class="brand-dot">.</span></span><span class="preview-dots">•••</span></div>
             <div class="preview-cover"><div class="food-plate"><span class="food-center"><AppIcon name="utensils" /></span></div><span class="cover-label">FEITO COM CARINHO ♡</span></div>
             <div class="preview-content">
               <span class="preview-status"><span /> ABERTO AGORA</span>
@@ -73,7 +73,7 @@ useHead({
       </section>
 
       <div class="benefit-strip">
-        <div class="benefit-viewport" tabindex="0" role="region" aria-label="Benefícios do Cardápie">
+        <div class="benefit-viewport" tabindex="0" role="region" aria-label="Benefícios do Cardavo">
           <div class="benefit-track">
             <div v-for="copy in 2" :key="copy" class="benefit-list" :aria-hidden="copy === 2 ? 'true' : undefined">
               <span v-for="benefit in benefits" :key="benefit.label"><b aria-hidden="true"><AppIcon :name="benefit.icon" /></b> {{ benefit.label }}</span>
@@ -105,7 +105,7 @@ useHead({
         </div>
         <div class="pro-resources">
           <div class="pro-resources-intro">
-            <span class="pro-resources-badge"><AppIcon name="sparkle" /> CARDÁPIE PRO</span>
+            <span class="pro-resources-badge"><AppIcon name="sparkle" /> CARDAVO PRO</span>
             <h3>Mais recursos para ir <em>além.</em></h3>
             <p>Ganhe tempo e tenha mais controle da rotina com as ferramentas exclusivas do Pro.</p>
             <a class="pro-resources-link" href="#planos">Conhecer o plano Pro <AppIcon name="arrow-right" /></a>
@@ -127,15 +127,15 @@ useHead({
         </div>
       </section>
       <section class="landing-faq wrap">
-        <div><span class="section-kicker">SIMPLIFIQUE SUA ROTINA</span><h2>Ficou alguma dúvida<span class="brand-dot">?</span></h2><p>O essencial para começar com o Cardápie.</p></div>
+        <div><span class="section-kicker">SIMPLIFIQUE SUA ROTINA</span><h2>Ficou alguma dúvida<span class="brand-dot">?</span></h2><p>O essencial para começar com o Cardavo.</p></div>
         <div class="faq-list">
           <details><summary>Como meus clientes fazem pedidos?<AppIcon name="chevron" /></summary><div class="faq-answer"><div><p>Eles acessam seu link ou QR Code, escolhem os itens e enviam o pedido. Depois, podem compartilhar os detalhes pelo WhatsApp.</p></div></div></details>
-          <details><summary>O Cardápie cobra comissão por pedido?<AppIcon name="chevron" /></summary><div class="faq-answer"><div><p>Não. O plano Grátis não tem mensalidade e o Pro tem o valor mensal informado acima, sem comissão por pedido.</p></div></div></details>
+          <details><summary>O Cardavo cobra comissão por pedido?<AppIcon name="chevron" /></summary><div class="faq-answer"><div><p>Não. O plano Grátis não tem mensalidade e o Pro tem o valor mensal informado acima, sem comissão por pedido.</p></div></div></details>
           <details><summary>Como funcionam os alertas do Pro?<AppIcon name="chevron" /></summary><div class="faq-answer"><div><p>Os avisos aparecem com o painel aberto. O som precisa ser ativado e depende das permissões do navegador.</p></div></div></details>
         </div>
       </section>
       <section class="landing-cta wrap"><div><span class="section-kicker">SEU RESTAURANTE, MAIS PERTO</span><h2>Seu próximo pedido começa aqui<span>.</span></h2><p>Monte seu cardápio e compartilhe com seus clientes.</p></div><NuxtLink class="btn big" to="/entrar?modo=cadastro">Começar gratuitamente <AppIcon name="arrow-up-right" /></NuxtLink></section>
     </main>
-    <footer class="foot wrap"><NuxtLink class="brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink><p>Feito para quem coloca amor à mesa.</p><nav class="footer-legal" aria-label="Informações legais"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></nav><small>© {{ new Date().getFullYear() }} Cardápie</small></footer>
+    <footer class="foot wrap"><NuxtLink class="brand" to="/"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardavo<span class="brand-dot">.</span></span></NuxtLink><p>Feito para quem coloca amor à mesa.</p><nav class="footer-legal" aria-label="Informações legais"><NuxtLink to="/termos">Termos de Uso</NuxtLink><NuxtLink to="/privacidade">Privacidade</NuxtLink></nav><small>© {{ new Date().getFullYear() }} Cardavo</small></footer>
   </div>
 </template>

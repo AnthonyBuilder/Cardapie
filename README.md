@@ -1,4 +1,4 @@
-# Cardápie
+# Cardavo
 Cardapio online
 
 ## Firebase
@@ -25,7 +25,7 @@ O botão de login com Apple está oculto. Para disponibilizá-lo no futuro, conf
 
 ## Identidade dos cardápios
 
-Os cardápios públicos usam a cor padrão do Cardápie. Cores personalizadas salvas anteriormente são preservadas nos dados do restaurante, mas não são aplicadas ao cardápio.
+Os cardápios públicos usam a cor padrão do Cardavo. Cores personalizadas salvas anteriormente são preservadas nos dados do restaurante, mas não são aplicadas ao cardápio.
 
 ## Primeiros passos
 

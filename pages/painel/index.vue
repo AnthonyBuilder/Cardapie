@@ -6,7 +6,7 @@ import { PAYMENT_OPTIONS, availablePaymentMethods } from '../../utils/payments'
 import { isOpenFoodFactsImage } from '../../utils/openFoodFacts'
 import { useClosingNotice } from '~/composables/useClosingNotice'
 
-useHead({ title: 'Painel — Cardápie', meta: [{ name: 'robots', content: 'noindex' }] })
+useHead({ title: 'Painel — Cardavo', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const route = useRoute()
 const router = useRouter()
@@ -249,7 +249,7 @@ onMounted(() => {
 <template>
   <div class="panel-page">
     <header class="panel-top">
-      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardavo<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <a v-if="r" class="btn ghost panel-secondary panel-top-menu" :href="`/${r.slug}`" target="_blank" rel="noopener" aria-label="Ver cardápio (abre em nova aba)" title="Ver cardápio"><AppIcon class="panel-menu-icon" name="menu" /> <span>Ver cardápio</span> <AppIcon class="panel-external-icon" name="external" /></a>
@@ -276,7 +276,7 @@ onMounted(() => {
       </div>
       <section v-if="showGuide" class="welcome-guide" aria-labelledby="welcome-guide-title">
         <div class="welcome-guide-header">
-          <div><span class="section-kicker">BOAS-VINDAS AO CARDAPIE</span><h2 id="welcome-guide-title" ref="guideHeading" tabindex="-1">Vamos montar seu cardápio?</h2><p>Em dois passos, seu restaurante estará pronto para ser apresentado aos clientes.</p></div>
+          <div><span class="section-kicker">BOAS-VINDAS AO CARDAVO</span><h2 id="welcome-guide-title" ref="guideHeading" tabindex="-1">Vamos montar seu cardápio?</h2><p>Em dois passos, seu restaurante estará pronto para ser apresentado aos clientes.</p></div>
           <button type="button" class="icon welcome-guide-close" aria-label="Fechar guia de primeiros passos" @click="closeGuide"><AppIcon name="close" /></button>
         </div>
         <ol class="welcome-guide-steps">
@@ -536,7 +536,7 @@ onMounted(() => {
       <!-- CONTA -->
       <main v-else-if="tab === 'conta'" class="panel-body account-panel">
         <div class="panel-section-heading">
-          <div><span class="section-kicker">SEUS DADOS E ASSINATURA</span><h2>Minha conta</h2><p>Confira seu plano e acesse as configurações do Cardápie.</p></div>
+          <div><span class="section-kicker">SEUS DADOS E ASSINATURA</span><h2>Minha conta</h2><p>Confira seu plano e acesse as configurações do Cardavo.</p></div>
         </div>
 
         <section class="account-grid">

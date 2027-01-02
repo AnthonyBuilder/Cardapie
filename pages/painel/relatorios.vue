@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Restaurant } from '../../utils/menu'
 
-useHead({ title: 'Relatórios e despesas — Cardápie', meta: [{ name: 'robots', content: 'noindex' }] })
+useHead({ title: 'Relatórios e despesas — Cardavo', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const restaurant = ref<Restaurant | null>(null)
 const loading = ref(true)
@@ -32,7 +32,7 @@ onMounted(() => { void loadRestaurant() })
 <template>
   <div class="panel-page">
     <header class="panel-top">
-      <NuxtLink to="/painel" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardápie<span class="brand-dot">.</span></span></NuxtLink>
+      <NuxtLink to="/painel" class="brand"><span class="brand-mark" aria-hidden="true">c<span>.</span></span><span>cardavo<span class="brand-dot">.</span></span></NuxtLink>
       <span class="panel-top-label">ÁREA DO RESTAURANTE</span>
       <div class="grow" />
       <NuxtLink to="/painel?secao=pedidos" class="btn ghost"><AppIcon name="arrow-left" /> Voltar aos pedidos</NuxtLink>

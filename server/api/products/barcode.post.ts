@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   let response: Response
   try {
     response = await fetch(`https://world.openfoodfacts.org/api/v3.6/product/${code}.json?fields=product_name_pt,product_name,brands,quantity,image_front_url,image_url`, {
-      headers: { 'User-Agent': 'Cardapie/1.0 (zetasolucoes@gmail.com)' },
+      headers: { 'User-Agent': 'Cardavo/1.0 (zetasolucoes@gmail.com)' },
       signal: AbortSignal.timeout(8000),
     })
   } catch {

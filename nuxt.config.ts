@@ -30,7 +30,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'pt-BR' },
-      title: 'Cardápie',
+      title: 'Cardavo',
       link: [{ rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon.png' }],
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
