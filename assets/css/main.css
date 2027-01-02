@@ -53,6 +53,7 @@ textarea { resize: vertical; }
 .color { width: 64px; height: 40px; padding: 3px; margin-top: 7px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: 0 8px 30px rgba(42, 59, 43, .035); }
 .brand { display: inline-flex; align-items: center; gap: 9px; color: #203d31; font-size: 1.2rem; font-weight: 850; letter-spacing: -.06em; text-decoration: none; white-space: nowrap; }
+.brand > span:not(.brand-mark), .menu-top-brand > span:not(.brand-mark), .preview-top > span:nth-child(2) { font-family: "Trebuchet MS", "Segoe UI", sans-serif; font-weight: 700; letter-spacing: -.025em; }
 .brand-mark { display: inline-grid; place-items: center; width: 35px; height: 35px; border-radius: 11px; background: #234b3d; color: #fff; font-family: Georgia, serif; font-size: 1.8rem; font-weight: 700; line-height: 1; letter-spacing: -.1em; }
 .brand-mark span { display: inline; color: #f2a379; }
 .brand-mark { display: inline-block; text-align: center; line-height: 31px; }

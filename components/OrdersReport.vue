@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Expense } from '../utils/management'
 import { paymentMethodLabel, type PaymentMethod } from '../utils/payments'
+import { ORDER_STATUSES, type OrderStatus } from '../utils/orders'
+import { filterReportOrders, type ReportOrder } from '../utils/reports'
 
 interface Report {
   since: number
@@ -10,6 +12,7 @@ interface Report {
   paid: number
   average: number
   products: { name: string; quantity: number }[]
+  orderList: ReportOrder[]
   revenue: number
   deliveryRevenue: number
   deliveryCount: number
@@ -29,6 +32,16 @@ const from = ref(brazilDate(Date.now() - 29 * 86_400_000))
 const to = ref(brazilDate(Date.now()))
 const expense = reactive({ description: '', amount: '', date: brazilDate(Date.now()) })
 const report = ref<Report | null>(null)
+const statusDraft = ref<OrderStatus | ''>('')
+const selectedStatus = ref<OrderStatus | ''>('')
+const page = ref(1)
+const openOrderId = ref('')
+const pageSize = 10
+const filteredOrders = computed(() => filterReportOrders(report.value?.orderList ?? [], selectedStatus.value))
+const pageCount = computed(() => Math.max(1, Math.ceil(filteredOrders.value.count / pageSize)))
+const visibleOrders = computed(() => filteredOrders.value.orders.slice((page.value - 1) * pageSize, page.value * pageSize))
+const dateFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' })
+const timeFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -59,15 +72,23 @@ const message = (e: unknown, fallback: string) => {
 }
 async function loadReport() {
   if (loading.value) return
+  const status = statusDraft.value
   loading.value = true
   error.value = ''
   try {
     report.value = await $fetch<Report>('/api/orders/report', { query: { from: from.value, to: to.value } })
+    selectedStatus.value = status
+    page.value = 1
+    openOrderId.value = ''
   } catch (e: unknown) {
     error.value = message(e, 'Não foi possível carregar o relatório.')
   } finally {
     loading.value = false
   }
+}
+function changePage(next: number) {
+  page.value = Math.max(1, Math.min(next, pageCount.value))
+  openOrderId.value = ''
 }
 async function addExpense() {
   if (saving.value || loading.value) return
@@ -132,15 +153,54 @@ onMounted(() => { void loadReport() })
         <div class="report-toolbar-fields">
           <label>De <input v-model="from" type="date" required></label>
           <label>Até <input v-model="to" type="date" required></label>
-          <button type="submit" class="btn small primary" :disabled="loading || saving">{{ loading ? 'Atualizando…' : 'Consultar período' }}</button>
+          <label>Situação da tabela
+            <select v-model="statusDraft">
+              <option value="">Todas</option>
+              <option v-for="(label, status) in ORDER_STATUSES" :key="status" :value="status">{{ label }}</option>
+            </select>
+          </label>
+          <button type="submit" class="btn small primary" :disabled="loading || saving"><AppIcon name="search" /> {{ loading ? 'Atualizando…' : 'Filtrar' }}</button>
         </div>
       </form>
       <p v-if="loading && !report" class="muted" role="status">Carregando relatório…</p>
       <p v-if="error" class="error" role="alert">{{ error }}<template v-if="report"> Os dados abaixo são da última consulta bem-sucedida.</template></p>
       <template v-if="report">
+        <section class="report-order-table-section" aria-labelledby="report-order-table-title">
+          <div class="report-section-heading"><div><h3 id="report-order-table-title">Pedidos no período</h3><p>A situação selecionada afeta esta tabela e seus totais.</p></div></div>
+          <div class="report-table-metrics">
+            <div class="report-table-metric highlight"><span>Pedidos encontrados</span><strong>{{ filteredOrders.count }}</strong><small>Inclui cancelados</small></div>
+            <div class="report-table-metric"><span>Total em pedidos</span><strong>{{ formatBrl(filteredOrders.total) }}</strong><small>Sem cancelados · não representa necessariamente recebimentos</small></div>
+          </div>
+          <p v-if="!filteredOrders.count" class="report-empty">Nenhum pedido encontrado para os filtros selecionados.</p>
+          <template v-else>
+            <div class="report-table-scroll" role="region" aria-label="Tabela de pedidos; role horizontalmente para ver todas as colunas" tabindex="0">
+              <table class="report-table">
+                <thead><tr><th scope="col">Código</th><th scope="col">Cliente</th><th scope="col">Total</th><th scope="col">Data</th><th scope="col">Horário</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+                <tbody v-for="order in visibleOrders" :key="order.id">
+                  <tr>
+                    <td><strong>#{{ order.id.slice(0, 8).toUpperCase() }}</strong></td>
+                    <td>{{ order.customerName }}</td>
+                    <td>{{ formatBrl(order.total) }}</td>
+                    <td><time :datetime="new Date(order.createdAt).toISOString()">{{ dateFormat.format(order.createdAt) }}</time></td>
+                    <td>{{ timeFormat.format(order.createdAt) }}</td>
+                    <td><OrderStatusBadge :status="order.status" :mode="order.mode" /></td>
+                    <td><button type="button" class="btn small report-view-button" :aria-expanded="openOrderId === order.id" :aria-controls="`report-order-${order.id}`" :aria-label="`${openOrderId === order.id ? 'Fechar' : 'Ver'} detalhes do pedido ${order.id.slice(0, 8).toUpperCase()}`" @click="openOrderId = openOrderId === order.id ? '' : order.id">{{ openOrderId === order.id ? 'Fechar' : 'Ver' }}</button></td>
+                  </tr>
+                  <tr v-show="openOrderId === order.id" :id="`report-order-${order.id}`" class="report-order-details">
+                    <td colspan="7"><strong>Itens do pedido</strong><ul><li v-for="(item, index) in order.items" :key="index">{{ item.qty }}× {{ item.name }}</li></ul></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="report-table-pagination">
+              <span>{{ filteredOrders.count }} {{ filteredOrders.count === 1 ? 'pedido encontrado' : 'pedidos encontrados' }}</span>
+              <div><button type="button" class="btn small" :disabled="page === 1" @click="changePage(page - 1)">Anterior</button><span aria-live="polite">Página {{ page }} de {{ pageCount }}</span><button type="button" class="btn small" :disabled="page === pageCount" @click="changePage(page + 1)">Próxima</button></div>
+            </div>
+          </template>
+        </section>
         <section class="report-section" aria-labelledby="report-orders-title">
           <div class="report-section-heading">
-            <div><h3 id="report-orders-title">Visão dos pedidos</h3><p>Pedidos feitos no período selecionado</p></div>
+            <div><h3 id="report-orders-title">Visão dos pedidos</h3><p>Todos os pedidos feitos no período selecionado, independentemente do filtro da tabela</p></div>
           </div>
           <div class="report-metrics report-metrics-orders">
             <div class="report-metric"><span>Pedidos</span><strong>{{ report.count }}</strong><small>Sem cancelados</small></div>
@@ -301,7 +361,28 @@ onMounted(() => { void loadReport() })
 .report-toolbar-title small { color: #806f71; font-size: .75rem; }
 .report-toolbar-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
 .report-toolbar-fields label, .expense-form label { margin: 0; color: #67575a; font-size: .76rem; }
-.report-toolbar-fields input { min-width: 0; }
+.report-toolbar-fields input, .report-toolbar-fields select { min-width: 0; }
+.report-order-table-section { display: grid; gap: 14px; min-width: 0; }
+.report-table-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.report-table-metric { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 18px; border: 1px solid #ecdcd9; border-radius: 14px; background: #fff8f6; }
+.report-table-metric span { color: #705b5e; font-size: .78rem; font-weight: 700; }
+.report-table-metric strong { font-size: clamp(1.25rem, 3vw, 1.7rem); line-height: 1.2; overflow-wrap: anywhere; }
+.report-table-metric small { color: #806f71; font-size: .71rem; }
+.report-table-metric.highlight { border-color: #b94a51; background: linear-gradient(120deg, #a93642, #c55d61); color: #fff; }
+.report-table-metric.highlight span, .report-table-metric.highlight small { color: #fff4f1; }
+.report-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid #f0e2e0; border-radius: 12px; }
+.report-table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; }
+.report-table th, .report-table td { padding: 12px; border-bottom: 1px solid #f1e7e5; font-size: .76rem; vertical-align: middle; }
+.report-table th { background: #f9f2f0; color: #6d595c; font-weight: 700; }
+.report-table tbody:nth-of-type(even) > tr:first-child { background: #fdf9f8; }
+.report-table td:nth-child(2) { min-width: 140px; overflow-wrap: anywhere; }
+.report-table :deep(.order-status-badge) { padding: 5px 8px; border-radius: 7px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+.report-view-button { min-height: 32px; padding: 5px 10px; }
+.report-order-details td { background: #fff8f5; color: #67575a; }
+.report-order-details ul { display: grid; gap: 4px; margin: 8px 0 0; padding-left: 18px; overflow-wrap: anywhere; }
+.report-table-pagination, .report-table-pagination > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.report-table-pagination { justify-content: space-between; color: #806f71; font-size: .75rem; }
+.report-table-pagination .btn { min-height: 34px; }
 .report-section { display: grid; gap: 12px; }
 .report-section-heading h3, .report-detail-heading h3 { margin: 0; font-size: .95rem; letter-spacing: -.02em; }
 .report-section-heading p, .report-detail-heading p { margin: 4px 0 0; color: #806f71; font-size: .76rem; }
@@ -381,6 +462,8 @@ onMounted(() => { void loadReport() })
   .chart-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
+  .report-table-metrics { grid-template-columns: 1fr; }
+  .report-table-metric { padding: 14px; }
   .report-toggle { padding: 16px; }
   .report-heading-icon { width: 38px; height: 38px; border-radius: 11px; }
   .report-heading-wrap { gap: 10px; }

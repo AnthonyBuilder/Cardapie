@@ -358,14 +358,17 @@ test('relatório exige Pro e considera somente pedidos do restaurante no períod
   await rejects(routes.report(ev({ cookies: ownerCookie })), 403)
   await rejects(routes.alerts(ev({ cookies: ownerCookie })), 403)
   mem.set(path, { ...mem.get(path), plan: 'pro' })
-  const order = { id: 'd'.repeat(32), createdAt: Date.now() - 1000, status: 'novo', total: 1500, paymentStatus: 'pendente', items: [{ productId: 'p', name: 'Pizza', price: 1500, qty: 1, note: '' }] }
+  const order = { id: 'd'.repeat(32), createdAt: Date.now() - 1000, status: 'novo', total: 1500, paymentStatus: 'pendente', customer: { name: 'Ana', mode: 'entrega', phone: 'secret', address: 'secret' }, items: [{ productId: 'p', name: 'Pizza', price: 1500, qty: 1, note: 'secret' }] }
   mem.set(`${path}/orders/${order.id}`, order)
   mem.set(`${path}/orders/${'e'.repeat(32)}`, { ...order, createdAt: Date.now() - 31 * 86400000 })
-  mem.set(`${path}/orders/${'f'.repeat(32)}`, { ...order, status: 'cancelado' })
+  mem.set(`${path}/orders/${'f'.repeat(32)}`, { ...order, id: 'f'.repeat(32), status: 'cancelado' })
   try {
     const report = await routes.report(ev({ cookies: ownerCookie }))
     assert.equal(report.count, 1)
     assert.equal(report.total, 1500)
+    assert.equal(report.orderList.length, 2)
+    const listed = report.orderList.find((item: { id: string }) => item.id === order.id)
+    assert.deepEqual(listed, { id: order.id, createdAt: order.createdAt, customerName: 'Ana', mode: 'entrega', status: 'novo', total: 1500, items: [{ name: 'Pizza', qty: 1 }] })
     assert.deepEqual(report.products, [{ name: 'Pizza', quantity: 1 }])
     assert.deepEqual(report.orderStatuses.map((item: { status: string; count: number }) => [item.status, item.count]), [
       ['novo', 1], ['preparo', 0], ['pronto', 0], ['saiu_entrega', 0], ['concluido', 0], ['cancelado', 1],

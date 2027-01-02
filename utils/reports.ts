@@ -1,6 +1,26 @@
-import { ORDER_STATUSES, type Order } from './orders'
+import { ORDER_STATUSES, type Order, type OrderStatus } from './orders'
+import type { Customer } from './menu'
 import { brazilDateKey, type Expense } from './management'
 import { PAYMENT_OPTIONS, type PaymentMethod } from './payments'
+
+export interface ReportOrder {
+  id: string
+  createdAt: number
+  customerName: string
+  mode?: Customer['mode']
+  status: OrderStatus
+  total: number
+  items: { name: string; qty: number }[]
+}
+
+export function filterReportOrders(orders: ReportOrder[], status: OrderStatus | '') {
+  const filtered = status ? orders.filter((order) => order.status === status) : orders
+  return {
+    orders: filtered,
+    count: filtered.length,
+    total: filtered.reduce((sum, order) => sum + (order.status === 'cancelado' ? 0 : order.total), 0),
+  }
+}
 
 export function summarizeOrderStatuses(orders: Pick<Order, 'status'>[]) {
   return Object.entries(ORDER_STATUSES).map(([status, label]) => ({

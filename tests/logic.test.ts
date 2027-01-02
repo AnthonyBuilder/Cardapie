@@ -9,7 +9,7 @@ import { useCart } from '../composables/useCart.ts'
 import { useOrderHistory } from '../composables/useOrderHistory.ts'
 import { historyEntryFromReceipt, parseOrderHistory, prepareRepeatOrder } from '../utils/orderHistory.ts'
 import { createOrder, orderReceipt, orderTrackingPath, orderWhatsAppMessage, ORDER_STATUSES, orderStatusLabel, orderStatusWhatsAppUrl, type OrderStatus } from '../utils/orders.ts'
-import { summarizeOrders, summarizeOrderStatuses, summarizeOrderPayments, summarizePayments, summarizeFinanceChart } from '../utils/reports.ts'
+import { filterReportOrders, summarizeOrders, summarizeOrderStatuses, summarizeOrderPayments, summarizePayments, summarizeFinanceChart } from '../utils/reports.ts'
 import { paymentMethodLabel } from '../utils/payments.ts'
 import type { Expense } from '../utils/management.ts'
 import { closingNotice, emptyClosingTimes } from '../utils/closing.ts'
@@ -427,6 +427,17 @@ test('adicionais Pro são validados, calculados e preservados ao voltar ao grát
   assert.throws(() => createOrder({ ...request, items: [{ ...item, expectedExtras: [{ id: 'extra001', price: 1 }] }] }, pro, ''), /adicionais mudaram/)
   assert.throws(() => createOrder(request, free, ''), /adicionais mudaram/)
   assert.throws(() => createOrder({ ...request, items: [{ ...item, extraIds: ['extra001', 'extra001'] }] }, pro, ''), /Adicionais inválidos/)
+})
+
+test('filtro da tabela conta cancelados sem somá-los ao total', () => {
+  const orders = [
+    { id: 'a', createdAt: 1, customerName: 'Ana', status: 'novo' as const, total: 2500, items: [] },
+    { id: 'b', createdAt: 2, customerName: 'Bia', status: 'cancelado' as const, total: 1800, items: [] },
+    { id: 'c', createdAt: 3, customerName: 'Cris', status: 'concluido' as const, total: 3500, items: [] },
+  ]
+  assert.deepEqual(filterReportOrders(orders, ''), { orders, count: 3, total: 6000 })
+  assert.deepEqual(filterReportOrders(orders, 'cancelado'), { orders: [orders[1]], count: 1, total: 0 })
+  assert.deepEqual(filterReportOrders(orders, 'preparo'), { orders: [], count: 0, total: 0 })
 })
 
 test('relatório exclui cancelados e separa valores pagos', () => {
