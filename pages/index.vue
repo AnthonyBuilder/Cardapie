@@ -55,7 +55,10 @@ useHead({
 
         <div class="hero-art" aria-label="Ilustração de um cardápio digital">
           <div class="art-orbit orbit-one" /><div class="art-orbit orbit-two" />
-          <div class="art-note"><span class="note-icon"><AppIcon name="arrow-up-right" /></span><span><strong>Mais perto</strong><br>dos seus clientes</span></div>
+          <div class="art-note">
+            <span class="brand-mark" aria-hidden="true">c<span>.</span></span>
+            <span class="art-brand-copy"><strong>cardavo<span class="brand-dot">.</span></strong><small>Seu cardápio mais<br>perto dos clientes.</small></span>
+          </div>
           <div class="menu-preview">
             <div class="preview-top"><span class="preview-logo"><AppIcon name="sparkle" /></span><span>cardavo<span class="brand-dot">.</span></span><span class="preview-dots">•••</span></div>
             <div class="preview-cover"><div class="food-plate"><span class="food-center"><AppIcon name="utensils" /></span></div><span class="cover-label">FEITO COM CARINHO ♡</span></div>

@@ -35,7 +35,7 @@ Na aba Cardápio, os produtos aparecem em listas por categoria. Clique em um pro
 
 No plano Pro, na edição de um produto, é possível ler o código de barras com a câmera ou digitá-lo e consultar o Open Food Facts. A consulta envia o código ao serviço externo; os dados encontrados são sugestões colaborativas e devem ser revisados antes de aplicá-los e salvar. A câmera exige permissão e HTTPS (ou localhost). Nome, marca e quantidade dependem do catálogo; preço e foto não são importados. O catálogo não contém todos os produtos e o cadastro manual continua disponível nos dois planos. Dados do Open Food Facts estão sujeitos à [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 
-Em **Relatórios e despesas**, a tabela de pedidos permite filtrar por período e situação e consultar os itens. O total da tabela exclui pedidos cancelados; o filtro de situação não altera os gráficos e demais resumos financeiros.
+Em **Relatórios e despesas**, o menu organiza visão geral, pedidos, financeiro, despesas e histórico de vendas. O período é compartilhado entre os relatórios e despesas; o histórico lista todos os pedidos, independentemente do período. Na seção de pedidos, a tabela permite filtrar por situação e consultar os itens. O total da tabela exclui pedidos cancelados; o filtro de situação não altera os gráficos e demais resumos financeiros.
 
 No painel, **Conheça o plano Pro** apresenta os recursos e o valor antes de encaminhar ao checkout Pix.
 

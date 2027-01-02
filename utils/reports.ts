@@ -3,6 +3,8 @@ import type { Customer } from './menu'
 import { brazilDateKey, type Expense } from './management'
 import { PAYMENT_OPTIONS, type PaymentMethod } from './payments'
 
+export type ReportSection = 'overview' | 'orders' | 'finance' | 'expenses' | 'history'
+
 export interface ReportOrder {
   id: string
   createdAt: number

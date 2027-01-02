@@ -67,7 +67,6 @@ textarea { resize: vertical; }
 /* Landing */
 .landing { background: #fbfaf6; overflow: hidden; overflow: clip; }
 .topbar { height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid #ebede5; }
-.topbar .brand-mark { flex: none; width: 46px; height: 46px; border-radius: 14px; font-size: 2.3rem; line-height: 42px; box-shadow: 0 5px 14px #b93e4833; }
 .top-links, .top-actions { display: flex; align-items: center; gap: 30px; }
 .top-links a { color: #5f6e63; font-size: .82rem; font-weight: 650; text-decoration: none; }
 .top-links a:hover, .text-link:hover { color: var(--accent); }
@@ -106,7 +105,12 @@ textarea { resize: vertical; }
 .preview-tabs { display: flex; gap: 7px; margin: 14px 0; color: #a2aaa1; font-size: .55rem; font-weight: 700; }.preview-tabs span { padding: 5px 8px; border-radius: 6px; background: #f4f6f1; }.preview-tabs span:first-child { background: #244b3d; color: white; }
 .preview-item { display: flex; justify-content: space-between; padding: 10px; border: 1px solid #edf0e9; border-radius: 10px; }.preview-item strong, .preview-item small, .preview-item b { display: block; font-size: .57rem; }.preview-item small { color: #a2aaa1; margin: 3px 0; }.preview-item b { color: #df8966; }.preview-food { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 8px; background: #eed2a5; color: #a56d46; font-size: 1.8rem; }
 .art-note, .art-message { position: absolute; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-radius: 12px; background: #fff; color: #89978a; font-size: .65rem; line-height: 1.45; box-shadow: 0 12px 35px #2947371c; }.art-note strong, .art-message strong { color: #294438; }.art-note { top: 85px; right: 4%; transform: rotate(5deg); }.art-message { left: 2%; bottom: 84px; transform: rotate(-4deg); }
-.note-icon, .message-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #fbe8da; color: #dc855f; font-size: 1.1rem; font-weight: 800; }.message-icon { background: #e5f1e4; color: #5e9d72; }
+.art-note { gap: 12px; padding: 14px; border: 1px solid #f3e3df; border-radius: 16px; }
+.art-note .brand-mark { flex: none; width: 56px; height: 56px; border-radius: 16px; font-size: 2.8rem; line-height: 51px; box-shadow: 0 6px 16px #b93e4833; }
+.art-brand-copy { display: grid; gap: 3px; }
+.art-brand-copy strong { font-family: "Trebuchet MS", "Segoe UI", sans-serif; font-size: 1.05rem; letter-spacing: -.025em; }
+.art-brand-copy small { color: #806f71; font-size: .67rem; line-height: 1.35; }
+.message-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #e5f1e4; color: #5e9d72; font-size: 1.1rem; font-weight: 800; }
 .art-sparkle { position: absolute; color: #e29470; font-size: 1.8rem; }.sparkle-one { top: 24px; left: 22%; }.sparkle-two { right: 13%; bottom: 45px; color: #a5bba0; }
 .benefit-strip { background: #244b3d; color: #e9f1e7; }.benefit-strip .wrap { display: flex; justify-content: space-between; gap: 20px; padding-block: 20px; }.benefit-strip span { font-size: .76rem; font-weight: 650; white-space: nowrap; }.benefit-strip b { margin-right: 7px; color: #e9ad8b; }
 .features-section { padding-block: 112px; }.section-heading { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 40px; }.section-heading h2, .pricing h2 { margin: 15px 0 0; font-size: clamp(2.4rem, 4vw, 3.8rem); }.section-heading > p { max-width: 280px; margin: 0 0 5px; color: #899489; font-size: .9rem; }
@@ -177,7 +181,7 @@ textarea { resize: vertical; }
 .pricing-flower { color: #f0d7d4; }.foot { border-color: #efe7e5; color: #a99697; }
 .topbar .btn .app-icon { width: 14px; height: 14px; }
 .text-link .app-icon { width: 15px; height: 15px; margin-left: 3px; }
-.note-icon .app-icon, .message-icon .app-icon { width: 18px; height: 18px; }
+.message-icon .app-icon { width: 18px; height: 18px; }
 .landing-resources { padding: 8px 0 100px; }
 .resource-group-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 16px; }
 .resource-group-heading h3 { margin: 0; color: #493536; font-size: 1rem; }
@@ -533,7 +537,7 @@ textarea { resize: vertical; }
 @media (max-width: 600px) {
   .topbar { top: 8px; margin-top: 8px; gap: 8px; padding-inline: 10px; border-radius: 14px; }
   .topbar .brand { gap: 6px; font-size: 1rem; }
-  .topbar .brand-mark { width: 38px; height: 38px; border-radius: 12px; line-height: 34px; font-size: 1.9rem; }
+  .topbar .brand-mark { width: 30px; height: 30px; line-height: 27px; font-size: 1.6rem; }
   .top-actions .btn { gap: 4px; white-space: nowrap; }
   .panel-top { top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) 44px auto 44px; gap: 4px; min-height: 64px; padding: 9px 10px; border-radius: 14px; }
   .panel-top .grow, .panel-top-pro, .panel-save-desktop { display: none; }
@@ -559,7 +563,6 @@ textarea { resize: vertical; }
 }
 @media (max-width: 370px) {
   .topbar .brand { font-size: .9rem; }
-  .topbar .brand-mark { width: 34px; height: 34px; border-radius: 11px; line-height: 31px; font-size: 1.7rem; }
   .top-actions .btn { padding-inline: 5px; font-size: .7rem; }
 }
 

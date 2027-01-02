@@ -2,7 +2,17 @@
 import type { Expense } from '../utils/management'
 import { paymentMethodLabel, type PaymentMethod } from '../utils/payments'
 import { ORDER_STATUSES, type OrderStatus } from '../utils/orders'
-import { filterReportOrders, type ReportOrder } from '../utils/reports'
+import { filterReportOrders, type ReportOrder, type ReportSection } from '../utils/reports'
+
+defineProps<{ section: ReportSection }>()
+
+const sectionInfo: Record<ReportSection, { title: string; description: string }> = {
+  overview: { title: 'Visão geral', description: 'Os principais números dos pedidos no período.' },
+  orders: { title: 'Pedidos', description: 'Consulte os pedidos, pagamentos e produtos do período.' },
+  finance: { title: 'Financeiro', description: 'Acompanhe recebimentos e despesas ao longo do tempo.' },
+  expenses: { title: 'Despesas', description: 'Registre e acompanhe os gastos do restaurante.' },
+  history: { title: 'Histórico de vendas', description: 'Consulte o histórico completo de pedidos.' },
+}
 
 interface Report {
   since: number
@@ -45,7 +55,6 @@ const timeFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Pau
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
-const expanded = ref(true)
 const chartGranularity = ref<'weekly' | 'monthly'>('monthly')
 const chartPoints = computed(() => report.value?.financeChart?.[chartGranularity.value] ?? [])
 const chartMax = computed(() => {
@@ -127,24 +136,12 @@ onMounted(() => { void loadReport() })
 </script>
 
 <template>
-  <section class="card report-card management-card" :class="{ 'is-expanded': expanded }">
-    <button type="button" class="report-toggle" :aria-expanded="expanded" aria-controls="orders-report-details" @click="expanded = !expanded">
-      <span class="report-heading-wrap">
-        <span class="report-heading-icon"><AppIcon name="chart" /></span>
-        <span class="report-heading">
-          <span class="report-eyebrow">GESTÃO DO RESTAURANTE <span>PRO</span></span>
-          <strong>Relatórios e despesas</strong>
-          <small>Acompanhe seus pedidos e suas finanças</small>
-        </span>
-      </span>
-      <span class="report-toggle-label">{{ expanded ? 'Recolher' : 'Expandir' }} <AppIcon name="chevron" :class="{ expanded }" /></span>
-    </button>
-    <p v-if="error && !expanded" class="error" role="alert">{{ error }} Expanda o relatório para tentar novamente.</p>
-    <div id="orders-report-details" :inert="!expanded" :aria-hidden="!expanded">
-      <Transition name="disclosure">
-        <div v-show="expanded" class="disclosure-panel">
-          <div class="disclosure-inner">
+  <section class="card report-card">
     <div class="report-content">
+      <div class="report-page-heading">
+        <div><h2>{{ sectionInfo[section].title }}</h2><p>{{ sectionInfo[section].description }}</p></div>
+        <span>PRO</span>
+      </div>
       <form class="report-toolbar" @submit.prevent="loadReport">
         <div class="report-toolbar-title">
           <strong>Período da consulta</strong>
@@ -153,7 +150,7 @@ onMounted(() => { void loadReport() })
         <div class="report-toolbar-fields">
           <label>De <input v-model="from" type="date" required></label>
           <label>Até <input v-model="to" type="date" required></label>
-          <label>Situação da tabela
+          <label v-show="section === 'orders'" class="report-status-filter">Situação da tabela
             <select v-model="statusDraft">
               <option value="">Todas</option>
               <option v-for="(label, status) in ORDER_STATUSES" :key="status" :value="status">{{ label }}</option>
@@ -165,7 +162,7 @@ onMounted(() => { void loadReport() })
       <p v-if="loading && !report" class="muted" role="status">Carregando relatório…</p>
       <p v-if="error" class="error" role="alert">{{ error }}<template v-if="report"> Os dados abaixo são da última consulta bem-sucedida.</template></p>
       <template v-if="report">
-        <section class="report-order-table-section" aria-labelledby="report-order-table-title">
+        <section v-show="section === 'orders'" class="report-order-table-section" aria-labelledby="report-order-table-title">
           <div class="report-section-heading"><div><h3 id="report-order-table-title">Pedidos no período</h3><p>A situação selecionada afeta esta tabela e seus totais.</p></div></div>
           <div class="report-table-metrics">
             <div class="report-table-metric highlight"><span>Pedidos encontrados</span><strong>{{ filteredOrders.count }}</strong><small>Inclui cancelados</small></div>
@@ -198,7 +195,7 @@ onMounted(() => { void loadReport() })
             </div>
           </template>
         </section>
-        <section class="report-section" aria-labelledby="report-orders-title">
+        <section v-show="section === 'overview'" class="report-section" aria-labelledby="report-orders-title">
           <div class="report-section-heading">
             <div><h3 id="report-orders-title">Visão dos pedidos</h3><p>Todos os pedidos feitos no período selecionado, independentemente do filtro da tabela</p></div>
           </div>
@@ -210,7 +207,7 @@ onMounted(() => { void loadReport() })
           </div>
           <p class="report-explanation">Pedidos cancelados não são contabilizados. O total em pedidos não indica necessariamente o valor recebido.</p>
         </section>
-        <section class="report-section" aria-labelledby="report-status-title">
+        <section v-show="section === 'overview'" class="report-section" aria-labelledby="report-status-title">
           <div class="report-section-heading">
             <div><h3 id="report-status-title">Pedidos por situação</h3><p>Situação atual dos pedidos feitos no período, incluindo cancelados</p></div>
           </div>
@@ -220,7 +217,7 @@ onMounted(() => { void loadReport() })
             </div>
           </div>
         </section>
-        <section class="report-section" aria-labelledby="report-finance-title">
+        <section v-show="section === 'overview' || section === 'finance'" class="report-section" aria-labelledby="report-finance-title">
           <div class="report-section-heading">
             <div><h3 id="report-finance-title">Resumo financeiro</h3><p>Recebimentos confirmados e despesas no período</p></div>
           </div>
@@ -232,7 +229,7 @@ onMounted(() => { void loadReport() })
           </div>
           <p v-if="report.legacyPayments" class="report-explanation report-legacy"><AppIcon name="clock" /> <span>{{ report.legacyPayments }} pagamento(s) antigo(s) sem data de confirmação usam a data do pedido como aproximação.</span></p>
         </section>
-        <section class="report-section report-chart-section" aria-labelledby="report-chart-title">
+        <section v-show="section === 'finance'" class="report-section report-chart-section" aria-labelledby="report-chart-title">
           <div class="report-section-heading report-chart-heading">
             <div><h3 id="report-chart-title">Gráfico financeiro</h3><p>Recebimentos confirmados e despesas por período</p></div>
             <div class="chart-switch" aria-label="Agrupamento do gráfico">
@@ -280,7 +277,7 @@ onMounted(() => { void loadReport() })
             </div>
           </div>
         </section>
-        <div class="report-details-grid">
+        <div v-show="section === 'orders'" class="report-details-grid">
           <section class="report-detail-card" aria-labelledby="report-payments-title">
             <div class="report-detail-heading">
               <span class="report-detail-icon"><AppIcon name="check" /></span>
@@ -311,7 +308,7 @@ onMounted(() => { void loadReport() })
             </ol>
           </section>
         </div>
-        <section class="report-detail-card report-expenses" aria-labelledby="report-expenses-title">
+        <section v-show="section === 'expenses'" class="report-detail-card report-expenses" aria-labelledby="report-expenses-title">
           <div class="report-detail-heading">
             <span class="report-detail-icon"><AppIcon name="chart" /></span>
             <div><h3 id="report-expenses-title">Despesas</h3><p>Registre e acompanhe os gastos do restaurante</p></div>
@@ -333,28 +330,17 @@ onMounted(() => { void loadReport() })
         </section>
       </template>
     </div>
-          </div>
-        </div>
-      </Transition>
-    </div>
   </section>
 </template>
 
 <style scoped>
 .report-card { padding: 0; overflow: hidden; }
-.report-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 22px 24px; border: 0; background: transparent; color: var(--fg); text-align: left; cursor: pointer; }
-.report-heading-wrap { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.report-heading-icon, .report-detail-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #fae9e7; color: #b94a51; }
-.report-heading-icon .app-icon { width: 22px; height: 22px; }
-.report-heading { display: grid; gap: 3px; min-width: 0; }
-.report-eyebrow { color: #a45b59; font-size: .62rem; font-weight: 800; letter-spacing: .1em; }
-.report-eyebrow span { display: inline-block; margin-left: 4px; padding: 2px 6px; border-radius: 5px; background: #f8e4de; color: #a43e45; letter-spacing: .04em; }
-.report-heading > strong { font-size: 1.12rem; }
-.report-heading small { color: var(--muted); font-size: .8rem; }
-.report-toggle-label { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--brand); font-size: .78rem; font-weight: 700; }
-.report-toggle-label .app-icon { width: 16px; height: 16px; transition: transform .18s; }
-.report-toggle-label .expanded { transform: rotate(180deg); }
-.report-content { display: grid; gap: 24px; padding: 0 24px 24px; }
+.report-detail-icon { display: grid; place-items: center; flex: none; border-radius: 14px; background: #fae9e7; color: #b94a51; }
+.report-content { display: grid; gap: 24px; padding: 24px; }
+.report-page-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.report-page-heading h2 { margin: 0 0 5px; font-size: 1.2rem; }
+.report-page-heading p { margin: 0; color: #806f71; font-size: .8rem; }
+.report-page-heading > span { padding: 4px 8px; border-radius: 6px; background: #f8e4de; color: #a43e45; font-size: .62rem; font-weight: 800; letter-spacing: .04em; }
 .report-toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; border: 1px solid #f0e2e0; border-radius: 14px; background: #fcf8f7; }
 .report-toolbar-title { display: grid; gap: 3px; align-self: center; }
 .report-toolbar-title strong { font-size: .88rem; }
@@ -454,7 +440,6 @@ onMounted(() => { void loadReport() })
 .expense-form label { min-width: 0; }
 .expense-info { display: grid; flex: 1; min-width: 0; gap: 2px; }
 .expense-amount { flex: none; }
-.report-card > .error { margin: 0 24px 20px; }
 @media (max-width: 900px) { .expense-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .report-metrics, .report-metrics-finance, .report-metrics-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -464,16 +449,11 @@ onMounted(() => { void loadReport() })
 @media (max-width: 480px) {
   .report-table-metrics { grid-template-columns: 1fr; }
   .report-table-metric { padding: 14px; }
-  .report-toggle { padding: 16px; }
-  .report-heading-icon { width: 38px; height: 38px; border-radius: 11px; }
-  .report-heading-wrap { gap: 10px; }
-  .report-heading > strong { font-size: .97rem; }
-  .report-heading small { font-size: .72rem; }
-  .report-eyebrow { font-size: .56rem; }
-  .report-toggle-label { font-size: .72rem; }
-  .report-content { padding: 0 16px 16px; }
+  .report-content { padding: 16px; }
   .report-toolbar { padding: 14px; }
   .report-toolbar-fields { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-toolbar-fields input[type="date"] { padding-inline: 6px; font-size: .75rem; }
+  .report-status-filter { grid-column: 1 / -1; }
   .report-toolbar-fields .btn { grid-column: 1 / -1; width: 100%; }
   .report-metric { padding: 12px; }
   .report-metric strong { font-size: 1.08rem; }

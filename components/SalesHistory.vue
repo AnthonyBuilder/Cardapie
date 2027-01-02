@@ -8,7 +8,7 @@ const modeIcons = {
   mesa: 'utensils',
 } as const satisfies Record<Customer['mode'], 'pin' | 'store' | 'utensils'>
 
-const expanded = ref(false)
+const expanded = ref(true)
 const orders = ref<OrderReceipt[]>([])
 const cursor = ref<string | null>(null)
 const loading = ref(false)
@@ -41,6 +41,7 @@ function toggle() {
   expanded.value = !expanded.value
   if (expanded.value && !loaded.value && !loading.value) void load()
 }
+onMounted(() => { void load() })
 </script>
 
 <template>
