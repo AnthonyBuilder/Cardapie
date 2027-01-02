@@ -205,6 +205,7 @@ async function focusProductName(id: string, select = false) {
     if (select) input.select()
   }
   async function changeProductCategory(product: Product) {
+    await nextTick()
     if (productSection.value !== 'products') productSection.value = categorySection(product.categoryId)
     await focusProductName(product.id)
   }
