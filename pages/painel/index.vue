@@ -204,11 +204,11 @@ async function focusProductName(id: string, select = false) {
     input.focus()
     if (select) input.select()
   }
-  async function changeProductCategory(product: Product) {
-    await nextTick()
-    if (productSection.value !== 'products') productSection.value = categorySection(product.categoryId)
-    await focusProductName(product.id)
-  }
+}
+async function changeProductCategory(product: Product) {
+  await nextTick()
+  if (productSection.value !== 'products') productSection.value = categorySection(product.categoryId)
+  await focusProductName(product.id)
 }
 async function closeProduct(id: string) {
   openId.value = ''
