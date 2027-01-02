@@ -13,13 +13,20 @@ const router = useRouter()
 const r = ref<Restaurant | null>(null)
 const saved = ref('')
 const tab = ref<'cardapio' | 'pedidos' | 'restaurante' | 'divulgar' | 'conta'>(route.query.secao === 'pedidos' ? 'pedidos' : 'cardapio')
-const productSection = ref<'products' | 'archived'>('products')
+type ProductSection = 'products' | 'archived' | `category:${string}`
+const categorySection = (id: string): ProductSection => `category:${id}`
+const productSection = ref<ProductSection>('products')
 const restaurantSection = ref<'identity' | 'contact' | 'payments' | 'address' | 'coupons'>('identity')
 const couponsVisited = ref(false)
-const productSections = [
-  { id: 'products', label: 'Produtos e categorias', icon: 'menu' },
+const productSections = computed<ReadonlyArray<{ id: ProductSection; label: string; icon: 'menu' | 'orders' }>>(() => [
+  { id: 'products', label: 'Todas as categorias', icon: 'menu' },
+  ...(r.value?.categories ?? []).map((category) => ({
+    id: categorySection(category.id),
+    label: category.name.trim() || 'Categoria sem nome',
+    icon: 'menu' as const,
+  })),
   { id: 'archived', label: 'Produtos arquivados', icon: 'orders' },
-] as const
+])
 const restaurantSections = [
   { id: 'identity', label: 'Identidade', icon: 'store' },
   { id: 'contact', label: 'Contato e horários', icon: 'clock' },
@@ -49,6 +56,20 @@ const dirty = computed(() => !!r.value && JSON.stringify(r.value) !== saved.valu
 const publicUrl = computed(() => (r.value ? `${location.origin}/${r.value.slug}` : ''))
 const limit = computed(() => PLAN_LIMITS[r.value?.plan || 'free'].products)
 const photoCreditImage = computed(() => r.value?.products.find((product) => isOpenFoodFactsImage(product.image))?.image)
+const archivedPhotoCreditImage = computed(() => r.value?.archivedProducts?.find((product) => isOpenFoodFactsImage(product.image))?.image)
+const archivedGroups = computed(() => {
+  const categories = r.value?.categories ?? []
+  const products = r.value?.archivedProducts ?? []
+  const groups = categories.map((category) => ({
+    id: category.id,
+    name: category.name.trim() || 'Categoria sem nome',
+    removed: false,
+    products: products.filter((product) => product.categoryId === category.id),
+  })).filter((group) => group.products.length)
+  const withoutCategory = products.filter((product) => !categories.some((category) => category.id === product.categoryId))
+  if (withoutCategory.length) groups.push({ id: '', name: 'Categoria removida', removed: true, products: withoutCategory })
+  return groups
+})
 
 async function openGuide() {
   showGuide.value = true
@@ -147,6 +168,7 @@ const productsOf = (categoryId: string) => r.value!.products.filter((p) => p.cat
 async function addCategory() {
   const category = { id: newId(), name: 'Nova categoria' }
   r.value!.categories.push(category)
+  if (productSection.value !== 'products') productSection.value = categorySection(category.id)
   await nextTick()
   const input = document.getElementById(`category-name-${category.id}`)
   if (input instanceof HTMLInputElement) { input.focus(); input.select() }
@@ -161,6 +183,7 @@ function removeCategory(id: string) {
   const n = productsOf(id).length
   if (!confirm(n ? `Excluir a categoria e arquivar seus ${n} produto(s)?` : 'Excluir esta categoria?')) return
   if (productsOf(id).some((p) => p.id === openId.value)) openId.value = ''
+  if (productSection.value === categorySection(id)) productSection.value = 'products'
   r.value!.categories = r.value!.categories.filter((c) => c.id !== id)
   r.value!.products = r.value!.products.filter((p) => p.categoryId !== id)
 }
@@ -180,6 +203,10 @@ async function focusProductName(id: string, select = false) {
   if (input instanceof HTMLInputElement) {
     input.focus()
     if (select) input.select()
+  }
+  async function changeProductCategory(product: Product) {
+    if (productSection.value !== 'products') productSection.value = categorySection(product.categoryId)
+    await focusProductName(product.id)
   }
 }
 async function closeProduct(id: string) {
@@ -327,12 +354,13 @@ onMounted(() => {
           <SectionNavigation v-model="productSection" :items="productSections" label="Seções do cardápio" eyebrow="SEU CARDÁPIO" title="Organize seus produtos" hint="Escolha uma seção para gerenciar seu cardápio." />
           <div class="section-layout-content">
           <Transition name="section-content">
-          <div v-show="productSection === 'products'" class="section-group">
+          <div v-show="productSection !== 'archived'" class="section-group">
         <PhotoCredit :image="photoCreditImage" label="Fotos de produtos" />
         <p v-if="r.plan === 'free' && r.products.length > limit" class="notice">Você tem {{ r.products.length }} produtos cadastrados. O plano gratuito permite até {{ limit }}; reduza a quantidade para salvar alterações ou assine o Pro. Até {{ limit }} produtos disponíveis aparecem no cardápio público.</p>
 
         <p v-if="!r.categories.length" class="prod-empty">Comece criando uma categoria, como Lanches ou Bebidas. Depois, adicione seus produtos.</p>
-        <section v-for="(c, ci) in r.categories" :key="c.id" class="card cat-card">
+        <Transition v-for="(c, ci) in r.categories" :key="c.id" name="section-content">
+        <section v-show="productSection === 'products' || productSection === categorySection(c.id)" class="card cat-card">
           <div class="cat-head">
             <div class="cat-info">
               <label :for="`category-name-${c.id}`">Nome da categoria</label>
@@ -387,7 +415,7 @@ onMounted(() => {
                     <input :value="priceToInput(p.price)" inputmode="decimal" @change="p.price = parsePrice(($event.target as HTMLInputElement).value)">
                   </label>
                   <label>Categoria
-                    <select v-model="p.categoryId" @change="focusProductName(p.id)">
+                    <select v-model="p.categoryId" @change="changeProductCategory(p)">
                       <option v-for="cc in r.categories" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
                     </select>
                   </label>
@@ -451,19 +479,37 @@ onMounted(() => {
             <p v-if="r.products.length >= limit">Limite de {{ limit }} produtos atingido no seu plano.</p>
           </div>
         </section>
+        </Transition>
 
         <button class="btn" @click="addCategory"><AppIcon name="plus" /> Nova categoria</button>
           </div>
           </Transition>
           <Transition name="section-content">
-        <section v-show="productSection === 'archived'" class="card">
-          <h3>Produtos arquivados</h3>
-          <p class="muted">Produtos arquivados não aparecem no cardápio. O estoque continua sendo ajustado em cancelamentos.</p>
-          <p v-if="!r.archivedProducts?.length" class="prod-empty">Nenhum produto arquivado.</p>
-          <div v-for="product in r.archivedProducts" :key="product.id" class="row">
-            <span>{{ product.name }} · {{ product.stockUnlimited || product.stock === undefined ? 'Estoque ilimitado' : `${product.stock} em estoque` }}</span>
-            <button type="button" class="btn small" @click="restoreProduct(product)">Restaurar</button>
+        <section v-show="productSection === 'archived'" class="card archived-products">
+          <div class="archived-heading">
+            <div><h3>Produtos arquivados</h3><p>Itens arquivados não aparecem no cardápio. O estoque continua sendo ajustado em cancelamentos.</p></div>
+            <span>{{ r.archivedProducts?.length || 0 }} {{ r.archivedProducts?.length === 1 ? 'produto' : 'produtos' }}</span>
           </div>
+          <p v-if="r.archivedProducts?.length" class="archived-save-hint">Ao restaurar, salve as alterações no topo da página.</p>
+          <PhotoCredit :image="archivedPhotoCreditImage" label="Fotos de produtos" />
+          <p v-if="!r.archivedProducts?.length" class="prod-empty">Nenhum produto arquivado.</p>
+          <section v-for="group in archivedGroups" :key="group.id" class="archived-group">
+            <div class="archived-group-heading"><h4>{{ group.name }}</h4><span>{{ group.products.length }} {{ group.products.length === 1 ? 'item' : 'itens' }}</span></div>
+            <p v-if="group.removed" class="archived-category-hint">
+              {{ r.categories.length ? `Ao restaurar, os itens irão para ${r.categories[0].name.trim() || 'a primeira categoria'}.` : 'Crie uma categoria antes de restaurar estes itens.' }}
+            </p>
+            <ul class="archived-list">
+              <li v-for="product in group.products" :key="product.id" class="archived-item">
+                <img v-if="product.image" :src="product.image" class="archived-image" alt="" referrerpolicy="no-referrer">
+                <span v-else class="archived-image archived-image-empty" aria-hidden="true"><AppIcon name="image" /></span>
+                <div class="archived-info">
+                  <strong>{{ product.name || 'Produto sem nome' }}</strong>
+                  <span>{{ formatBrl(product.price) }} · {{ product.stockUnlimited || product.stock === undefined ? 'Estoque ilimitado' : `${product.stock} em estoque` }}</span>
+                </div>
+                <button type="button" class="btn small" :aria-label="`Restaurar ${product.name || 'produto sem nome'}`" @click="restoreProduct(product)"><AppIcon name="plus" /> Restaurar</button>
+              </li>
+            </ul>
+          </section>
         </section>
           </Transition>
           </div>

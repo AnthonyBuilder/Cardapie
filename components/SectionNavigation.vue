@@ -28,8 +28,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 .section-sidebar-heading { display: grid; gap: 4px; padding: 0 10px; }
 .section-sidebar-heading span { color: #a67173; font-size: .62rem; font-weight: 800; letter-spacing: .1em; }
 .section-sidebar-heading strong { color: #49383b; font-size: .9rem; }
-.section-nav { display: grid; gap: 4px; }
-.section-nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #705d60; text-align: left; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.section-nav { display: grid; gap: 4px; max-height: min(60vh, 500px); overflow-y: auto; scrollbar-width: thin; }
+.section-nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #705d60; text-align: left; font-size: .8rem; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
 .section-nav button:hover { background: #faf1ef; }
 .section-nav button.active { background: #b93e48; color: #fff; }
 .section-nav .app-icon { width: 18px; height: 18px; flex: none; }
@@ -39,7 +39,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 }
 @media (max-width: 760px) {
   .section-sidebar { position: static; gap: 10px; padding: 14px; }
-  .section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; max-height: 240px; }
   .section-nav button { justify-content: center; gap: 6px; padding: 9px 5px; text-align: center; font-size: .72rem; }
   .section-nav .app-icon { width: 16px; height: 16px; }
   .section-sidebar-hint { display: none; }
